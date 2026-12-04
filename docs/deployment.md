@@ -174,6 +174,7 @@ One workflow per concern, in `.github/workflows/`:
 | `e2e.yml` | PR, called by Deploy | `E2E (shard n/3)` |
 | `deploy.yml` | push to main | the four above, `Main's head`, then `Deploy`: the web app, then the worker |
 | `app-image.yml` | PR touching the image, a `v*.*.*` tag | `App Image`: builds the self-hosted image and starts it once; on a tag, `Publish`: pushes it to `ghcr.io/philippechab/arkyvree` for amd64 and arm64, as the version and `latest` |
+| `backup.yml` | Sundays 07:00 UTC, or by hand | `Backup`: copies the production database to a private bucket (see "Backups" below) |
 
 - A push to main runs only `deploy.yml`, which calls the four check workflows (`workflow_call`) and needs them: a deploy never uses a green result from another branch or commit. When a check fails, **Re-run failed jobs** re-runs it and deploys once it passes, as long as main is still at that commit (a re-run checks it again). A `Deploy` shown as cancelled gave its place in the queue to a newer commit's: don't re-run it. `Main's head` skips the deploy of a commit main has moved on from, before it queues, so re-running an older push never deploys it over a newer one nor takes the newer one's place in the queue: if the newer one fails its checks, nothing deploys until a fix lands on main. To roll back, redeploy both apps from the same earlier commit: `fly releases -a <app> --image` lists each app's images, `fly deploy -a <app> --config <its fly.*.toml> --image <image>` deploys one. The database stays migrated: migrations don't run backwards
 - The check workflows run in parallel. A new push to a PR cancels its previous runs; each push runs to the end
@@ -189,6 +190,44 @@ One workflow per concern, in `.github/workflows/`:
 `FLY_API_TOKEN` must be at **repository-level** secrets (Settings → Secrets and variables → Actions → Repository secrets). The deploy job doesn't declare an `environment:`, so environment-scoped secrets won't be visible.
 
 Create a token: `fly tokens create deploy -o personal`.
+
+## Backups
+
+What gets the database back after a mistake:
+
+| Mistake | What recovers it |
+|---|---|
+| The Neon project deleted | Neon keeps a deleted project 7 days and recovers it whole, its branches, settings and connection strings included: the Console's **Projects** page, the banner's **Manage**, then **Recover** |
+| Data changed or deleted by mistake, noticed within the history window (6 hours on Neon's Free plan, 1 day by default on a paid one) | Neon's instant restore puts the production branch back to a time before it: select `main` in the Console, then **Postgres database** → **Backup & Restore** → **Restore from history** |
+| Noticed later, or the Neon project gone for good | The weekly backup, below |
+
+`backup.yml` runs `scripts/ops/backup-database.sh` every Sunday: a `pg_dump` of production (its custom format, about 7 MB in December 2026) into a private bucket, as `backups/weekly/arkyvree-<UTC time>.dump`. **Run workflow** on the Actions tab makes a copy on demand, before a risky change, as `backups/manual/…`: the two kinds are kept apart, the newest 4 of each, so copies asked for never push the weekly ones out (4 weekly copies are a month). The script reads each dump back whole, its data included, before it uploads it, and removes an older copy only once the new one is in the bucket at its full size: a run that fails, its bucket listing included, never leaves fewer copies.
+
+- **Network transfer:** a dump reads the whole database out of Neon, about 46 MB a run (December 2026), which counts toward the Free plan's 5 GB a month.
+- **The run's log is public**, as the repository is: a failed dump's error shows `<host>` and `<user>` in place of the database's.
+- **A failed run** emails the person who created the workflow, or the last one to change its schedule (GitHub's rule for scheduled workflows).
+- **GitHub disables a public repository's scheduled workflows** after 60 days without activity in it: the Actions tab re-enables it.
+- **The dump's PostgreSQL** is `postgres:18-alpine`'s: `pg_dump` refuses a server newer than itself, so a Neon upgrade to PostgreSQL 19 fails the run until the image follows.
+
+Its five repository secrets (Settings → Secrets and variables → Actions → Repository secrets), whose values `.env.production` keeps too:
+
+| Secret | Value |
+|---|---|
+| `BACKUP_DATABASE_URL` | Production's direct connection: `DATABASE_URL` without `-pooler` in its host (Neon's advice for `pg_dump` and `pg_restore`: never through the pooler) |
+| `BACKUP_S3_BUCKET` | The backups' bucket: its own, private, never the attachments' (`fly storage create -n arkyvree-backups -o personal`, without `--public`) |
+| `BACKUP_S3_ENDPOINT` | The bucket's S3 endpoint, as `fly storage create` prints it |
+| `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | The bucket's keys, as `fly storage create` prints them |
+
+To restore a copy, into an empty database (a new Neon project or branch, or a local PostgreSQL 18):
+
+```bash
+# With the bucket's endpoint and keys in AWS_ENDPOINT_URL, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and AWS_DEFAULT_REGION=auto
+aws s3 ls --recursive s3://arkyvree-backups/backups/
+aws s3 cp s3://arkyvree-backups/backups/weekly/arkyvree-<UTC time>.dump arkyvree.dump
+pg_restore --no-owner --no-privileges --exit-on-error -d "<the empty database's URL>" arkyvree.dump
+```
+
+Then point both apps' `DATABASE_URL` and `DIRECT_DATABASE_URL` at it (`fly secrets set -a <app>`), which restarts them. A copy holds every user's data: keep it off shared machines, and delete a downloaded one once it's loaded.
 
 ## Logging
 
