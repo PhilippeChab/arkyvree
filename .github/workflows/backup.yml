@@ -1,0 +1,35 @@
+name: Backup
+
+on:
+  # Sundays, 07:00 UTC
+  schedule:
+    - cron: "0 7 * * 0"
+  # Actions → Backup → Run workflow, for a copy before a risky change (kept apart from the weekly ones)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two runs never prune the bucket at once
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Back up the database
+        run: scripts/ops/backup-database.sh
+        env:
+          # The schedule's copies and the ones asked for are kept apart, 4 of each
+          BACKUP_KIND: ${{ github.event_name == 'schedule' && 'weekly' || 'manual' }}
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          AWS_ENDPOINT_URL: ${{ secrets.BACKUP_S3_ENDPOINT }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
