@@ -62,13 +62,14 @@ jobs:
           tags: arkyvree-app:check
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      # Its first start: the bundled database made and migrated, the server and the worker up. The SMTP server is
-      # only named: nothing is sent.
+      # Its first start: the bundled database made and migrated, the server and the worker up. The SMTP server and the
+      # sender are only named: nothing is sent.
       - name: Start it
         run: |
           docker run -d --name app -p 127.0.0.1:8080:80 \
             -e BASE_URL=http://127.0.0.1:8080 -e DISABLE_SSL=true -e SECRET_KEY_BASE=check-only \
-            -e SMTP_ADDRESS=smtp.invalid -e SMTP_PORT=587 arkyvree-app:check
+            -e SMTP_ADDRESS=smtp.invalid -e SMTP_PORT=587 -e MAILER_FROM_ADDRESS='Arkyvree <arkyvree@example.com>' \
+            arkyvree-app:check
           for _ in $(seq 1 60); do
             if [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/up)" = 200 ]; then
               docker logs app

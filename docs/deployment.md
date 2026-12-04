@@ -91,6 +91,7 @@ Set via `fly secrets set -a <app>`. Same set on both apps unless noted. `server/
 | `DATABASE_URL` | both | Neon pooled connection |
 | `DIRECT_DATABASE_URL` | both | Neon direct connection (no `-pooler`). Required for LISTEN/NOTIFY — pgbouncer doesn't support session features |
 | `RESEND_API_KEY` | both | Email via Resend (see "Email" below) |
+| `MAILER_FROM_ADDRESS` | both | Who email comes from, `Arkyvree <notifications@arkyvree.com>`; required in production (see "Email" below) |
 | `SIGNING_SECRET` | web | Signs upload attachment tokens; required at startup |
 | `S3_BUCKET`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_URL` | both | Attachment storage (Tigris) and cleanup: all five, or none to keep the files on disk (below) |
 | `GOOGLE_CLIENT_ID` | web | Google sign-in |
@@ -160,7 +161,7 @@ Production needs a way to send email: the server and the worker each refuse to s
 
 Settings that can't work stop either process as it starts, in production or not: an SMTP port, user, password or TLS mode with no server, a user without its password, a TLS mode that isn't one. Development without Mailpit (`SMTP_HOST` unset) warns and sends nothing. A production worker that finds no way to send fails the job, which is retried and reported, rather than dropping the email.
 
-Email comes from `MAILER_FROM_ADDRESS` (`Name <address>` or an address), `Arkyvree <notifications@arkyvree.com>` unless it's set.
+Email comes from `MAILER_FROM_ADDRESS` (`Name <address>` or an address): this deployment's is `Arkyvree <notifications@arkyvree.com>`. Production has no default, so a self-hosted install never sends as this site: without it, either process stops as it starts (the self-hosted image shows its email setup page instead). Development's email to Mailpit comes from `Arkyvree <arkyvree@example.com>` unless it's set.
 
 ## CI/CD
 

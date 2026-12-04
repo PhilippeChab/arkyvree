@@ -38,7 +38,7 @@ describe("EmailService.send", () => {
     expect(job.task).toBe("sendEmail");
     expect(job.payload).toEqual({
       to: ["ada@example.com", "grace@example.com"],
-      from: "Arkyvree <notifications@arkyvree.com>",
+      from: "Arkyvree <arkyvree@example.com>",
       subject,
       template: "welcome",
       props: { username: "Ada" },

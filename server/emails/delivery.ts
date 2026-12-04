@@ -3,12 +3,19 @@ import { isProduction, readEnv } from "@/server/environment.ts";
 /** Resend's API (`RESEND_API_KEY`, in production), an SMTP server (`SMTP_ADDRESS` or `SMTP_HOST`), or none yet. */
 export type EmailDelivery = "none" | "resend" | "smtp";
 
-/** Who email comes from unless `MAILER_FROM_ADDRESS` says otherwise. */
-const DEFAULT_SENDER = "Arkyvree <notifications@arkyvree.com>";
+/**
+ * Who development's email (to Mailpit) comes from unless `MAILER_FROM_ADDRESS` says otherwise. Production has no
+ * default: an install sends as its own address, never as Arkyvree's site.
+ */
+const DEVELOPMENT_SENDER = "Arkyvree <arkyvree@example.com>";
 
 /** What a production start without a way to send email says: both ways, and what each reads. */
 export const NO_EMAIL_MESSAGE =
   "No way to send email: set RESEND_API_KEY to send through Resend, or SMTP_ADDRESS or SMTP_HOST (with SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD and SMTP_TLS as the server needs) to send through an SMTP server.";
+
+/** What a production start that sends email from no address says. */
+export const NO_SENDER_MESSAGE =
+  "No address to send email from: set MAILER_FROM_ADDRESS (`Name <address>` or an address) to one your mail provider sends as.";
 
 /** The ways an SMTP server is reached (`SMTP_TLS`): TLS from the start, upgraded with STARTTLS, or never. */
 export const SMTP_TLS_MODES = ["implicit", "starttls", "none"] as const;
@@ -38,10 +45,10 @@ export function checkEmailSetup(processName: "server" | "worker") {
 }
 
 /**
- * What stops a start of this instance's email (none when nothing does): in production, no way to send it at all; and,
- * wherever it runs, SMTP settings that reach no server (a port, a user or a TLS mode without its address), a user
- * without its password or a password without its user, or a TLS mode that isn't one. The server and the worker each
- * ask it as they start, and stop on its answer.
+ * What stops a start of this instance's email (none when nothing does): in production, no way to send it at all, or no
+ * address to send it from (`MAILER_FROM_ADDRESS`); and, wherever it runs, SMTP settings that reach no server (a port, a
+ * user or a TLS mode without its address), a user without its password or a password without its user, or a TLS mode
+ * that isn't one. The server and the worker each ask it as they start, and stop on its answer.
  */
 export function findEmailSetupProblem(): string | undefined {
   const tls = readEnv("SMTP_TLS");
@@ -54,6 +61,7 @@ export function findEmailSetupProblem(): string | undefined {
   if (!!readEnv("SMTP_USERNAME") !== !!readEnv("SMTP_PASSWORD"))
     return "SMTP_USERNAME and SMTP_PASSWORD go together: set both, or neither for a server that takes no sign-in";
   if (isProduction() && readEmailDelivery() === "none") return NO_EMAIL_MESSAGE;
+  if (isProduction() && !readEnv("MAILER_FROM_ADDRESS")) return NO_SENDER_MESSAGE;
   return undefined;
 }
 
@@ -77,9 +85,9 @@ export function readEmailDelivery(): EmailDelivery {
   return readSmtpHost() ? "smtp" : "none";
 }
 
-/** Who email comes from: `MAILER_FROM_ADDRESS`, or Arkyvree's own address. */
+/** Who email comes from: `MAILER_FROM_ADDRESS`, which production can't start without, or development's sender. */
 export function readSender() {
-  return readEnv("MAILER_FROM_ADDRESS") || DEFAULT_SENDER;
+  return readEnv("MAILER_FROM_ADDRESS") || DEVELOPMENT_SENDER;
 }
 
 /** The SMTP server's host: ONCE's `SMTP_ADDRESS`, or `SMTP_HOST` (development's Mailpit). */

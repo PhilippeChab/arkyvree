@@ -110,7 +110,7 @@ docker run -d --name arkyvree --restart unless-stopped \
 |---|---|
 | `BASE_URL` (or `APP_URL`) | The address people open Arkyvree at, with `https://` or `http://`. ONCE sets it |
 | `SECRET_KEY_BASE` (or `SIGNING_SECRET`) | Signs upload links. ONCE sets it; otherwise one is made and kept in the volume |
-| `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAILER_FROM_ADDRESS` | Email, as ONCE's Email settings set them. Port 587 by default |
+| `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAILER_FROM_ADDRESS` | Email, as ONCE's Email settings set them. Port 587 by default. `MAILER_FROM_ADDRESS` is required: an address your mail provider sends as |
 | `SMTP_TLS` | `starttls` (the default), `implicit` (port 465's default), or `none` for a local relay |
 | `DATABASE_URL` | Another PostgreSQL to use (a managed one, Neon): the bundled one doesn't start, and that database keeps its own backups |
 | `S3_BUCKET`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_URL` | All five: uploads go to an S3-compatible bucket instead of `/storage/files` |

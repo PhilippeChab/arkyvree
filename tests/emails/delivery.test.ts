@@ -1,8 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
-import { NO_EMAIL_MESSAGE } from "@/server/emails/delivery.ts";
+import { NO_EMAIL_MESSAGE, NO_SENDER_MESSAGE } from "@/server/emails/delivery.ts";
 import { findEmailSetupProblem, findPendingEmailSetup, readEmailDelivery } from "@/server/emails/index.ts";
 import { withEnvironment } from "@/tests/support/environment.ts";
+
+/** The address production's email comes from, which it can't start without. */
+const SENDER = { MAILER_FROM_ADDRESS: "Our Table <table@example.com>" };
 
 /** Every variable the email setup reads, unset: what a case sets on top. */
 const UNSET = {
@@ -13,6 +16,7 @@ const UNSET = {
   SMTP_USERNAME: undefined,
   SMTP_PASSWORD: undefined,
   SMTP_TLS: undefined,
+  MAILER_FROM_ADDRESS: undefined,
 };
 
 /** What keeps an install set up as `env` waiting, in production, the image's page on unless `env` says. */
@@ -57,7 +61,7 @@ describe("what stops an instance's start", () => {
     expect((await readSetup({ SMTP_USERNAME: "ada", SMTP_PASSWORD: "secret" })).problem).toBe(
       `SMTP_USERNAME, SMTP_PASSWORD set without SMTP_ADDRESS or SMTP_HOST: ${NO_EMAIL_MESSAGE}`,
     );
-    expect((await readSetup({ RESEND_API_KEY: "re_1", SMTP_PORT: "587" })).problem).toStartWith(
+    expect((await readSetup({ RESEND_API_KEY: "re_1", SMTP_PORT: "587", ...SENDER })).problem).toStartWith(
       "SMTP_PORT set without SMTP_ADDRESS",
     );
     expect((await readSetup({ SMTP_ADDRESS: "smtp.example.com", SMTP_USERNAME: "ada" })).problem).toBe(
@@ -74,11 +78,18 @@ describe("what stops an instance's start", () => {
     ).toStartWith("SMTP_TLS is always");
   });
 
-  test("nothing for Resend, a complete SMTP server, or development without either", async () => {
-    expect((await readSetup({ RESEND_API_KEY: "re_1" })).problem).toBeUndefined();
+  test("production sending email from no address of its own, Resend's or an SMTP server's", async () => {
+    expect((await readSetup({ RESEND_API_KEY: "re_1" })).problem).toBe(NO_SENDER_MESSAGE);
+    expect((await readSetup({ SMTP_ADDRESS: "smtp.example.com" })).problem).toBe(NO_SENDER_MESSAGE);
+    expect(NO_SENDER_MESSAGE).toContain("MAILER_FROM_ADDRESS");
+  });
+
+  test("nothing for Resend, a complete SMTP server, each with its sender, or development without either", async () => {
+    expect((await readSetup({ RESEND_API_KEY: "re_1", ...SENDER })).problem).toBeUndefined();
     const smtp = { SMTP_ADDRESS: "smtp.example.com", SMTP_USERNAME: "ada", SMTP_PASSWORD: "secret", SMTP_TLS: "none" };
-    expect((await readSetup(smtp)).problem).toBeUndefined();
+    expect((await readSetup({ ...smtp, ...SENDER })).problem).toBeUndefined();
     expect((await readSetup({ NODE_ENV: "development" })).problem).toBeUndefined();
+    expect((await readSetup({ NODE_ENV: "development", SMTP_HOST: "localhost" })).problem).toBeUndefined();
   });
 });
 
@@ -88,8 +99,12 @@ describe("a self-hosted install waiting for its email setup", () => {
     expect(await readPending({ SMTP_PORT: "587" })).toContain("SMTP_PORT set without SMTP_ADDRESS or SMTP_HOST");
   });
 
+  test("waits for its own address to send from, never sending as Arkyvree's site", async () => {
+    expect(await readPending({ SMTP_ADDRESS: "smtp.example.com" })).toBe(NO_SENDER_MESSAGE);
+  });
+
   test("doesn't wait once it can", async () => {
-    expect(await readPending({ SMTP_ADDRESS: "smtp.example.com" })).toBeUndefined();
+    expect(await readPending({ SMTP_ADDRESS: "smtp.example.com", ...SENDER })).toBeUndefined();
   });
 
   test("never waits outside the image: the start stops instead (findEmailSetupProblem)", async () => {

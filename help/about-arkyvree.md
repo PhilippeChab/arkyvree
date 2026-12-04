@@ -47,7 +47,7 @@ A key acts as you: it reads and changes your characters and the rulesets you can
 
 Yes, through Arkyvree's MCP server: an assistant like Claude or ChatGPT reads your characters' sheets and rulesets and changes them as you can, with nothing to install.
 
-In Claude or ChatGPT, add a custom connector with the address `https://rpg.arkyvree.com/mcp`. In Claude Code, run `claude mcp add --transport http arkyvree https://rpg.arkyvree.com/mcp`, then `/mcp` to sign in. Either sends you to Arkyvree, where you allow it, or turn on **Read Only** first so it reads and changes nothing. Your connected assistants are listed under **Settings → Connected Apps**, where you disconnect one; changing or resetting your password disconnects them all.
+Its address is your Arkyvree's followed by `/mcp`: `https://rpg.arkyvree.com/mcp` on the hosted site, `https://rpg.example.com/mcp` for an Arkyvree you run at `rpg.example.com`. In Claude or ChatGPT, add a custom connector with that address. In Claude Code, run `claude mcp add --transport http arkyvree <address>`, then `/mcp` to sign in. Either sends you to Arkyvree, where you allow it, or turn on **Read Only** first so it reads and changes nothing. Your connected assistants are listed under **Settings → Connected Apps**, where you disconnect one; changing or resetting your password disconnects them all.
 
 A script or an agent that runs on its own, with no browser to sign in with, sends an API key instead (`Authorization: Bearer <key>`).
 
