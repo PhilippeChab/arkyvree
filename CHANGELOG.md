@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- D&D 3.5 and Pathfinder 1: epic levels
+## 0.9.0 — 2026-12-04
+
+- D&D 3.5 and Pathfinder 1: epic levels, up to a ruleset's Last Level setting (20 by default)
 - Campaign documents take Word documents (.docx), and files up to 25 MB
 
 ## 0.8.0 — 2026-11-14
