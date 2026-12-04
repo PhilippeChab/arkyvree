@@ -78,6 +78,9 @@ it. To go back after an update that went wrong: in ONCE's settings, set the imag
 (`ghcr.io/philippechab/arkyvree:0.8.0` rather than `latest`, with automatic updates off), then restore a backup from
 before the update (ONCE keeps one a day), which brings back the database as it was then.
 
+**From 0.9.0 to the next version, set the address emails come from** if it's empty (ONCE's Email settings, or
+`MAILER_FROM_ADDRESS`): Arkyvree no longer sends from a default address, and shows its email setup page until it's set.
+
 Only one Arkyvree runs on a volume at a time. A second container started by hand on the same volume answers the
 updating page until the first one stops: stop the first, or give the second its own volume.
 

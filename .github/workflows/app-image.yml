@@ -15,13 +15,15 @@ on:
       - scripts/once/**
       - .github/workflows/app-image.yml
       # What the image's start runs: the server's and the worker's start, the updating page, the probes, the
-      # migrations, the files kept on disk, the dependencies the binaries are compiled with, PDFKit's runtime
+      # migrations, the files kept on disk, the dependencies the binaries are compiled with, PDFKit's runtime, and the
+      # email setup that decides between the app and its setup page
       - bun.lock
       - drizzle/**
       - scripts/db/migrate.ts
       - server/main.ts
       - server/worker.ts
       - server/noticePages.ts
+      - server/emails/delivery.ts
       - server/routers/health.ts
       - server/routers/files.ts
       - server/storage/**
@@ -63,7 +65,8 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       # Its first start: the bundled database made and migrated, the server and the worker up. The SMTP server and the
-      # sender are only named: nothing is sent.
+      # sender are only named: nothing is sent. The probes answer on the setup and updating pages too, so the server's
+      # own start line is what says the app is up.
       - name: Start it
         run: |
           docker run -d --name app -p 127.0.0.1:8080:80 \
@@ -71,7 +74,8 @@ jobs:
             -e SMTP_ADDRESS=smtp.invalid -e SMTP_PORT=587 -e MAILER_FROM_ADDRESS='Arkyvree <arkyvree@example.com>' \
             arkyvree-app:check
           for _ in $(seq 1 60); do
-            if [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/up)" = 200 ]; then
+            if [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/up)" = 200 ] \
+              && docker logs app 2>&1 | grep -q "\[server\] Running at"; then
               docker logs app
               exit 0
             fi
