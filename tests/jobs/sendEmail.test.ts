@@ -7,7 +7,7 @@ import { withEnvironment } from "@/tests/support/environment.ts";
 
 const PAYLOAD = {
   to: ["ada@example.com"],
-  from: "Arkyvree <notifications@arkyvree.com>",
+  from: "Arkyvree <arkyvree@example.com>",
   subject: "Welcome",
   template: "welcome",
   props: { username: "Ada" },

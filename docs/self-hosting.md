@@ -78,6 +78,9 @@ it. To go back after an update that went wrong: in ONCE's settings, set the imag
 (`ghcr.io/philippechab/arkyvree:0.8.0` rather than `latest`, with automatic updates off), then restore a backup from
 before the update (ONCE keeps one a day), which brings back the database as it was then.
 
+**From 0.9.0 to the next version, set the address emails come from** if it's empty (ONCE's Email settings, or
+`MAILER_FROM_ADDRESS`): Arkyvree no longer sends from a default address, and shows its email setup page until it's set.
+
 Only one Arkyvree runs on a volume at a time. A second container started by hand on the same volume answers the
 updating page until the first one stops: stop the first, or give the second its own volume.
 
@@ -110,7 +113,7 @@ docker run -d --name arkyvree --restart unless-stopped \
 |---|---|
 | `BASE_URL` (or `APP_URL`) | The address people open Arkyvree at, with `https://` or `http://`. ONCE sets it |
 | `SECRET_KEY_BASE` (or `SIGNING_SECRET`) | Signs upload links. ONCE sets it; otherwise one is made and kept in the volume |
-| `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAILER_FROM_ADDRESS` | Email, as ONCE's Email settings set them. Port 587 by default |
+| `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAILER_FROM_ADDRESS` | Email, as ONCE's Email settings set them. Port 587 by default. `MAILER_FROM_ADDRESS` is required: an address your mail provider sends as |
 | `SMTP_TLS` | `starttls` (the default), `implicit` (port 465's default), or `none` for a local relay |
 | `DATABASE_URL` | Another PostgreSQL to use (a managed one, Neon): the bundled one doesn't start, and that database keeps its own backups |
 | `S3_BUCKET`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_URL` | All five: uploads go to an S3-compatible bucket instead of `/storage/files` |
