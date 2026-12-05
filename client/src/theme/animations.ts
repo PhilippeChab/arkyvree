@@ -12,12 +12,21 @@ const bellShake = keyframes`
   75% { transform: rotate(4deg); }
 `;
 
+/**
+ * A spinner's die tipping over in place, a face at a time: each quarter turn rests a moment on its face, and the die
+ * shrinks by a quarter as it tips. A square turned 45° is √2 as wide, but the emoji's die doesn't fill its box, so its
+ * corners stay inside it.
+ */
 const diceRoll = keyframes`
-  0%   { transform: translateY(0)    rotate(0deg); }
-  25%  { transform: translateY(-8px) rotate(90deg); }
-  50%  { transform: translateY(0)    rotate(180deg); }
-  75%  { transform: translateY(-8px) rotate(270deg); }
-  100% { transform: translateY(0)    rotate(360deg); }
+  0%, 5%     { transform: rotate(0deg)   scale(1); }
+  12.5%      { transform: rotate(45deg)  scale(0.75); }
+  20%, 30%   { transform: rotate(90deg)  scale(1); }
+  37.5%      { transform: rotate(135deg) scale(0.75); }
+  45%, 55%   { transform: rotate(180deg) scale(1); }
+  62.5%      { transform: rotate(225deg) scale(0.75); }
+  70%, 80%   { transform: rotate(270deg) scale(1); }
+  87.5%      { transform: rotate(315deg) scale(0.75); }
+  95%, 100%  { transform: rotate(360deg) scale(1); }
 `;
 
 const pulse = keyframes`
@@ -57,7 +66,7 @@ export const EASING = {
 /** The animations the app runs, by what they show: the bell's ring, the dice of a spinner, a loading pulse */
 export const ANIMATIONS = {
   bellShake: `${bellShake} ${DURATION.ring}ms ${EASING.easeInOut}`,
-  diceRoll: `${diceRoll} 1.6s ${EASING.decelerate} infinite`,
+  diceRoll: `${diceRoll} 2.4s ${EASING.easeInOut} infinite`,
   pulse: `${pulse} 2s ${EASING.standard} infinite`,
 } as const;
 
