@@ -64,6 +64,7 @@ export default new Hono()
   .post(
     "/reset-password",
     authRateLimit,
+    authEmailRateLimit,
     validate(
       "json",
       z
@@ -116,6 +117,7 @@ export default new Hono()
   .post(
     "/verify-email",
     authRateLimit,
+    authEmailRateLimit,
     validate("json", z.object({ emailAddress: sanitizedEmail, code: sanitizedText })),
     async (c) => {
       const { emailAddress, code } = c.req.valid("json");

@@ -137,11 +137,14 @@ export class InternalError extends BaseError {
 
 /**
  * What a request answers when its route or a service throws: the error in the API's envelope, with its status. Hono's
- * own refusal (an `HTTPException`: a cross-site write the CSRF check refuses) answers a 403.
+ * own refusal (an `HTTPException`, such as a cross-site write the CSRF check refuses with 403) keeps its status code.
  */
 export function toErrorResponse(err: Error, c: Context) {
-  if (err instanceof HTTPException)
-    return c.json({ error: "Forbidden", cause: "forbidden", message: "Forbidden" }, 403);
+  if (err instanceof HTTPException) {
+    if (err.status === 403) return c.json({ error: "Forbidden", cause: "forbidden", message: "Forbidden" }, 403);
+    const message = err.message || "Request failed";
+    return c.json({ error: "HTTPException", cause: `http_${err.status}`, message }, err.status);
+  }
   const [error, code] = toJson(err);
   return c.json(error, code);
 }

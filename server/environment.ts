@@ -26,6 +26,7 @@ const VARIABLES = {
   NODE_ENV: "production, test (tests/env.ts, the e2e server) or development (.env.example)",
   FLY_MACHINE_VERSION: "the release, set by Fly",
   HOST: "the address the server and the worker listen on", PORT: "the server's port", WORKER_PORT: "the worker's",
+  TRUSTED_PROXY_HOPS: "how many trusted reverse proxies sit in front of the app when reading X-Forwarded-For (default 1)",
   DB_POOL_MAX: "the server's database pool", DB_POOL_MIN: "the server's database pool",
   WORKER_DB_POOL_MAX: "the worker's database pool",
   SMTP_HOST: "an SMTP server's host, as development's Mailpit sets it (`bun dev:mail`)",

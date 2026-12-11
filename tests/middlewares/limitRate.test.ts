@@ -77,16 +77,35 @@ describe("limitRate", () => {
       expect((await app.request("/", from("10.0.0.2"))).status).toBe(200);
     });
 
-    test("takes the client from the first forwarded address, or the real IP header", async () => {
+    test("takes the rightmost trusted proxy hop so spoofed leading X-Forwarded-For entries cannot bypass limits", async () => {
       const app = limitedPerIp();
-      await app.request("/", from("10.0.0.3, 172.16.0.1"));
-      await app.request("/", from("10.0.0.3, 172.16.0.2"));
-      await expectStatus(app.request("/", from("10.0.0.3")), 429);
+      await app.request("/", from("1.2.3.4, 10.0.0.3"));
+      await app.request("/", from("5.6.7.8, 10.0.0.3"));
+      await expectStatus(app.request("/", from("9.9.9.9, 10.0.0.3")), 429);
+
+      await app.request("/", { headers: { "fly-client-ip": "10.0.0.6" } });
+      await app.request("/", { headers: { "fly-client-ip": "10.0.0.6" } });
+      await expectStatus(app.request("/", { headers: { "fly-client-ip": "10.0.0.6" } }), 429);
 
       await app.request("/", { headers: { "x-real-ip": "10.0.0.4" } });
       await app.request("/", { headers: { "x-real-ip": "10.0.0.4" } });
       await expectStatus(app.request("/", { headers: { "x-real-ip": "10.0.0.4" } }), 429);
       expect((await app.request("/", { headers: { "x-real-ip": "10.0.0.5" } })).status).toBe(200);
+    });
+
+    test("honors TRUSTED_PROXY_HOPS when multiple proxies (e.g. Cloudflare + Fly) sit in front of the app", async () => {
+      const previous = process.env.TRUSTED_PROXY_HOPS;
+      process.env.TRUSTED_PROXY_HOPS = "2";
+      try {
+        const app = limitedPerIp();
+        await app.request("/", from("1.1.1.1, 10.0.0.9, 172.68.0.1"));
+        await app.request("/", from("2.2.2.2, 10.0.0.9, 172.68.0.2"));
+        await expectStatus(app.request("/", from("3.3.3.3, 10.0.0.9, 172.68.0.3")), 429);
+        expect((await app.request("/", from("3.3.3.3, 10.0.0.10, 172.68.0.3"))).status).toBe(200);
+      } finally {
+        if (previous === undefined) delete process.env.TRUSTED_PROXY_HOPS;
+        else process.env.TRUSTED_PROXY_HOPS = previous;
+      }
     });
   });
 

@@ -1,6 +1,9 @@
 import { expect, test } from "bun:test";
 
-import { BusyError, ConflictError } from "@/server/errors/index.ts";
+import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
+
+import { BusyError, ConflictError, toErrorResponse } from "@/server/errors/index.ts";
 
 import { thrownBy } from "./errors.ts";
 
@@ -28,4 +31,27 @@ test("toEqual takes the same error, and neither a subclass with its words nor it
 
   // A check that answers fails, rather than compare nothing
   expect(() => thrownBy(() => true)).toThrow("Expected the call to throw");
+});
+
+test("toErrorResponse preserves HTTPException status codes instead of mapping every refusal to 403", async () => {
+  const app = new Hono()
+    .get("/forbidden", () => {
+      throw new HTTPException(403, { message: "Blocked" });
+    })
+    .get("/too-large", () => {
+      throw new HTTPException(413, { message: "Payload too large" });
+    })
+    .onError(toErrorResponse);
+
+  const forbidden = await app.request("/forbidden");
+  expect(forbidden.status).toBe(403);
+  expect(await forbidden.json()).toEqual({ error: "Forbidden", cause: "forbidden", message: "Forbidden" });
+
+  const tooLarge = await app.request("/too-large");
+  expect(tooLarge.status).toBe(413);
+  expect(await tooLarge.json()).toEqual({
+    error: "HTTPException",
+    cause: "http_413",
+    message: "Payload too large",
+  });
 });

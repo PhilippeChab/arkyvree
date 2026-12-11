@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 
 import { DND35_COMPLETE_ARCANE_NAME, DND35_COMPLETE_DIVINE_NAME } from "@/content/dnd3.5/rulesetNames.ts";
 import { writeNameBindings } from "@/database/packages/nameBindings.ts";
-import { RulesError } from "@/engine/index.ts";
+import { Engine, RulesError } from "@/engine/index.ts";
 import Dnd35View from "@/engine/rulesets/dnd3.5/view/Dnd35View.ts";
 import { NameBindingFill, RulesetViews } from "@/server/cow/index.ts";
 import { db } from "@/server/database/index.ts";
@@ -949,5 +949,18 @@ describe("what a fifth independent review found", () => {
     expect(RequirementsService.createRequirement(session, fork.id, "feats", holder.id, asked)).rejects.toThrow(
       "A requirement at this level already exists",
     );
+  });
+
+  test("recognizes value-naming rows as nameable even when the named entity does not yet exist in the pre-write view", async () => {
+    const { fork } = await setUp();
+    const ruleset = (await Rulesets.findOne(db, { id: fork.id }))!;
+    const rulesetData = await readView(fork.id);
+    const engine = Engine.for({ ruleset, rulesetData });
+
+    const row = { id: "new-row", operator: "equal", target: "identity.physiology.race.name", value: "BrandNewRace" };
+    // Before the race exists in the view, planNameBindings binds nothing, yet hasNameableRows still flags it for fillWritten
+    expect(engine.planNameBindings([row]).get(row.id)).toEqual([]);
+    expect(engine.hasNameableRows([row])).toBe(true);
+    expect(engine.hasNameableRows([{ operator: "add", target: "combat.ac.misc", value: "2" }])).toBe(false);
   });
 });

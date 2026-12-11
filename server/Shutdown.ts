@@ -1,3 +1,4 @@
+import ErrorReporting from "./ErrorReporting.ts";
 import Telemetry from "./Telemetry.ts";
 
 /** The process's shutdown: started once, on SIGTERM or SIGINT, and asked about by the health checks. */
@@ -20,7 +21,7 @@ class Shutdown {
       console.log(`[${label}] Shutting down...`);
       setTimeout(() => process.exit(0), 30_000);
       await stop();
-      await Telemetry.stop();
+      await Promise.all([Telemetry.stop(), ErrorReporting.stop()]);
       console.log(`[${label}] Stopped`);
       process.exit(0);
     };

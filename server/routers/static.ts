@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import { Hono } from "hono";
 
 import PageTemplates, { APP_URL } from "./PageTemplates.ts";
@@ -15,6 +17,10 @@ const DEFAULT_OG_DESCRIPTION =
 const DEFAULT_OG_TITLE = "Arkyvree | Programmable Ruleset Engine & Character Creator";
 /** Default values that appear in index.html (used as replacement anchors) */
 const DEFAULT_TITLE = "Arkyvree | Programmable Ruleset Engine & Character Creator";
+
+/** The root directories static files may be read from, resolved once so every request checks containment against them. */
+const DIST_ASSETS_DIR = path.resolve("./dist/assets");
+const DIST_DIR = path.resolve("./dist");
 /**
  * Routes that should be crawled and indexed via the SPA shell. Everything else (auth-gated app routes, token-gated
  * /share, utility pages like /sign-in) is served with a noindex tag — there is no public ruleset view, so /rulesets and
@@ -32,6 +38,7 @@ const INDEXABLE_ROUTE_META: Record<string, RouteMeta> = {
       "Terms of service and privacy policy for Arkyvree, the programmable ruleset engine and character creator for tabletop RPGs.",
   },
 };
+const PUBLIC_DIR = path.resolve("./public");
 
 /** Helper function to get MIME type based on file extension */
 function getMimeType(path: string): string {
@@ -94,13 +101,32 @@ function injectMeta(html: string, path: string): string {
   return result;
 }
 
+/**
+ * Resolves `relativePath` strictly inside `rootDir`: rejects null bytes, invalid percent-encoding, and any path that
+ * escapes `rootDir` (path traversal).
+ */
+function resolveUnder(rootDir: string, relativePath: string): string | null {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(relativePath);
+  } catch {
+    return null;
+  }
+  if (!decoded || decoded.includes("\0")) return null;
+  const resolved = path.resolve(rootDir, decoded);
+  if (resolved === rootDir || !resolved.startsWith(rootDir + path.sep)) return null;
+  return resolved;
+}
+
 export default new Hono()
   .get("/assets/*", async (c) => {
     const assetPath = c.req.path.replace(/^\/assets\//, "");
-    const filePath = `./dist/assets/${assetPath}`;
+    const filePath = resolveUnder(DIST_ASSETS_DIR, assetPath);
+    if (!filePath) return c.text("Asset not found", 404);
 
     try {
       const file = Bun.file(filePath);
+      if (!(await file.exists())) return c.text("Asset not found", 404);
       const content = await file.arrayBuffer();
       const mimeType = getMimeType(filePath);
       return new Response(content, {
@@ -125,10 +151,12 @@ export default new Hono()
   .get("/public/*", async (c) => {
     // Remove /public prefix to get the actual file path in public directory
     const assetPath = c.req.path.replace(/^\/public\//, "");
-    const filePath = `./public/${assetPath}`;
+    const filePath = resolveUnder(PUBLIC_DIR, assetPath);
+    if (!filePath) return c.text("Public asset not found", 404);
 
     try {
       const file = Bun.file(filePath);
+      if (!(await file.exists())) return c.text("Public asset not found", 404);
       const content = await file.arrayBuffer();
       const mimeType = getMimeType(filePath);
       return new Response(content, {
@@ -154,12 +182,13 @@ export default new Hono()
     return c.text(xml, 200, { "Content-Type": "application/xml", "Cache-Control": "public, max-age=900" });
   })
   .get("/:file{.+\\.(js|webmanifest|png|ico|svg|jpg|jpeg|gif|webp|txt|xml|gz|wasm|data|md)$}", async (c) => {
-    const filePath = `./dist/${c.req.param("file")}`;
+    const fileName = c.req.param("file");
+    const filePath = resolveUnder(DIST_DIR, fileName);
+    if (!filePath) return c.text("Not found", 404);
     try {
       const file = Bun.file(filePath);
       if (await file.exists()) {
         const content = await file.arrayBuffer();
-        const fileName = c.req.param("file");
         const noCache = /^(sw|registerSW|workbox-).*\.js$/.test(fileName);
         const cacheControl = noCache ? "no-cache, no-store, must-revalidate" : "public, max-age=3600";
         return new Response(content, {

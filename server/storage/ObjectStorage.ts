@@ -16,6 +16,8 @@ export interface StorageBackend {
    * straight to the storage. A body that fails as it's read (a file refused midway) stores nothing.
    */
   putObject(key: string, body: StoredBody, opts: { contentType: string }): Promise<void>;
+  /** Reads at most the first `bytes` of a stored object (magic-byte sniffing), or `null` if the object does not exist. */
+  readHead(key: string, bytes: number): Promise<Uint8Array | null>;
   /**
    * An object's bytes as they come from the storage, with how many there are, or `null` when there's none: the server
    * hands a private file on as it reads it, never holding it whole.
@@ -142,6 +144,15 @@ class S3StorageBackend implements StorageBackend {
       partSize: S3_PART_BYTES,
       queueSize: 1,
     });
+  }
+
+  async readHead(key: string, bytes: number): Promise<Uint8Array | null> {
+    try {
+      return await Bun.s3.file(key).slice(0, bytes).bytes();
+    } catch (error) {
+      if (isNotFound(error)) return null;
+      throw error;
+    }
   }
 
   async streamObject(key: string): Promise<StoredStream | null> {

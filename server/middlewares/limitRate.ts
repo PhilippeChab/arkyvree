@@ -3,7 +3,7 @@ import { rateLimiter } from "hono-rate-limiter";
 import { createMiddleware } from "hono/factory";
 
 import { sanitizeEmail } from "@/server/emailAddress.ts";
-import { isTest } from "@/server/environment.ts";
+import { isTest, readEnv } from "@/server/environment.ts";
 import { InternalError, TooManyRequestsError } from "@/server/errors/index.ts";
 
 import type { ApiKeyContext } from "./apiKey.ts";
@@ -12,9 +12,24 @@ type KeyGenerator = NonNullable<Parameters<typeof rateLimiter>[0]["keyGenerator"
 
 const noop = createMiddleware(async (_, next) => next());
 
-/** The requester's IP address, as the proxy in front of the app forwards it. */
+/**
+ * The requester's IP address, taken from the rightmost trusted proxy hop in `X-Forwarded-For` so a client prepending
+ * spoofed addresses cannot bypass rate limits, falling back to `Fly-Client-IP` and `X-Real-IP`.
+ */
 function getClientIp(c: { req: { header: (name: string) => string | undefined } }) {
-  return c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || c.req.header("x-real-ip") || "unknown";
+  const forwarded = c.req.header("x-forwarded-for");
+  if (forwarded) {
+    const entries = forwarded
+      .split(",")
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+    if (entries.length > 0) {
+      const parsed = Number(readEnv("TRUSTED_PROXY_HOPS"));
+      const hops = Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
+      return entries[Math.max(0, entries.length - hops)];
+    }
+  }
+  return c.req.header("fly-client-ip")?.trim() || c.req.header("x-real-ip")?.trim() || "unknown";
 }
 
 /**

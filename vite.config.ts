@@ -54,7 +54,7 @@ const baseConfig: UserConfig = {
           sentryDsn: env.SENTRY_CLIENT_DSN || null,
           sentryEnvironment: env.NODE_ENV || null,
           sentryRelease: null,
-        } satisfies AppConfig);
+        } satisfies AppConfig).replace(/</g, "\\u003c");
         return html.replace("__APP_CONFIG_JSON__", config);
       },
     },

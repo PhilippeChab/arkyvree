@@ -7,7 +7,13 @@ import { secureHeaders } from "hono/secure-headers";
 import { runWithRequestCache } from "@/server/database/index.ts";
 import { isProduction, isServedOverHttps, readEnv } from "@/server/environment.ts";
 import { toErrorResponse } from "@/server/errors/index.ts";
-import { checkCsrf, requestLogger, type SessionContext, wrapNonErrors } from "@/server/middlewares/index.ts";
+import {
+  checkCsrf,
+  requestLogger,
+  type SessionContext,
+  setContentSecurityPolicy,
+  wrapNonErrors,
+} from "@/server/middlewares/index.ts";
 import { collectNotified, publishWsEvent } from "@/server/websockets/index.ts";
 import type { WsEvent } from "@/shared/webSocketEvents.ts";
 
@@ -67,8 +73,8 @@ export const application = new Hono<{ Variables: Partial<SessionContext["Variabl
   .use("*", cors)
   .use("*", checkCsrf(origin))
   .use("*", httpInstrumentationMiddleware({ disableTracing: true }))
-  .use("*", requestLogger())
   .use("*", requestId())
+  .use("*", requestLogger())
   // Specific public assets need CORP=cross-origin so Outlook web can render
   // them — Outlook loads <img src> directly into the outlook.live.com page
   // (no proxy like Gmail does), and the browser enforces our CORP header.
@@ -90,6 +96,7 @@ export const application = new Hono<{ Variables: Partial<SessionContext["Variabl
       crossOriginOpenerPolicy: "same-origin-allow-popups",
     }),
   )
+  .use("*", setContentSecurityPolicy())
   // Install a request-scoped query dedup store so repeated reads of the same
   // row/query within one request coalesce into a single DB round trip.
   .use("*", async (_, next) =>

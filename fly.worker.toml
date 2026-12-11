@@ -1,5 +1,6 @@
 app = "arkyvree-worker"
 primary_region = "iad"
+kill_timeout = "30s"
 
 [build]
   dockerfile = "Dockerfile"

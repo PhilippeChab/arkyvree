@@ -123,6 +123,12 @@ export default class RulesetEngine {
     return new Set(stale.map((row) => row.id));
   }
 
+  /** Whether any row carries a named path segment or a value-naming path that could bind once written rows are visible. */
+  hasNameableRows(rows: { operator: string | null; target: string | null; value: string | null }[]) {
+    const binder = new NameBinder(this.view.rulesetData, this.module.targetPaths);
+    return rows.some((row) => binder.mightBind(row));
+  }
+
   /**
    * An entity's links of the role its page edits one at a time (`type`, `ownerId`: a class's skills): refused for a
    * kind without.

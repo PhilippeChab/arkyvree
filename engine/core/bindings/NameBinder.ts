@@ -86,4 +86,29 @@ export default class NameBinder {
     );
     return [...paths, ...this.bindValue(row)];
   }
+
+  /**
+   * Whether `row` carries any named path segment or a value-naming path under a naming operator: unlike `bind`, this
+   * does not depend on whether the named entity already exists in the pre-write view.
+   */
+  mightBind(row: BoundRow): boolean {
+    const hasNamedSegment = FIELDS.some((field) =>
+      TemplatePaths.list(field, row[field]).some((path) => {
+        const segments = path.split(".");
+        return this.paths.nameSegments(path).some(({ segment }) => {
+          const name = segments[segment];
+          return Boolean(name && !name.includes("*"));
+        });
+      }),
+    );
+    if (hasNamedSegment) return true;
+    const { operator, target, value } = row;
+    return Boolean(
+      target &&
+      value &&
+      !isTemplateValue(value) &&
+      NAMING_OPERATORS.includes(operator ?? "") &&
+      this.paths.valueNames(target),
+    );
+  }
 }

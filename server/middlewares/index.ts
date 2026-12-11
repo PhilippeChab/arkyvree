@@ -1,5 +1,6 @@
 export { default as apiKeyMiddleware, findKeySignIn } from "./apiKey.ts";
 export type { ApiKeyContext } from "./apiKey.ts";
+export { setContentSecurityPolicy } from "./contentSecurityPolicy.ts";
 export { checkCsrf } from "./csrf.ts";
 export { describeRoute, readRouteEffect } from "./describeRoute.ts";
 export type { RouteDescription, RouteEffect } from "./describeRoute.ts";

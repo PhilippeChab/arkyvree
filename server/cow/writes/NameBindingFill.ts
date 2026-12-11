@@ -174,9 +174,7 @@ export default class NameBindingFill {
    */
   static async fillWritten(tx: Db, scope: LockedRulesetScope): Promise<void> {
     const rows = await NameBindings.findUnbound(tx, { rulesetId: scope.sources.id });
-    // Read first in the view the write started from, which costs nothing: rows that name nothing there name nothing
-    const nameable = [...Engine.for(scope).planNameBindings(rows)].flatMap(([id, drafts]) => (drafts.length ? id : []));
-    if (nameable.length === 0) return;
+    if (rows.length === 0 || !Engine.for(scope).hasNameableRows(rows)) return;
     const read = Engine.for(await readWrittenScope(tx, scope)).planNameBindings(rows);
     const values = rows.flatMap((row) =>
       (read.get(row.id) ?? []).map((draft) =>

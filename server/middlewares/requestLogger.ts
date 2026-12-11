@@ -17,14 +17,17 @@ function colorStatus(status: number): string {
   return s;
 }
 
-function log(prefix: LogPrefix, method: string, path: string, extra?: string): void {
+function log(prefix: LogPrefix, method: string, path: string, requestId?: string, extra?: string): void {
   const ts = utcTimestamp();
-  const msg = extra ? `[api] ${ts} ${prefix} ${method} ${path} ${extra}` : `[api] ${ts} ${prefix} ${method} ${path}`;
+  const id = requestId ? ` [${requestId}]` : "";
+  const msg = extra
+    ? `[api] ${ts}${id} ${prefix} ${method} ${path} ${extra}`
+    : `[api] ${ts}${id} ${prefix} ${method} ${path}`;
   console.log(msg);
 }
 
 /** A response's line, with what it cost (the request's timing store), and the slow queries it ran. */
-function logOutgoing(method: string, path: string, statusCode: number, totalMs: number): void {
+function logOutgoing(method: string, path: string, statusCode: number, totalMs: number, requestId?: string): void {
   const store = getTimingStore();
   const dbMs = store?.dbTimeMs ?? 0;
   const cpuMs = totalMs - dbMs;
@@ -40,7 +43,7 @@ function logOutgoing(method: string, path: string, statusCode: number, totalMs: 
   const dedupInfo = dedupHits > 0 ? ` dedup: ${dedupHits}/${dedupHits + dedupMisses}` : "";
   const timing = `(db: ${Math.round(dbMs)}ms cpu: ${Math.round(cpuMs)}ms q: ${queryCount}${cacheInfo}${dedupInfo})`;
 
-  log(LogPrefix.Outgoing, method, path, `${status} ${Math.round(totalMs)}ms ${timing}`);
+  log(LogPrefix.Outgoing, method, path, requestId, `${status} ${Math.round(totalMs)}ms ${timing}`);
 
   for (const q of store?.slowQueries ?? [])
     console.log(`[api] \x1b[33m    ⚠ ${Math.round(q.durationMs)}ms  ${q.sql}\x1b[0m`);
@@ -58,13 +61,14 @@ export function requestLogger(enabled = !isTest()): MiddlewareHandler {
   return async (c, next) => {
     const method = c.req.method;
     const path = c.req.path;
+    const reqId = c.get("requestId") as string | undefined;
 
-    if (enabled) log(LogPrefix.Incoming, method, path);
+    if (enabled) log(LogPrefix.Incoming, method, path, reqId);
 
     await timingStorage.run(newTimingStore(), async () => {
       const start = performance.now();
       await next();
-      if (enabled) logOutgoing(method, path, c.res.status, performance.now() - start);
+      if (enabled) logOutgoing(method, path, c.res.status, performance.now() - start, reqId);
     });
   };
 }

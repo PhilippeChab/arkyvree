@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 
+import { readAppConfig } from "@/client/src/lib/appConfig.ts";
+
 import { useLatest } from "./useLatest.ts";
 
-const CLIENT_ID = window.__APP_CONFIG__.googleClientId;
+const CLIENT_ID = readAppConfig().googleClientId;
 let globalCallback: ((response: GoogleCredentialResponse) => void) | null = null;
 
 const GSI_SCRIPT_URL = "https://accounts.google.com/gsi/client";
