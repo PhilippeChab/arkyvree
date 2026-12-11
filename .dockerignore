@@ -10,10 +10,16 @@ playwright.config.ts
 playwright-report
 test-results
 CLAUDE.md
-DATABASE.md
+AGENTS.md
 README.md
 docs
 help
 CHANGELOG.md
 .storage
 scripts/once
+coverage
+server-bin
+worker-bin
+migrate-bin
+*.pgdump
+sync.sql

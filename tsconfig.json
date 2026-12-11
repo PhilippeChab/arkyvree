@@ -27,7 +27,7 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
 
-    // Path aliases (matching deno.jsonc imports)
+    // Path aliases
     "paths": {
       "@/*": ["./*"],
       "@/server/*": ["./server/*"],
