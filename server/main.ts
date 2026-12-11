@@ -3,7 +3,7 @@ import { websocket } from "hono/bun";
 import "./instrument-web.ts";
 import "./log.ts";
 import { RulesetViews } from "./cow/index.ts";
-import { waitForDatabase } from "./database/index.ts";
+import { RULESET_INVALIDATION_CHANNEL, waitForDatabase } from "./database/index.ts";
 import { checkEmailSetup, findPendingEmailSetup } from "./emails/index.ts";
 import { isProduction, readEnv, REQUIRED_IN_PRODUCTION } from "./environment.ts";
 import { startEmailSetupPage, startUpdatingPage } from "./noticePages.ts";
@@ -50,6 +50,10 @@ async function main() {
 
   checkEmailSetup("server");
   await waitForDatabase();
+  BroadcastListener.onChannel(RULESET_INVALIDATION_CHANNEL, (payload) =>
+    RulesetViews.handleRemoteInvalidation(payload),
+  );
+  BroadcastListener.onReconnect(() => RulesetViews.invalidateAll());
   await BroadcastListener.start();
   warmRulesetViews();
 

@@ -1,5 +1,6 @@
 import type { Db } from "@/drizzle/database.ts";
 import { Engine, type RulesetData, type RulesetSources } from "@/engine/index.ts";
+import { runReads } from "@/server/database/index.ts";
 import { NotFoundError } from "@/server/errors/index.ts";
 import { Locks, Rulesets } from "@/server/repositories/index.ts";
 
@@ -37,8 +38,10 @@ declare const LOCKED: unique symbol;
 
 /** A ruleset's scope (`RulesetScope`), by its id, or none when it doesn't exist. */
 async function readRulesetScope(tx: Db, rulesetId: string): Promise<RulesetScope | undefined> {
-  const ruleset = await Rulesets.findOne(tx, { id: rulesetId });
-  const sources = await Rulesets.findSources(tx, { id: rulesetId });
+  const [ruleset, sources] = await runReads(tx, [
+    () => Rulesets.findOne(tx, { id: rulesetId }),
+    () => Rulesets.findSources(tx, { id: rulesetId }),
+  ]);
   if (!ruleset || !sources) return undefined;
   return { ruleset, rulesetData: await RulesetViews.getData(sources), sources };
 }
@@ -112,10 +115,14 @@ export async function withRulesetScopes<T>(
   fn: (viewsByRulesetId: Map<string, RulesetScope>) => Promise<T>,
 ): Promise<T> {
   const unique = [...new Set(rulesetIds)];
+  const scopes = await runReads(
+    tx,
+    unique.map((rulesetId) => () => readRulesetScope(tx, rulesetId)),
+  );
   const map = new Map<string, RulesetScope>();
-  for (const rulesetId of unique) {
-    const scope = await readRulesetScope(tx, rulesetId);
-    if (scope) map.set(rulesetId, scope);
+  for (let i = 0; i < unique.length; i++) {
+    const scope = scopes[i];
+    if (scope) map.set(unique[i], scope);
   }
   return fn(map);
 }

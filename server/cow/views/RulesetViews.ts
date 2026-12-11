@@ -1,7 +1,8 @@
 import type { Db } from "@/drizzle/database.ts";
 import { type CowData, Engine, type RulesetData, type RulesetRawData, type RulesetSources } from "@/engine/index.ts";
 import { DependentCache } from "@/server/cache/index.ts";
-import { db } from "@/server/database/index.ts";
+import { db, notifyChannel, RULESET_INVALIDATION_CHANNEL } from "@/server/database/index.ts";
+import { isTest } from "@/server/environment.ts";
 import { Rulesets } from "@/server/repositories/index.ts";
 import type { OperatorKind, TargetPathCatalog, TargetPathKind } from "@/shared/customization/target.ts";
 
@@ -63,11 +64,24 @@ class RulesetViews {
     return new Map(ids.flatMap((id) => (current.has(id) ? [[id, current.get(id)!] as const] : [])));
   }
 
+  private readonly composed = new DependentCache<Versioned<RulesetData>>();
+
   private readonly cowData = new DependentCache<Versioned<CowData>>();
+
+  private readonly instanceId = crypto.randomUUID();
 
   private readonly rawData = new DependentCache<Versioned<RulesetRawData>>();
 
   private readonly targetPaths = new DependentCache<Versioned<TargetPathCatalog>>();
+
+  /** Publishes a ruleset invalidation over Postgres LISTEN/NOTIFY so sibling web instances drop stale entries too. */
+  private broadcastInvalidation(rulesetId: string, scope: "all" | "entities"): void {
+    if (isTest()) return;
+    const payload = JSON.stringify({ instanceId: this.instanceId, rulesetId, scope });
+    notifyChannel(db, RULESET_INVALIDATION_CHANNEL, payload).catch((error) =>
+      console.error("[cache] Failed to broadcast ruleset invalidation:", error),
+    );
+  }
 
   /** The engine's list of a ruleset's target paths of a kind, from its view: a write's own, else the cache's. */
   private async listTargetPaths(scope: TargetPathScope, kind: TargetPathKind): Promise<TargetPathCatalog> {
@@ -83,23 +97,39 @@ class RulesetViews {
     return { data: { value: data, versions }, pinned };
   }
 
-  /** Drops what a change to a ruleset can touch: its copy-on-write data, its rows and its target paths. */
-  invalidate(rulesetId: string): void {
-    this.invalidateEntities(rulesetId);
+  /** Applies an invalidation received over Postgres LISTEN/NOTIFY from another web instance, ignoring our own echo. */
+  handleRemoteInvalidation(payload: string): void {
+    try {
+      const parsed = JSON.parse(payload) as { instanceId?: string; rulesetId?: string; scope?: string };
+      if (!parsed.rulesetId || parsed.instanceId === this.instanceId) return;
+      if (parsed.scope === "entities") this.invalidateEntities(parsed.rulesetId, false);
+      else this.invalidate(parsed.rulesetId, false);
+    } catch (error) {
+      console.error("[cache] Failed to parse remote ruleset invalidation:", error);
+    }
+  }
+
+  /** Drops what a change to a ruleset can touch: its composed views, copy-on-write data, rows and target paths. */
+  invalidate(rulesetId: string, broadcast = true): void {
+    this.invalidateEntities(rulesetId, false);
     this.targetPaths.invalidate(rulesetId);
+    if (broadcast) this.broadcastInvalidation(rulesetId, "all");
   }
 
   /** Drops everything the cache holds. */
   invalidateAll(): void {
+    this.composed.invalidateAll();
     this.cowData.invalidateAll();
     this.rawData.invalidateAll();
     this.targetPaths.invalidateAll();
   }
 
-  /** Drops a ruleset's copy-on-write data and rows, for a change that leaves its target paths (a requirement's). */
-  invalidateEntities(rulesetId: string): void {
+  /** Drops a ruleset's composed views, copy-on-write data and rows, for a change that leaves its target paths. */
+  invalidateEntities(rulesetId: string, broadcast = true): void {
+    this.composed.invalidate(rulesetId);
     this.cowData.invalidate(rulesetId);
     this.rawData.invalidate(rulesetId);
+    if (broadcast) this.broadcastInvalidation(rulesetId, "entities");
   }
 
   /**
@@ -118,50 +148,89 @@ class RulesetViews {
 
   /**
    * A ruleset's view, of its sources (`ruleset`, its base rules among them): its own rows and its source chain's,
-   * composed by its copy-on-write data.
+   * composed by its copy-on-write data and cached per ordered source chain until any dependency is invalidated.
    */
   async getData(ruleset: RulesetSources): Promise<RulesetData> {
-    const cowData = await this.getCowData(ruleset);
-    const chain = await Promise.all(
-      [ruleset.id, ...cowData.sourceChain].map((id) => this.getRawData(id, RulesetViews.rowWritersOf(id, ruleset))),
-    );
-    return Engine.forRules(ruleset.baseRules).copyOnWrite().buildView(chain, cowData);
+    const dependencies = [ruleset.id, ...Engine.forRules(ruleset.baseRules).copyOnWrite().buildSourceChain(ruleset)];
+    const entry = await this.composed.getOrFetch(JSON.stringify(dependencies), dependencies, async () => {
+      const cowEntry = await this.cowData.getOrFetch(JSON.stringify(dependencies), dependencies, async () => {
+        const versions = await Rulesets.findVersions(db, { ids: dependencies });
+        return { data: { value: await CowDataReader.read(db, ruleset), versions } };
+      });
+      const rawEntries = await Promise.all(
+        [ruleset.id, ...cowEntry.value.sourceChain].map((id) => {
+          const writers = RulesetViews.rowWritersOf(id, ruleset);
+          return this.rawData.getOrFetch(id, writers, () => this.readRawData(id, writers));
+        }),
+      );
+      // Tag with cowEntry's committed versions only when every raw layer agrees on those versions; otherwise tag empty
+      // so the next locked write re-verifies freshness under its lock.
+      const consistent = rawEntries.every((raw) =>
+        [...raw.versions].every(([id, version]) => cowEntry.versions.get(id) === version),
+      );
+      const versions = consistent ? cowEntry.versions : new Map<string, number>();
+      return {
+        data: {
+          value: Engine.forRules(ruleset.baseRules)
+            .copyOnWrite()
+            .buildView(
+              rawEntries.map((raw) => raw.value),
+              cowEntry.value,
+            ),
+          versions,
+        },
+      };
+    });
+    return entry.value;
   }
 
   /**
    * A ruleset's view as a write under its lock reads it (`tx`, its transaction; `current`, the content versions its
-   * lock read of the ruleset and its source chain, committed): the copy-on-write data and rows the cache keeps at
-   * those versions, and those it keeps at others read again through the transaction, one query at a time, before the
-   * write writes anything, so they're the committed rows its locks hold, which the cache keeps in their place.
+   * lock read of the ruleset and its source chain, committed): reuses the cached composed view when it matches
+   * `current`, else refreshes stale copy-on-write data and rows through `tx`, one query at a time, before the write
+   * writes anything, so they're the committed rows its locks hold, which the cache keeps in their place.
    */
   async getFreshData(tx: Db, ruleset: RulesetSources, current: ReadonlyMap<string, number>): Promise<RulesetData> {
     const dependencies = [ruleset.id, ...Engine.forRules(ruleset.baseRules).copyOnWrite().buildSourceChain(ruleset)];
-    const cowEntry = await this.cowData.getOrFetch(
+    const entry = await this.composed.getOrFetch(
       JSON.stringify(dependencies),
       dependencies,
-      async () => ({
-        data: {
-          value: await CowDataReader.read(tx, ruleset),
-          versions: RulesetViews.versionsOf(dependencies, current),
-        },
-      }),
+      async () => {
+        const cowEntry = await this.cowData.getOrFetch(
+          JSON.stringify(dependencies),
+          dependencies,
+          async () => ({
+            data: {
+              value: await CowDataReader.read(tx, ruleset),
+              versions: RulesetViews.versionsOf(dependencies, current),
+            },
+          }),
+          (cached) => RulesetViews.isCurrent(cached, current, dependencies),
+        );
+        const chain: RulesetRawData[] = [];
+        for (const id of [ruleset.id, ...cowEntry.value.sourceChain]) {
+          const writers = RulesetViews.rowWritersOf(id, ruleset);
+          const rawEntry = await this.rawData.getOrFetch(
+            id,
+            writers,
+            async () => {
+              const { data, pinned } = await RawDataReader.read(id, tx);
+              return { data: { value: data, versions: RulesetViews.versionsOf(writers, current) }, pinned };
+            },
+            (cached) => RulesetViews.isCurrent(cached, current, writers),
+          );
+          chain.push(rawEntry.value);
+        }
+        return {
+          data: {
+            value: Engine.forRules(ruleset.baseRules).copyOnWrite().buildView(chain, cowEntry.value),
+            versions: RulesetViews.versionsOf(dependencies, current),
+          },
+        };
+      },
       (cached) => RulesetViews.isCurrent(cached, current, dependencies),
     );
-    const chain: RulesetRawData[] = [];
-    for (const id of [ruleset.id, ...cowEntry.value.sourceChain]) {
-      const writers = RulesetViews.rowWritersOf(id, ruleset);
-      const entry = await this.rawData.getOrFetch(
-        id,
-        writers,
-        async () => {
-          const { data, pinned } = await RawDataReader.read(id, tx);
-          return { data: { value: data, versions: RulesetViews.versionsOf(writers, current) }, pinned };
-        },
-        (cached) => RulesetViews.isCurrent(cached, current, writers),
-      );
-      chain.push(entry.value);
-    }
-    return Engine.forRules(ruleset.baseRules).copyOnWrite().buildView(chain, cowEntry.value);
+    return entry.value;
   }
 
   /**

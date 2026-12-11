@@ -2250,6 +2250,7 @@ describe("LevelsService", () => {
   describe("the ruleset's view", () => {
     test("each flow composes it once, and builds the character in it", async () => {
       const { session, character, klass, featAptitude, spellAptitude } = await setupRuleset();
+      await withRulesetScope(db, character.rulesetId, async () => {});
       const scope = await measure(() => withRulesetScope(db, character.rulesetId, async () => {}));
       const once = scope.timing.cacheHits + scope.timing.cacheMisses;
       const plan = levelUpPlan([planned(klass.id, 1)]);
@@ -2270,6 +2271,7 @@ describe("LevelsService", () => {
     test("an edited level's builds compose it once", async () => {
       const { session, character, klass } = await setupRuleset();
       const level = await addOneLevel(session, character.id, klass.id, 1, 8, null, {}, {}, {}, true);
+      await withRulesetScope(db, character.rulesetId, async () => {});
       const scope = await measure(() => withRulesetScope(db, character.rulesetId, async () => {}));
       const { timing } = await measure(() =>
         CharacterAdvancementsService.updateSavedAdvancement(

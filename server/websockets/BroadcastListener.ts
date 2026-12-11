@@ -14,6 +14,10 @@ const HEARTBEAT_TIMEOUT_MS = 10_000;
  * (`Connections`). It reconnects when its connection drops or stops answering its heartbeat, backing off up to 30s.
  */
 class BroadcastListener {
+  private readonly channelHandlers = new Map<string, ((payload: string) => void)[]>();
+
+  private readonly reconnectHandlers: (() => void)[] = [];
+
   private attempt = 0;
 
   private client: PgClient | null = null;
@@ -83,28 +87,46 @@ class BroadcastListener {
       this.scheduleReconnect();
     });
     client.on("notification", (msg) => {
-      if (msg.channel !== BROADCAST_CHANNEL || !msg.payload) return;
-      try {
-        const { userId, event } = JSON.parse(msg.payload) as { event: WsEvent; userId: string };
-        Connections.send(userId, event);
-      } catch (error) {
-        console.error("[ws] Failed to parse broadcast payload:", error);
+      if (!msg.payload) return;
+      if (msg.channel === BROADCAST_CHANNEL) {
+        try {
+          const { userId, event } = JSON.parse(msg.payload) as { event: WsEvent; userId: string };
+          Connections.send(userId, event);
+        } catch (error) {
+          console.error("[ws] Failed to parse broadcast payload:", error);
+        }
+        return;
       }
+      for (const handler of this.channelHandlers.get(msg.channel) ?? []) handler(msg.payload);
     });
 
     try {
       await client.connect();
       await client.query(`LISTEN ${BROADCAST_CHANNEL}`);
+      for (const channel of this.channelHandlers.keys()) await client.query(`LISTEN ${channel}`);
       this.client = client;
       this.startHeartbeat(client);
       const wasReconnect = this.attempt > 0;
       this.attempt = 0;
+      if (wasReconnect) for (const handler of this.reconnectHandlers) handler();
       console.log(wasReconnect ? "[ws] Broadcast listener reconnected" : "[ws] Broadcast listener started");
     } catch (error) {
       console.error("[ws] Failed to connect listener:", error);
       this.attempt++;
       this.scheduleReconnect();
     }
+  }
+
+  /** Registers a handler for notifications on an additional Postgres LISTEN channel (must be a valid identifier). */
+  onChannel(channel: string, handler: (payload: string) => void): void {
+    const handlers = this.channelHandlers.get(channel) ?? [];
+    handlers.push(handler);
+    this.channelHandlers.set(channel, handlers);
+  }
+
+  /** Registers a handler invoked after the listener reconnects following a disconnect so caches can drop missed updates. */
+  onReconnect(handler: () => void): void {
+    this.reconnectHandlers.push(handler);
   }
 
   async start(): Promise<void> {

@@ -127,7 +127,8 @@ describe("RulesetViews", () => {
     const second = await readView(ruleset.id);
     const secondView = Dnd35View.of(second);
 
-    // Compose produces a fresh object each call, but the content must match.
+    // Repeated reads reuse the cached composed view reference until invalidated.
+    expect(second).toBe(first);
     expect(secondView.abilities.length).toBe(firstView.abilities.length);
     expect(secondView.feats.length).toBe(firstView.feats.length);
     expect(secondView.skills.length).toBe(firstView.skills.length);
@@ -135,6 +136,20 @@ describe("RulesetViews", () => {
     expect(second.kindValues("spells")).toEqual(first.kindValues("spells"));
     expect(second.modifiersBySource.size).toBe(first.modifiersBySource.size);
     expect(second.requirementsByEntity.size).toBe(first.requirementsByEntity.size);
+  });
+
+  test("handleRemoteInvalidation drops cached views from sibling instances and ignores invalid payloads", async () => {
+    const ruleset = await getRuleset();
+    const before = await readView(ruleset.id);
+
+    RulesetViews.handleRemoteInvalidation("not-json");
+    expect(await readView(ruleset.id)).toBe(before);
+
+    RulesetViews.handleRemoteInvalidation(
+      JSON.stringify({ instanceId: "sibling-instance", rulesetId: ruleset.id, scope: "all" }),
+    );
+    const after = await readView(ruleset.id);
+    expect(after).not.toBe(before);
   });
 
   test("lists an entity's modifiers in the order they were made, a tie by target, and its values as its stat block shows them", async () => {
