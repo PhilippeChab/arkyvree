@@ -118,7 +118,7 @@ export function AppMain({ railWidth = 0 }: AppMainProps) {
               <LoadError what="Rules" error={rulesError} onRetry={retryRules} />
             </Box>
           ) : (
-            <ErrorBoundary key={pathname} inline>
+            <ErrorBoundary resetKey={pathname} inline>
               <Suspense fallback={<PageLoader />}>
                 <Outlet />
               </Suspense>
