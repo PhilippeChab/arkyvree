@@ -47,7 +47,7 @@ jobs:
       S3_SECRET_ACCESS_KEY: ci-secret-key
       S3_PUBLIC_URL: https://fake.example.com/ci-bucket
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
