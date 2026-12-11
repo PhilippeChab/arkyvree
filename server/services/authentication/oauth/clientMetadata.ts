@@ -29,6 +29,12 @@ const DOCUMENT_MAX_BYTES = 5 * 1024;
 /** How long a fetch of a document waits: the app waits on the sign-in, which waits on it. */
 const FETCH_TIMEOUT_MS = 5000;
 
+/** Matches two 16-bit hex groups representing an IPv4 address inside an IPv4-mapped IPv6 address. */
+const IPV4_HEX_GROUPS = /^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/;
+
+/** Matches an IPv4-mapped IPv6 prefix (`::ffff:` or expanded `0:0:0:0:0:ffff:`) in either dotted-quad or hex form. */
+const IPV4_MAPPED_PREFIX = /^(?:::ffff:|(?:0{1,4}:){5}ffff:)/;
+
 /** The host names a loopback redirect URI names, whose port a native app (Claude Code) picks as it signs in. */
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "[::1]", "localhost"]);
 
@@ -55,6 +61,15 @@ const PRIVATE_V6 = [/^::1?$/, /^f[cd]/, /^fe[89a-f]/, /^ff/, /^64:ff9b:/];
 
 /** How long a fetched document is kept before it's fetched again. */
 const REFETCH_AFTER_MS = 24 * 60 * 60 * 1000;
+
+/** Converts a hex-pair IPv4 suffix (`7f00:1`) to dotted-quad IPv4 (`127.0.0.1`), or undefined if not two hex groups. */
+function hexGroupsToIpv4(suffix: string) {
+  const match = IPV4_HEX_GROUPS.exec(suffix);
+  if (!match) return undefined;
+  const hi = Number.parseInt(match[1], 16);
+  const lo = Number.parseInt(match[2], 16);
+  return `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+}
 
 /** Whether a redirect URI is one a sign-in may answer at: an https URL, or an http one to the user's device. */
 function isRedirectUri(uri: string) {
@@ -84,9 +99,14 @@ async function fetchClientDocument(url: URL) {
 
 /** Whether an address is public: none of the private, loopback or link-local ranges, which a fetch must never reach. */
 export function isPublicAddress(address: string) {
-  if (isIP(address) === 4) return !PRIVATE_V4.some((range) => range.test(address));
+  const version = isIP(address);
+  if (version === 0) return false;
+  if (version === 4) return !PRIVATE_V4.some((range) => range.test(address));
   const lower = address.toLowerCase();
-  if (lower.startsWith("::ffff:")) return isPublicAddress(lower.slice("::ffff:".length));
+  if (IPV4_MAPPED_PREFIX.test(lower)) {
+    const mapped = lower.replace(IPV4_MAPPED_PREFIX, "");
+    return isPublicAddress(hexGroupsToIpv4(mapped) ?? mapped);
+  }
   return !PRIVATE_V6.some((range) => range.test(lower));
 }
 

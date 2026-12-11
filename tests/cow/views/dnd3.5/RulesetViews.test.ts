@@ -530,6 +530,18 @@ describe("RulesetViews", () => {
       expect(Dnd35View.of(forkAfter).feats.length).toBe(featCountBefore + 1);
     });
 
+    test("invalidating a parent ruleset also invalidates its fork's cached rawData", async () => {
+      const seed = await getRuleset();
+      const fork = await createFork(seed.id);
+      await composeFork(fork);
+      const forkRawBefore = await RulesetViews.getRawData(fork.id, [fork.id, seed.id]);
+
+      RulesetViews.invalidate(seed.id);
+
+      const forkRawAfter = await RulesetViews.getRawData(fork.id, [fork.id, seed.id]);
+      expect(forkRawAfter).not.toBe(forkRawBefore);
+    });
+
     test("service-level modifier mutation invalidates the cache and compose sees the new row", async () => {
       const seed = await getRuleset();
       const fork = await createFork(seed.id);

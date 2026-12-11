@@ -28,6 +28,7 @@ FROM debian:bookworm-slim AS web
 WORKDIR /app
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
+RUN useradd --system --uid 1000 --no-create-home arkyvree
 
 COPY --from=build /app/server-bin ./server-bin
 COPY --from=pdf-runtime /app/package.json ./package.json
@@ -37,6 +38,7 @@ COPY --from=build /app/dist ./dist
 COPY public ./public
 COPY drizzle ./drizzle
 
+USER arkyvree
 EXPOSE 8000
 
 # Worker image — compiled worker and PDFKit runtime dependencies
@@ -44,9 +46,11 @@ FROM debian:bookworm-slim AS worker
 WORKDIR /app
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
+RUN useradd --system --uid 1000 --no-create-home arkyvree
 
 COPY --from=build /app/worker-bin ./worker-bin
 COPY --from=pdf-runtime /app/package.json ./package.json
 COPY --from=pdf-runtime /app/node_modules ./node_modules
 
+USER arkyvree
 EXPOSE 8001

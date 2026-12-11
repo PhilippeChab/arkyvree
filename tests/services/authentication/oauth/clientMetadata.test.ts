@@ -33,9 +33,15 @@ describe("clientMetadata", () => {
       "fd00::1",
       "fe80::1",
       "::ffff:10.0.0.1",
+      "::ffff:7f00:1",
+      "::ffff:0a00:0001",
+      "::ffff:a9fe:a9fe",
+      "0:0:0:0:0:ffff:7f00:1",
+      "not-an-ip",
     ])
       expect(isPublicAddress(address)).toBe(false);
-    for (const address of ["8.8.8.8", "160.79.104.10", "2606:4700::1111"]) expect(isPublicAddress(address)).toBe(true);
+    for (const address of ["8.8.8.8", "160.79.104.10", "2606:4700::1111", "::ffff:0808:0808"])
+      expect(isPublicAddress(address)).toBe(true);
   });
 
   test("takes a listed redirect URI, and a loopback one on any port", () => {

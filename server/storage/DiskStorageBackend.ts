@@ -173,6 +173,12 @@ export class DiskStorageBackend implements StorageBackend {
     await this.writeAtomically(this.pathOf(key), (temporary) => writeLimited(temporary, body));
   }
 
+  async readHead(key: string, bytes: number): Promise<Uint8Array | null> {
+    const file = Bun.file(this.pathOf(key));
+    if (!(await file.exists())) return null;
+    return new Uint8Array(await file.slice(0, bytes).arrayBuffer());
+  }
+
   /**
    * Takes a browser's upload to a link the server signed (`presignPut`), its grant verified (`verifyGrant`): the
    * `Content-Type` it was signed for, bytes that open as one of the images the app takes (as the server's own upload

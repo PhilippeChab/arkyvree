@@ -38,12 +38,14 @@ function uploadParams(
 describe("AttachmentsService", () => {
   let presignCalls: Array<{ contentType: string; key: string }>;
   let stats: Map<string, { etag: string; size: number } | null>;
+  let heads: Map<string, Uint8Array | null>;
   let deletedKeys: string[];
   let deleteShouldFail: boolean;
 
   beforeEach(() => {
     presignCalls = [];
     stats = new Map();
+    heads = new Map();
     deletedKeys = [];
     deleteShouldFail = false;
     ObjectStorage.setForTest(
@@ -58,6 +60,10 @@ describe("AttachmentsService", () => {
         async deleteObject(key) {
           if (deleteShouldFail) throw new Error("simulated S3 failure");
           deletedKeys.push(key);
+        },
+        async readHead(key) {
+          if (heads.has(key)) return heads.get(key) ?? null;
+          return new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 0, 0, 0, 0]);
         },
         async objectStats(key) {
           if (stats.has(key)) return stats.get(key)!;
@@ -247,6 +253,17 @@ describe("AttachmentsService", () => {
       stats.set(key, { size: 9999, etag: "wrong" });
 
       expect(AttachmentsService.attach(session, direct.signedId)).rejects.toThrow(/does not match declared byteSize/);
+    });
+
+    test("rejects attach and deletes the stored object when uploaded bytes are not an allowed image", async () => {
+      const { session } = await createTestUser();
+      const direct = await AttachmentsService.createDirectUpload(session, uploadParams(session.userId));
+      const key = presignCalls[0].key;
+      heads.set(key, new TextEncoder().encode("<html><script>alert(1)</script></html>"));
+
+      const failure = await AttachmentsService.attach(session, direct.signedId).catch((error) => error);
+      expect(failure).toEqual(new BadRequestError("The upload isn't a PNG, JPEG, WebP or GIF image"));
+      expect(deletedKeys).toContain(key);
     });
 
     test("rejects a tampered signed id", async () => {

@@ -46,4 +46,11 @@ describe("ws", () => {
   test("refuses a cookie that holds no session's id", async () => {
     expect(await openWith(`${SESSION_COOKIE_NAME}=not-a-session-id`)).toEqual({ closed: 4001 });
   });
+
+  test("refuses a cross-site WebSocket upgrade before opening the socket", async () => {
+    const response = await new Hono().route("/", wsRouter).request("/ws", {
+      headers: { origin: "https://evil.example" },
+    });
+    expect(response.status).toBe(403);
+  });
 });

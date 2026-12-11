@@ -9,6 +9,8 @@ import { writeSync } from "node:fs";
 
 import { logs, SeverityNumber } from "@opentelemetry/api";
 
+import { formatLogArgs } from "./logFormat.ts";
+
 /**
  * requestLogger / slow-query lines embed ANSI color codes for terminal readability. Strip them before sending to OTel
  * so Better Stack's logs table doesn't show literal escape sequences. Built via String.fromCharCode to keep the literal
@@ -16,12 +18,8 @@ import { logs, SeverityNumber } from "@opentelemetry/api";
  */
 const ANSI = new RegExp(String.fromCharCode(27) + "\\[[0-9;]*m", "g");
 
-function fmt(args: unknown[]) {
-  return args.map((a) => (typeof a === "string" ? a : JSON.stringify(a))).join(" ");
-}
-
 function out(fd: 1 | 2, severity: SeverityNumber, args: unknown[]) {
-  const body = fmt(args);
+  const body = formatLogArgs(args);
   try {
     writeSync(fd, body + "\n");
   } catch {

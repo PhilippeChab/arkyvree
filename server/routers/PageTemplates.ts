@@ -7,7 +7,7 @@ const APP_CONFIG = JSON.stringify({
   sentryDsn: readEnv("SENTRY_CLIENT_DSN") || null,
   sentryEnvironment: readEnv("NODE_ENV") || null,
   sentryRelease: readEnv("FLY_MACHINE_VERSION") || null,
-} satisfies AppConfig);
+} satisfies AppConfig).replace(/</g, "\\u003c");
 
 /** The app's public URL, which the pages' links and meta name. */
 export const APP_URL = readEnv("APP_URL") || "http://localhost:8000";

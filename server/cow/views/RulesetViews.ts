@@ -152,7 +152,7 @@ class RulesetViews {
       const writers = RulesetViews.rowWritersOf(id, ruleset);
       const entry = await this.rawData.getOrFetch(
         id,
-        [id],
+        writers,
         async () => {
           const { data, pinned } = await RawDataReader.read(id, tx);
           return { data: { value: data, versions: RulesetViews.versionsOf(writers, current) }, pinned };
@@ -170,7 +170,7 @@ class RulesetViews {
    * its chain, its sources').
    */
   async getRawData(rulesetId: string, writerIds = [rulesetId]): Promise<RulesetRawData> {
-    const entry = await this.rawData.getOrFetch(rulesetId, [rulesetId], () => this.readRawData(rulesetId, writerIds));
+    const entry = await this.rawData.getOrFetch(rulesetId, writerIds, () => this.readRawData(rulesetId, writerIds));
     return entry.value;
   }
 

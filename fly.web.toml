@@ -13,6 +13,7 @@ primary_region = "iad"
 
 [env]
   PORT = "8000"
+  TRUSTED_PROXY_HOPS = "2"
 
 [[services]]
   processes = ["web"]
@@ -35,6 +36,13 @@ primary_region = "iad"
     type = "requests"
     soft_limit = 200
     hard_limit = 250
+
+  [[services.http_checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "GET"
+    path = "/health"
 
 [[vm]]
   processes = ["web"]

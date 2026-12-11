@@ -56,6 +56,14 @@ class ErrorReporting {
 
     this.initialized = true;
   }
+
+  /** Flushes pending Sentry events on shutdown so errors just before exit are not dropped. */
+  async stop() {
+    if (!this.initialized) return;
+    await Sentry.close(2000).catch((error) => {
+      console.error("[sentry] Failed to flush on shutdown:", error);
+    });
+  }
 }
 
 export default new ErrorReporting();

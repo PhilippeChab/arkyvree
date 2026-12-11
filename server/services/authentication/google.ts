@@ -13,7 +13,7 @@ interface GoogleTokenPayload {
   sub: string;
 }
 
-const GOOGLE_CLIENT_ID = readEnv("GOOGLE_CLIENT_ID");
+const TOKENINFO_TIMEOUT_MS = 5000;
 
 /** Whether a token's `email_verified` says Google verified its address: the text `"false"` doesn't. */
 export function isVerifiedByGoogle(emailVerified: boolean | string) {
@@ -21,13 +21,20 @@ export function isVerifiedByGoogle(emailVerified: boolean | string) {
 }
 
 export async function verifyGoogleIdToken(idToken: string): Promise<GoogleTokenPayload> {
-  const response = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+  const clientId = readEnv("GOOGLE_CLIENT_ID");
+  let response: Response;
+  try {
+    response = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`, {
+      signal: AbortSignal.timeout(TOKENINFO_TIMEOUT_MS),
+    });
+  } catch {
+    throw new UnauthorizedError("Invalid Google ID token");
+  }
   if (!response.ok) throw new UnauthorizedError("Invalid Google ID token");
 
   const payload = (await response.json()) as GoogleTokenPayload;
 
-  if (!GOOGLE_CLIENT_ID || payload.aud !== GOOGLE_CLIENT_ID)
-    throw new UnauthorizedError("Invalid Google ID token audience");
+  if (!clientId || payload.aud !== clientId) throw new UnauthorizedError("Invalid Google ID token audience");
 
   if (payload.iss !== "accounts.google.com" && payload.iss !== "https://accounts.google.com")
     throw new UnauthorizedError("Invalid Google ID token issuer");

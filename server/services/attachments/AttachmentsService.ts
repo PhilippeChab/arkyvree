@@ -483,6 +483,14 @@ class AttachmentsService {
     if (stats.size !== preBlob.byteSize)
       throw new BadRequestError(`Upload size ${stats.size} does not match declared byteSize ${preBlob.byteSize}`);
 
+    const head = await ObjectStorage.get().readHead(preBlob.key, FILE_HEAD_BYTES);
+    if (!head || !detectImageType(head)) {
+      await ObjectStorage.get()
+        .deleteObject(preBlob.key)
+        .catch(() => {});
+      throw new BadRequestError("The upload isn't a PNG, JPEG, WebP or GIF image");
+    }
+
     const result = await this.attachBlob(session, payload, payload.blobId);
 
     await this.purgeOrphan(result.orphan);

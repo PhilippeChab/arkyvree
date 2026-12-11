@@ -5,6 +5,8 @@ import path from "node:path";
 import { DiskStorageBackend } from "@/server/storage/DiskStorageBackend.ts";
 import type { StorageBackend, StoredBody, StoredStream } from "@/server/storage/ObjectStorage.ts";
 
+const PNG_HEADER = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 0, 0, 0, 0]);
+
 /**
  * A disk storage in a folder of its own, made for the test (`root`, under the system's temporary folder), and what
  * removes it: `ObjectStorage.setForTest(storage)` to run a test's attachments on it.
@@ -28,6 +30,9 @@ export function fakeStorage(overrides: Partial<StorageBackend> = {}): StorageBac
     async deleteObject() {},
     async putObject(_key, body) {
       await readBody(body);
+    },
+    async readHead() {
+      return PNG_HEADER;
     },
     async objectExists() {
       return true;
