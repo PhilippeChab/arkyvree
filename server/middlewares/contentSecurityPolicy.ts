@@ -51,12 +51,13 @@ function originOf(raw: string | undefined): string | undefined {
 }
 
 /**
- * Sets the default application Content-Security-Policy on responses that do not already declare a stricter per-route
- * policy (such as `/files/*`'s `sandbox`).
+ * Sets the default application Content-Security-Policy on responses outside `/files/*`, which manages its own
+ * `sandbox` (and intentionally omits CSP on PDFs so browser viewers render them).
  */
 export function setContentSecurityPolicy(): MiddlewareHandler {
   return async (c, next) => {
     await next();
+    if (c.req.path.startsWith("/files/")) return;
     if (!c.res.headers.has("Content-Security-Policy"))
       c.res.headers.set("Content-Security-Policy", buildContentSecurityPolicy());
   };
