@@ -2,8 +2,10 @@ import { create } from "zustand";
 
 interface DirtyFormsState {
   count: number;
-  decrement: () => void;
-  increment: () => void;
+  decrement: (modal?: boolean) => void;
+  increment: (modal?: boolean) => void;
+  /** Dirty inline page forms only (excludes modal `FormDialog`s, which guard their own dismissal and redirect on submit). */
+  inlineCount: number;
 }
 
 /**
@@ -11,14 +13,22 @@ interface DirtyFormsState {
  * inline one's through `useFormSync`): it increments on mount-while-dirty and
  * decrements on cleanup / when isDirty flips false. The `beforeunload` handler
  * in main.tsx checks `count > 0` to gate the native "leave site?" prompt,
- * which any reload asks: a browser refresh, a closed tab, the new version's
- * Refresh (`WebSocketProvider`).
+ * while in-app navigation blocking in `AppMain` checks `inlineCount > 0`.
  *
  * `useDirtyFormsStore.getState()` is read synchronously inside event handlers
  * (no React subscription) so it doesn't trigger re-renders.
  */
 export const useDirtyFormsStore = create<DirtyFormsState>((set) => ({
   count: 0,
-  increment: () => set((state) => ({ count: state.count + 1 })),
-  decrement: () => set((state) => ({ count: Math.max(0, state.count - 1) })),
+  inlineCount: 0,
+  increment: (modal = false) =>
+    set((state) => ({
+      count: state.count + 1,
+      inlineCount: modal ? state.inlineCount : state.inlineCount + 1,
+    })),
+  decrement: (modal = false) =>
+    set((state) => ({
+      count: Math.max(0, state.count - 1),
+      inlineCount: modal ? state.inlineCount : Math.max(0, state.inlineCount - 1),
+    })),
 }));
