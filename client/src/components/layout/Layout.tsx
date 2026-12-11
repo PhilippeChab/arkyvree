@@ -221,6 +221,25 @@ export function Layout() {
 
   return (
     <Stack direction="row">
+      <Box
+        component="a"
+        href="#main-content"
+        sx={{
+          position: "fixed",
+          top: -100,
+          left: 16,
+          zIndex: (theme) => theme.zIndex.tooltip + 1,
+          px: 2,
+          py: 1,
+          bgcolor: "primary.main",
+          color: "primary.contrastText",
+          borderRadius: 1,
+          textDecoration: "none",
+          "&:focus": { top: 12 },
+        }}
+      >
+        Skip to main content
+      </Box>
       <AppBar position="fixed" sx={{ zIndex: (theme) => theme.zIndex.drawer + 1 }}>
         <Toolbar sx={{ justifyContent: "space-between" }}>
           {isMobile ? (
