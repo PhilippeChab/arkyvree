@@ -42,8 +42,10 @@ export function AppMain({ railWidth = 0 }: AppMainProps) {
   // The rules load, or load again after a failure, which its Retry asked
   const rulesPending = isPending || (!rules && retrying);
   const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      useDirtyFormsStore.getState().count > 0 && currentLocation.pathname !== nextLocation.pathname,
+    ({ currentLocation, historyAction, nextLocation }) =>
+      useDirtyFormsStore.getState().inlineCount > 0 &&
+      historyAction !== "REPLACE" &&
+      currentLocation.pathname !== nextLocation.pathname,
   );
 
   useEffect(() => {
