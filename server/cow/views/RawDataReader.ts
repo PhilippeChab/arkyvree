@@ -1,6 +1,6 @@
 import type { Db } from "@/drizzle/database.ts";
 import { Engine, type RulesetRawData } from "@/engine/index.ts";
-import { db } from "@/server/database/index.ts";
+import { db, runReads } from "@/server/database/index.ts";
 import {
   Entities,
   Modifiers,
@@ -22,10 +22,12 @@ export default class RawDataReader {
   static async read(rulesetId: string, database: Db = db): Promise<{ data: RulesetRawData; pinned: boolean }> {
     const ruleset = await Rulesets.findOne(database, { id: rulesetId });
     if (!ruleset) throw new Error(`No ruleset ${rulesetId} to read the rows of`);
-    const entities = await Entities.findStored(database, { rulesetId });
-    const tierListIds = await Entities.findTierListIds(database, { rulesetId });
+    const [entities, tierListIds, rulesets] = await runReads(database, [
+      () => Entities.findStored(database, { rulesetId }),
+      () => Entities.findTierListIds(database, { rulesetId }),
+      () => RulesetSettings.findMany(database, { ids: [rulesetId] }),
+    ]);
     const ids = entities.map((entity) => entity.id);
-    const rulesets = await RulesetSettings.findMany(database, { ids: [rulesetId] });
     const modifiers = await Modifiers.findMany(database, { sourceIds: ids });
     // Requirements last: a modifier's are keyed on it
     const requirements = await Requirements.findMany(database, {

@@ -1,5 +1,6 @@
 import type { Db } from "@/drizzle/database.ts";
 import type { CharacterInput, CharacterRows } from "@/engine/index.ts";
+import { runReads } from "@/server/database/index.ts";
 import {
   CharacterAdvancements,
   CharacterInventory,
@@ -20,12 +21,16 @@ import type { Character } from "@/shared/relations.ts";
  */
 async function readCharacterRows(database: Db, character: Character): Promise<CharacterRows> {
   const { baseRules, id: characterId } = character;
-  const links = await CharacterLinks.findPerRole(database, baseRules, { characterId });
-  const inventory = await CharacterInventory.findMany(database, { characterId });
-  const advancements = await CharacterAdvancements.findMany(database, { characterId });
-  const picks = await Picks.findPerStep(database, baseRules, { advancementIds: advancements.map(({ id }) => id) });
-  const modifiers = await Modifiers.findMany(database, { sourceIds: [characterId] });
-  const requirements = await Requirements.findMany(database, { entityIds: modifiers.map((modifier) => modifier.id) });
+  const [links, inventory, advancements, modifiers] = await runReads(database, [
+    () => CharacterLinks.findPerRole(database, baseRules, { characterId }),
+    () => CharacterInventory.findMany(database, { characterId }),
+    () => CharacterAdvancements.findMany(database, { characterId }),
+    () => Modifiers.findMany(database, { sourceIds: [characterId] }),
+  ]);
+  const [picks, requirements] = await runReads(database, [
+    () => Picks.findPerStep(database, baseRules, { advancementIds: advancements.map(({ id }) => id) }),
+    () => Requirements.findMany(database, { entityIds: modifiers.map((modifier) => modifier.id) }),
+  ]);
   const bindings = await NameBindings.findMany(database, {
     modifierIds: modifiers.map((modifier) => modifier.id),
     requirementIds: requirements.map((requirement) => requirement.id),
@@ -54,8 +59,9 @@ export async function readChildInputs(
   parent: CharacterInput,
   visibility: Visibility = Visibility.UnarchivedOnly,
 ): Promise<CharacterInput[]> {
-  const inputs: CharacterInput[] = [];
-  for (const record of await Characters.findMany(database, { parentCharacterId: parent.record.id }, visibility))
-    inputs.push({ parent, record, rows: await readCharacterRows(database, record) });
-  return inputs;
+  const children = await Characters.findMany(database, { parentCharacterId: parent.record.id }, visibility);
+  return await runReads(
+    database,
+    children.map((record) => async () => ({ parent, record, rows: await readCharacterRows(database, record) })),
+  );
 }
