@@ -9,12 +9,15 @@ interface ErrorBoundaryProps {
   children: ReactNode;
   /** Renders inside the existing app shell (preserving navigation) instead of taking over the whole viewport. */
   inline?: boolean;
+  /** Clears a captured error when this key changes (e.g. route pathname) without remounting healthy children. */
+  resetKey?: string;
 }
 
 /** Whether the app failed to render, and whether it failed loading a chunk a new version replaced. */
 interface ErrorBoundaryState {
   hasError: boolean;
   isChunkError: boolean;
+  prevResetKey?: string;
 }
 
 /**
@@ -24,11 +27,20 @@ interface ErrorBoundaryState {
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   constructor(props: ErrorBoundaryProps) {
     super(props);
-    this.state = { hasError: false, isChunkError: false };
+    this.state = { hasError: false, isChunkError: false, prevResetKey: props.resetKey };
   }
 
-  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+  static getDerivedStateFromError(error: Error): Partial<ErrorBoundaryState> {
     return { hasError: true, isChunkError: isChunkLoadError(error) };
+  }
+
+  static getDerivedStateFromProps(
+    props: ErrorBoundaryProps,
+    state: ErrorBoundaryState,
+  ): Partial<ErrorBoundaryState> | null {
+    if (props.resetKey !== state.prevResetKey)
+      return { hasError: false, isChunkError: false, prevResetKey: props.resetKey };
+    return null;
   }
 
   override componentDidCatch(error: Error, info: ErrorInfo) {
