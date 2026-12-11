@@ -6,6 +6,9 @@ on:
   # Deploy runs it for main's pushes
   workflow_call:
 
+permissions:
+  contents: read
+
 # A new push to a pull request cancels its previous run; each push runs to the end
 concurrency:
   group: lint-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
@@ -23,7 +26,7 @@ jobs:
           bun-version: latest
       - run: bun install --frozen-lockfile
       - name: Typecheck
-        run: bun check
+        run: bun check && bun check -p tests/e2e
       - name: Lint
         run: bun run lint
       - name: Format
