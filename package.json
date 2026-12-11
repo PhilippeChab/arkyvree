@@ -27,7 +27,7 @@
     "dev:email": "email dev",
     "dev": "bun dev:server & bun dev:worker & bun dev:client",
     "build": "bun --bun vite build",
-    "build:deploy": "vite build && bun build server/main.ts --compile --external pdfkit --compile-autoload-package-json --outfile server-bin && bun build scripts/db/migrate.ts --compile --external pdfkit --compile-autoload-package-json --outfile migrate-bin",
+    "build:deploy": "bun run build && bun build server/main.ts --compile --bytecode --format=esm --external pdfkit --compile-autoload-package-json --no-compile-autoload-dotenv --no-compile-autoload-bunfig --outfile server-bin && bun build scripts/db/migrate.ts --compile --bytecode --format=esm --external pdfkit --compile-autoload-package-json --no-compile-autoload-dotenv --no-compile-autoload-bunfig --outfile migrate-bin",
     "start": "bun server/main.ts",
     "serve": "bun run build && bun start",
     "test:db": "docker compose -f compose.dev.yml up postgres-test --wait",

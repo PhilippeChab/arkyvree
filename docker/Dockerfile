@@ -13,7 +13,8 @@ ENV NODE_ENV=production
 RUN target="bun-linux-$([ "$TARGETARCH" = arm64 ] && echo arm64 || echo x64)" \
   && bun run build \
   && for entry in server/main.ts:server-bin server/worker.ts:worker-bin scripts/db/migrate.ts:migrate-bin; do \
-    bun build "${entry%%:*}" --compile --target="$target" --external pdfkit --compile-autoload-package-json \
+    bun build "${entry%%:*}" --compile --bytecode --format=esm --target="$target" --external pdfkit \
+      --compile-autoload-package-json --no-compile-autoload-dotenv --no-compile-autoload-bunfig \
       --outfile "${entry##*:}" || exit 1; \
   done
 
