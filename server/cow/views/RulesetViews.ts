@@ -64,7 +64,7 @@ class RulesetViews {
     return new Map(ids.flatMap((id) => (current.has(id) ? [[id, current.get(id)!] as const] : [])));
   }
 
-  private readonly composed = new DependentCache<RulesetData>();
+  private readonly composed = new DependentCache<Versioned<RulesetData>>();
 
   private readonly cowData = new DependentCache<Versioned<CowData>>();
 
@@ -152,49 +152,85 @@ class RulesetViews {
    */
   async getData(ruleset: RulesetSources): Promise<RulesetData> {
     const dependencies = [ruleset.id, ...Engine.forRules(ruleset.baseRules).copyOnWrite().buildSourceChain(ruleset)];
-    return await this.composed.getOrFetch(JSON.stringify(dependencies), dependencies, async () => {
-      const cowData = await this.getCowData(ruleset);
-      const chain = await Promise.all(
-        [ruleset.id, ...cowData.sourceChain].map((id) => this.getRawData(id, RulesetViews.rowWritersOf(id, ruleset))),
+    const entry = await this.composed.getOrFetch(JSON.stringify(dependencies), dependencies, async () => {
+      const cowEntry = await this.cowData.getOrFetch(JSON.stringify(dependencies), dependencies, async () => {
+        const versions = await Rulesets.findVersions(db, { ids: dependencies });
+        return { data: { value: await CowDataReader.read(db, ruleset), versions } };
+      });
+      const rawEntries = await Promise.all(
+        [ruleset.id, ...cowEntry.value.sourceChain].map((id) => {
+          const writers = RulesetViews.rowWritersOf(id, ruleset);
+          return this.rawData.getOrFetch(id, writers, () => this.readRawData(id, writers));
+        }),
       );
-      return { data: Engine.forRules(ruleset.baseRules).copyOnWrite().buildView(chain, cowData) };
+      // Tag with cowEntry's committed versions only when every raw layer agrees on those versions; otherwise tag empty
+      // so the next locked write re-verifies freshness under its lock.
+      const consistent = rawEntries.every((raw) =>
+        [...raw.versions].every(([id, version]) => cowEntry.versions.get(id) === version),
+      );
+      const versions = consistent ? cowEntry.versions : new Map<string, number>();
+      return {
+        data: {
+          value: Engine.forRules(ruleset.baseRules)
+            .copyOnWrite()
+            .buildView(
+              rawEntries.map((raw) => raw.value),
+              cowEntry.value,
+            ),
+          versions,
+        },
+      };
     });
+    return entry.value;
   }
 
   /**
    * A ruleset's view as a write under its lock reads it (`tx`, its transaction; `current`, the content versions its
-   * lock read of the ruleset and its source chain, committed): the copy-on-write data and rows the cache keeps at
-   * those versions, and those it keeps at others read again through the transaction, one query at a time, before the
-   * write writes anything, so they're the committed rows its locks hold, which the cache keeps in their place.
+   * lock read of the ruleset and its source chain, committed): reuses the cached composed view when it matches
+   * `current`, else refreshes stale copy-on-write data and rows through `tx`, one query at a time, before the write
+   * writes anything, so they're the committed rows its locks hold, which the cache keeps in their place.
    */
   async getFreshData(tx: Db, ruleset: RulesetSources, current: ReadonlyMap<string, number>): Promise<RulesetData> {
     const dependencies = [ruleset.id, ...Engine.forRules(ruleset.baseRules).copyOnWrite().buildSourceChain(ruleset)];
-    const cowEntry = await this.cowData.getOrFetch(
+    const entry = await this.composed.getOrFetch(
       JSON.stringify(dependencies),
       dependencies,
-      async () => ({
-        data: {
-          value: await CowDataReader.read(tx, ruleset),
-          versions: RulesetViews.versionsOf(dependencies, current),
-        },
-      }),
+      async () => {
+        const cowEntry = await this.cowData.getOrFetch(
+          JSON.stringify(dependencies),
+          dependencies,
+          async () => ({
+            data: {
+              value: await CowDataReader.read(tx, ruleset),
+              versions: RulesetViews.versionsOf(dependencies, current),
+            },
+          }),
+          (cached) => RulesetViews.isCurrent(cached, current, dependencies),
+        );
+        const chain: RulesetRawData[] = [];
+        for (const id of [ruleset.id, ...cowEntry.value.sourceChain]) {
+          const writers = RulesetViews.rowWritersOf(id, ruleset);
+          const rawEntry = await this.rawData.getOrFetch(
+            id,
+            writers,
+            async () => {
+              const { data, pinned } = await RawDataReader.read(id, tx);
+              return { data: { value: data, versions: RulesetViews.versionsOf(writers, current) }, pinned };
+            },
+            (cached) => RulesetViews.isCurrent(cached, current, writers),
+          );
+          chain.push(rawEntry.value);
+        }
+        return {
+          data: {
+            value: Engine.forRules(ruleset.baseRules).copyOnWrite().buildView(chain, cowEntry.value),
+            versions: RulesetViews.versionsOf(dependencies, current),
+          },
+        };
+      },
       (cached) => RulesetViews.isCurrent(cached, current, dependencies),
     );
-    const chain: RulesetRawData[] = [];
-    for (const id of [ruleset.id, ...cowEntry.value.sourceChain]) {
-      const writers = RulesetViews.rowWritersOf(id, ruleset);
-      const entry = await this.rawData.getOrFetch(
-        id,
-        writers,
-        async () => {
-          const { data, pinned } = await RawDataReader.read(id, tx);
-          return { data: { value: data, versions: RulesetViews.versionsOf(writers, current) }, pinned };
-        },
-        (cached) => RulesetViews.isCurrent(cached, current, writers),
-      );
-      chain.push(entry.value);
-    }
-    return Engine.forRules(ruleset.baseRules).copyOnWrite().buildView(chain, cowEntry.value);
+    return entry.value;
   }
 
   /**
