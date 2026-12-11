@@ -43,4 +43,10 @@ export const GLOBAL_STYLES = {
   "*::-webkit-scrollbar-thumb:hover": {
     backgroundColor: "rgba(155, 155, 155, 0.7)",
   },
+  // Clean browser printing: hide fixed navigation chrome.
+  "@media print": {
+    "body header, body nav, body footer, body .MuiAppBar-root, body .MuiDrawer-root": {
+      display: "none",
+    },
+  },
 } as const;

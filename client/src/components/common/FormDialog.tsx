@@ -57,7 +57,7 @@ export function FormDialog<TFormValues extends FieldValues = FieldValues>({
   // Refresh banner's too) discards unsaved work. Only counts while the dialog is actually
   // open — many parents leave the form mounted and don't call reset()
   // on Cancel, so a dirty-but-hidden form must not gate page reload.
-  useDirtyForm(rest.open && isDirty);
+  useDirtyForm(rest.open && isDirty, { modal: true });
 
   return (
     <Modal

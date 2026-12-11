@@ -25,6 +25,9 @@ const baseConfig: UserConfig = {
         manualChunks(id) {
           if (id.includes("node_modules/react-dom/") || id.includes("node_modules/react/")) return "vendor-react";
 
+          // Keep tree-view out of the eager MUI bundle — only 2 lazy screens use it.
+          if (id.includes("node_modules/@mui/x-tree-view/")) return "vendor-mui-tree";
+
           if (id.includes("node_modules/@mui/")) return "vendor-mui";
 
           if (id.includes("node_modules/@tanstack/")) return "vendor-query";
@@ -65,11 +68,9 @@ const baseConfig: UserConfig = {
       disable: process.env.E2E_COVERAGE === "1",
       registerType: "autoUpdate",
       workbox: {
-        // Only precache hashed JS/CSS — they have content-hash filenames so
-        // there is zero staleness risk.  HTML is NOT precached: navigation
-        // requests hit the network so the server always returns the latest
-        // index.html (with the correct asset references and SEO meta).
-        globPatterns: ["**/*.{js,css}"],
+        // Avoid eagerly downloading all ~60 lazy route chunks on first visit; cache hashed assets on demand below.
+        // HTML is NOT precached so navigation requests hit the network for the latest index.html and SEO meta.
+        globPatterns: ["manifest.webmanifest", "favicon.png"],
         // Override vite-plugin-pwa default ("index.html") — without this the
         // SW registers a NavigationRoute that serves a precached index.html,
         // which goes stale between deploys.
@@ -77,6 +78,32 @@ const baseConfig: UserConfig = {
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
+        runtimeCaching: [
+          {
+            // Content-hashed build assets are immutable and safe to serve cache-first once fetched.
+            urlPattern: ({ url }) => url.pathname.startsWith("/assets/"),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "static-assets",
+              expiration: { maxEntries: 120, maxAgeSeconds: 30 * 24 * 60 * 60 },
+            },
+          },
+          {
+            // Keep recently viewed character sheets and rules readable offline at the tabletop.
+            urlPattern: ({ request, url }) =>
+              request.method === "GET" &&
+              (url.pathname === "/api/rules" ||
+                url.pathname.startsWith("/api/characters") ||
+                url.pathname.startsWith("/api/share/")),
+            handler: "NetworkFirst",
+            options: {
+              cacheName: "offline-sheets",
+              networkTimeoutSeconds: 5,
+              expiration: { maxEntries: 50, maxAgeSeconds: 7 * 24 * 60 * 60 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+        ],
       },
       manifest: {
         name: "Arkyvree",

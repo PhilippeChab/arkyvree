@@ -6,6 +6,9 @@ import { useAuthStore } from "@/client/src/stores/authStore.ts";
 import { FIVE_MINUTES } from "./durations.ts";
 import { QUERY_KEYS } from "./queryKeys.ts";
 
+/** Maximum automatic retries for transient network or server errors on idempotent queries. */
+const MAX_TRANSIENT_RETRIES = 2;
+
 /** A 401 signs the session out: the server no longer knows it. */
 function handleGlobalError(error: unknown) {
   if (error instanceof ApiError && error.status === 401) {
@@ -23,7 +26,7 @@ export function createQueryClient() {
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: {
-        retry: false,
+        retry: shouldRetryQuery,
         staleTime: FIVE_MINUTES,
       },
     },
@@ -50,4 +53,11 @@ export function createQueryClient() {
   });
 
   return queryClient;
+}
+
+/** Retries idempotent queries on network errors or 5xx responses, never on 4xx client errors. */
+export function shouldRetryQuery(failureCount: number, error: unknown): boolean {
+  if (failureCount >= MAX_TRANSIENT_RETRIES) return false;
+  if (error instanceof ApiError && error.status >= 400 && error.status < 500) return false;
+  return true;
 }
