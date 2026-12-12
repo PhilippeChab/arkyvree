@@ -1,9 +1,9 @@
 import { z } from "zod";
 
 import { OwnerValues } from "@/engine/core/fields/index.ts";
-import AptitudeTargets from "@/engine/core/paths/AptitudeTargets.ts";
 import RulesError from "@/engine/core/RulesError.ts";
 import type { ViewLink } from "@/engine/core/view/index.ts";
+import AptitudeTargets from "@/engine/d20/paths/AptitudeTargets.ts";
 import { CLASS_LEVEL_FIELDS } from "@/engine/rulesets/pf1/entities/classes/fields.ts";
 import { RULESET_LIMITS } from "@/engine/rulesets/pf1/limits.ts";
 import type DetailedCharacter from "@/engine/rulesets/pf1/model/DetailedCharacter.ts";

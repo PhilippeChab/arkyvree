@@ -1,5 +1,5 @@
-import { type GeneratedFeat, GeneratedFeatsBase } from "@/engine/core/entities/index.ts";
 import type { BroughtEntity } from "@/engine/core/module/index.ts";
+import { type GeneratedFeat, GeneratedFeatsBase } from "@/engine/d20/entities/index.ts";
 import Dnd5View from "@/engine/rulesets/dnd5/view/Dnd5View.ts";
 import { FEAT_GENERATED } from "@/vocabulary/dnd5/fields/index.ts";
 

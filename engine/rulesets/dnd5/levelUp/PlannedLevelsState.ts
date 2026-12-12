@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import AptitudeTargets from "@/engine/core/paths/AptitudeTargets.ts";
 import RulesError from "@/engine/core/RulesError.ts";
+import AptitudeTargets from "@/engine/d20/paths/AptitudeTargets.ts";
 import { RULESET_LIMITS } from "@/engine/rulesets/dnd5/limits.ts";
 import type DetailedCharacter from "@/engine/rulesets/dnd5/model/DetailedCharacter.ts";
 import LevelRules from "@/engine/rulesets/dnd5/rules/LevelRules.ts";

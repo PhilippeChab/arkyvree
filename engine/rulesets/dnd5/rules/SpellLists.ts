@@ -1,5 +1,5 @@
-import AptitudeTargets from "@/engine/core/paths/AptitudeTargets.ts";
 import type { RulesetData } from "@/engine/core/view/index.ts";
+import AptitudeTargets from "@/engine/d20/paths/AptitudeTargets.ts";
 import Dnd5View from "@/engine/rulesets/dnd5/view/Dnd5View.ts";
 import { stripSeparators } from "@/shared/text.ts";
 

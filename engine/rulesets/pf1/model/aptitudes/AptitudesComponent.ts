@@ -1,6 +1,6 @@
 import { CharacterComponent } from "@/engine/core/character/index.ts";
-import { ALLOWED_ALL } from "@/engine/core/paths/AptitudeTargets.ts";
 import type { RulesetView } from "@/engine/core/view/index.ts";
+import { ALLOWED_ALL } from "@/engine/d20/paths/AptitudeTargets.ts";
 import type ClassesComponent from "@/engine/rulesets/pf1/model/classes/ClassesComponent.ts";
 import type IdentityComponent from "@/engine/rulesets/pf1/model/identity/IdentityComponent.ts";
 import type { LoadedCharacterData } from "@/engine/rulesets/pf1/model/loading/DetailedCharacterDataLoader.ts";

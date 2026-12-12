@@ -1,5 +1,5 @@
 import { CharacterComponent } from "@/engine/core/character/index.ts";
-import AptitudeTargets, { ALLOWED_ALL } from "@/engine/core/paths/AptitudeTargets.ts";
+import AptitudeTargets, { ALLOWED_ALL } from "@/engine/d20/paths/AptitudeTargets.ts";
 import type AbilitiesComponent from "@/engine/rulesets/dnd5/model/abilities/AbilitiesComponent.ts";
 import type AptitudesComponent from "@/engine/rulesets/dnd5/model/aptitudes/AptitudesComponent.ts";
 import type { AptitudeLevelData } from "@/engine/rulesets/dnd5/model/aptitudes/AptitudesComponent.ts";

@@ -2,7 +2,7 @@ import { Text, View } from "@react-pdf/renderer";
 import { type ReactNode } from "react";
 
 import type { SheetStat, SheetTable, StatsBlock, StatsPanel } from "@/engine/core/module/index.ts";
-import { FONT_SIZE, styles } from "@/engine/core/sheet/index.ts";
+import { FONT_SIZE, styles } from "@/engine/d20/sheet/index.ts";
 
 import SheetFormat from "./SheetFormat.ts";
 

@@ -1,4 +1,4 @@
-import type { GeneratedFeat } from "@/engine/core/entities/index.ts";
+import type { GeneratedFeat } from "@/engine/d20/entities/index.ts";
 import SkillsPaths from "@/engine/rulesets/dnd5/model/skills/SkillsPaths.ts";
 import { stripSeparators } from "@/shared/text.ts";
 import { EXPERTISE_POOL } from "@/vocabulary/dnd5/feats.ts";

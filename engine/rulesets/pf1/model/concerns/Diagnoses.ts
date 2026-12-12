@@ -1,5 +1,5 @@
-import { ALLOWED_ALL } from "@/engine/core/paths/AptitudeTargets.ts";
 import type { RulesIssue } from "@/engine/core/RulesError.ts";
+import { ALLOWED_ALL } from "@/engine/d20/paths/AptitudeTargets.ts";
 import type CharacterState from "@/engine/rulesets/pf1/model/CharacterState.ts";
 import type { CustomizedClassLevel } from "@/engine/rulesets/pf1/model/loading/loadedEntities.ts";
 import Pf1View from "@/engine/rulesets/pf1/view/Pf1View.ts";

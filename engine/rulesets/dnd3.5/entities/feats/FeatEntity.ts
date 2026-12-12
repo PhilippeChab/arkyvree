@@ -2,10 +2,11 @@
 
 import { z } from "zod";
 
-import { type FormBody, ListedEntity } from "@/engine/core/entities/index.ts";
+import { type FormBody } from "@/engine/core/entities/index.ts";
 import type { EntityForm, PartialFieldValues } from "@/engine/core/fields/index.ts";
 import type { EntityRecord, EntityWrites } from "@/engine/core/module/index.ts";
 import RulesError from "@/engine/core/RulesError.ts";
+import { ListedEntity } from "@/engine/d20/entities/index.ts";
 import ClassOffers from "@/engine/rulesets/dnd3.5/rules/ClassOffers.ts";
 import FeatRules from "@/engine/rulesets/dnd3.5/rules/FeatRules.ts";
 import FeatureStacking from "@/engine/rulesets/dnd3.5/rules/FeatureStacking.ts";

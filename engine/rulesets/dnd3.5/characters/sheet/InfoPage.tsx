@@ -1,7 +1,7 @@
 import { Image, Page, Text, View } from "@react-pdf/renderer";
 
 import type { SheetField } from "@/engine/core/module/index.ts";
-import { FONT_SIZE, styles } from "@/engine/core/sheet/index.ts";
+import { FONT_SIZE, styles } from "@/engine/d20/sheet/index.ts";
 import type CharacterResponse from "@/engine/rulesets/dnd3.5/characters/description/CharacterResponse.ts";
 import SheetBlocks from "@/engine/rulesets/dnd3.5/characters/description/SheetBlocks.ts";
 import IdentityFields from "@/engine/rulesets/dnd3.5/characters/IdentityFields.ts";

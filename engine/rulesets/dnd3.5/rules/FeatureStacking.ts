@@ -1,6 +1,6 @@
 /** Whether a class's levels would grant a feat that doesn't stack at more than one of them. */
 
-import { FeatureStackingBase } from "@/engine/core/entities/index.ts";
+import { FeatureStackingBase } from "@/engine/d20/entities/index.ts";
 import Dnd35View from "@/engine/rulesets/dnd3.5/view/Dnd35View.ts";
 
 import FeatRules from "./FeatRules.ts";

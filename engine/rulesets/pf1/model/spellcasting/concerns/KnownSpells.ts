@@ -1,5 +1,5 @@
-import AptitudeTargets, { ALLOWED_ALL } from "@/engine/core/paths/AptitudeTargets.ts";
 import type { RulesetData } from "@/engine/core/view/index.ts";
+import AptitudeTargets, { ALLOWED_ALL } from "@/engine/d20/paths/AptitudeTargets.ts";
 import type { AptitudeLevelData } from "@/engine/rulesets/pf1/model/aptitudes/AptitudesComponent.ts";
 import type { HeldFeat, HeldSpell } from "@/engine/rulesets/pf1/model/loading/loadedEntities.ts";
 import type SpellcastingState from "@/engine/rulesets/pf1/model/spellcasting/SpellcastingState.ts";

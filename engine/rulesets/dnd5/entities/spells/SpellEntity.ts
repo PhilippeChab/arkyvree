@@ -2,9 +2,10 @@
 
 import { z } from "zod";
 
-import { type FormBody, ListedEntity } from "@/engine/core/entities/index.ts";
+import { type FormBody } from "@/engine/core/entities/index.ts";
 import type { EntityRecord } from "@/engine/core/module/index.ts";
 import RulesError from "@/engine/core/RulesError.ts";
+import { ListedEntity } from "@/engine/d20/entities/index.ts";
 import { RULESET_LIMITS } from "@/engine/rulesets/dnd5/limits.ts";
 import Dnd5View from "@/engine/rulesets/dnd5/view/Dnd5View.ts";
 import type { Dnd5Kinds } from "@/engine/rulesets/dnd5/view/rows.ts";

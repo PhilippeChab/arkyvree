@@ -4,8 +4,8 @@
  */
 
 import type { TableModifier, TableStep } from "@/engine/core/entities/index.ts";
-import AptitudeTargets from "@/engine/core/paths/AptitudeTargets.ts";
 import LiteralValue from "@/engine/core/paths/LiteralValue.ts";
+import AptitudeTargets from "@/engine/d20/paths/AptitudeTargets.ts";
 
 /** What the Pact Magic table counts by a level, a column each: its slots, and their level. */
 export const PACT_KEYS = ["slots", "level"] as const;

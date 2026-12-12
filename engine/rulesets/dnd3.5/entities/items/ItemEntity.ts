@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 
-import { ItemEntityBase, type ItemEntityConfig } from "@/engine/core/entities/index.ts";
+import { ItemEntityBase, type ItemEntityConfig } from "@/engine/d20/entities/index.ts";
 import { RULESET_LIMITS } from "@/engine/rulesets/dnd3.5/limits.ts";
 import ItemPlacement, { type ItemPlacementDescription } from "@/engine/rulesets/dnd3.5/rules/ItemPlacement.ts";
 import Dnd35View from "@/engine/rulesets/dnd3.5/view/Dnd35View.ts";

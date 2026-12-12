@@ -1,7 +1,7 @@
 import type { BuiltCharacter } from "@/engine/core/character/index.ts";
-import AptitudeTargets, { ALLOWED_ALL } from "@/engine/core/paths/AptitudeTargets.ts";
 import LiteralValue from "@/engine/core/paths/LiteralValue.ts";
 import type { RulesetData } from "@/engine/core/view/index.ts";
+import AptitudeTargets, { ALLOWED_ALL } from "@/engine/d20/paths/AptitudeTargets.ts";
 import type { AptitudeLevelData } from "@/engine/rulesets/pf1/model/aptitudes/AptitudesComponent.ts";
 import AptitudesPaths from "@/engine/rulesets/pf1/model/aptitudes/AptitudesPaths.ts";
 import ClassesPaths from "@/engine/rulesets/pf1/model/classes/ClassesPaths.ts";

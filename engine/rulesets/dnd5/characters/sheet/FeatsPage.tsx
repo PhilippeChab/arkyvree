@@ -1,7 +1,7 @@
 import { Page, Text, View } from "@react-pdf/renderer";
 
 import type { EntriesBlock } from "@/engine/core/module/index.ts";
-import { FONT_SIZE } from "@/engine/core/sheet/index.ts";
+import { FONT_SIZE } from "@/engine/d20/sheet/index.ts";
 
 import ContinuationHeader from "./ContinuationHeader.tsx";
 import { styles } from "./styles.ts";

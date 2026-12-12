@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { CustomizationPageEntity, type FormBody } from "@/engine/core/entities/index.ts";
 import {
   type EntityForm,
   type Fields,
@@ -11,9 +12,6 @@ import type { EntityRecord, EntityWrite } from "@/engine/core/module/index.ts";
 import RulesError from "@/engine/core/RulesError.ts";
 import type { KindRows, ViewEntity } from "@/engine/core/view/index.ts";
 import { isOneOf } from "@/shared/isOneOf.ts";
-
-import CustomizationPageEntity from "./CustomizationPageEntity.ts";
-import type { FormBody } from "./RulesetEntity.ts";
 
 /** The form fields `ItemEntityBase` reads off an item's parsed form. */
 interface ItemFormGiven {

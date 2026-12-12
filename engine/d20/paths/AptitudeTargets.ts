@@ -5,9 +5,8 @@
  * spell lists (`SpellLists.ts`), which read targets, and both read this.
  */
 
+import LiteralValue from "@/engine/core/paths/LiteralValue.ts";
 import { SLUG_CHARACTER } from "@/shared/text.ts";
-
-import LiteralValue from "./LiteralValue.ts";
 
 /** A list's pool or one of its spell levels' slots, by the list's slug: `aptitudes.<list>(.<level>).allowed`. */
 const ALLOWED_TARGET = new RegExp(String.raw`^aptitudes\.(${SLUG_CHARACTER}+)(?:\.\d+)?\.allowed$`, "u");
