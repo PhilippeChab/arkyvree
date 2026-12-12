@@ -1,11 +1,10 @@
 import { Box, Stack } from "@mui/material";
 import { Suspense, useEffect, useRef } from "react";
-import { Outlet, useBlocker, useLocation } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 
-import { ConfirmDialog, LoadError, PageLoader } from "@/client/src/components/common/index.ts";
+import { LoadError, PageLoader } from "@/client/src/components/common/index.ts";
 import { useLatest, useRules } from "@/client/src/hooks/index.ts";
 import { keepsScroll } from "@/client/src/lib/keptScroll.ts";
-import { useDirtyFormsStore } from "@/client/src/stores/dirtyFormsStore.ts";
 import { DURATION } from "@/client/src/theme/animations.ts";
 import { TOOLBAR_HEIGHT } from "@/client/src/theme/appTheme.ts";
 import { pastInset, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT } from "@/client/src/theme/safeArea.ts";
@@ -41,12 +40,6 @@ export function AppMain({ railWidth = 0 }: AppMainProps) {
   const { all: rules, error: rulesError, isPending, retry: retryRules, retrying } = useRules();
   // The rules load, or load again after a failure, which its Retry asked
   const rulesPending = isPending || (!rules && retrying);
-  const blocker = useBlocker(
-    ({ currentLocation, historyAction, nextLocation }) =>
-      useDirtyFormsStore.getState().inlineCount > 0 &&
-      historyAction !== "REPLACE" &&
-      currentLocation.pathname !== nextLocation.pathname,
-  );
 
   useEffect(() => {
     const el = mainRef.current;
@@ -127,16 +120,6 @@ export function AppMain({ railWidth = 0 }: AppMainProps) {
         </Box>
         <Footer />
       </Stack>
-      <ConfirmDialog
-        open={blocker.state === "blocked"}
-        onClose={() => blocker.reset?.()}
-        onConfirm={() => blocker.proceed?.()}
-        title="Unsaved Changes"
-        message="Are you sure you want to leave this page? Your unsaved changes will be lost."
-        confirmLabel="Leave Page"
-        intent="destructive"
-        pending={false}
-      />
     </Stack>
   );
 }
