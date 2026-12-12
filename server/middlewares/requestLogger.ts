@@ -8,6 +8,9 @@ enum LogPrefix {
   Outgoing = "-->",
 }
 
+/** Probe endpoints whose healthy 200 responses are omitted from request logs to avoid log-drain noise. */
+const QUIET_PROBE_PATHS = new Set(["/health", "/live", "/up"]);
+
 function colorStatus(status: number): string {
   const s = status.toString();
   if (status >= 500) return `\x1b[31m${s}\x1b[0m`; // red
@@ -62,13 +65,15 @@ export function requestLogger(enabled = !isTest()): MiddlewareHandler {
     const method = c.req.method;
     const path = c.req.path;
     const reqId = c.get("requestId") as string | undefined;
+    const isProbe = QUIET_PROBE_PATHS.has(path);
 
-    if (enabled) log(LogPrefix.Incoming, method, path, reqId);
+    if (enabled && !isProbe) log(LogPrefix.Incoming, method, path, reqId);
 
     await timingStorage.run(newTimingStore(), async () => {
       const start = performance.now();
       await next();
-      if (enabled) logOutgoing(method, path, c.res.status, performance.now() - start, reqId);
+      if (enabled && (!isProbe || c.res.status >= 400))
+        logOutgoing(method, path, c.res.status, performance.now() - start, reqId);
     });
   };
 }

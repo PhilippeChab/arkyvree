@@ -54,8 +54,8 @@ const cors = buildCors({
   allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
 });
 
-/** The probes' paths: Fly's (`/health`) and ONCE's (`/up`), which answer whatever host they're asked through. */
-const HEALTH_PATHS = new Set(["/health", "/up"]);
+/** The probes' paths: readiness (`/health`, ONCE's `/up`) and liveness (`/live`), exempt from canonical-host redirects. */
+const HEALTH_PATHS = new Set(["/health", "/live", "/up"]);
 
 /** The session is set only on the routes behind the session middleware. */
 export const application = new Hono<{ Variables: Partial<SessionContext["Variables"]> }>()
