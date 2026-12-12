@@ -2,23 +2,22 @@
 
 import { z } from "zod";
 
-import type { FormBody } from "@/engine/core/entities/index.ts";
+import { type FormBody, ListedEntity } from "@/engine/core/entities/index.ts";
 import type { EntityForm, PartialFieldValues } from "@/engine/core/fields/index.ts";
 import type { EntityRecord, EntityWrites } from "@/engine/core/module/index.ts";
 import RulesError from "@/engine/core/RulesError.ts";
-import ListedEntity from "@/engine/rulesets/pf1/entities/ListedEntity.ts";
 import ClassOffers from "@/engine/rulesets/pf1/rules/ClassOffers.ts";
 import FeatRules from "@/engine/rulesets/pf1/rules/FeatRules.ts";
 import FeatureStacking from "@/engine/rulesets/pf1/rules/FeatureStacking.ts";
 import Pf1View from "@/engine/rulesets/pf1/view/Pf1View.ts";
-import type { Feat } from "@/engine/rulesets/pf1/view/rows.ts";
+import type { Feat, Pf1Kinds } from "@/engine/rulesets/pf1/view/rows.ts";
 import { FEAT_FAMILY, FEAT_GENERATED, FEAT_STACKABLE } from "@/vocabulary/pf1/fields/index.ts";
 
 import { FEAT_FIELDS } from "./fields.ts";
 import SkillFocusFeats from "./SkillFocusFeats.ts";
 
 /** A feat as the ruleset has it: described with its customizations, listed by pool or family, saved by its rules. */
-export default class FeatEntity extends ListedEntity<"feats", typeof FEAT_FIELDS.fields> {
+export default class FeatEntity extends ListedEntity<Pf1Kinds, "feats", typeof FEAT_FIELDS.fields> {
   /**
    * Its families: its family field, its groups a pool's feats grouped under the families they're variants of (the pool
    * its `listedIn` links name).

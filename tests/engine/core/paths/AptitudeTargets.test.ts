@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import AptitudeTargets, { ALLOWED_ALL } from "@/engine/rulesets/dnd3.5/model/aptitudes/AptitudeTargets.ts";
+import AptitudeTargets, { ALLOWED_ALL } from "@/engine/core/paths/AptitudeTargets.ts";
 import { stripSeparators } from "@/shared/text.ts";
 
 describe("the aptitudes' target grammar", () => {

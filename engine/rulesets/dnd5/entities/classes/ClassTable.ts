@@ -4,10 +4,10 @@
  */
 
 import { ProgressionColumns, type TableModifier } from "@/engine/core/entities/index.ts";
+import AptitudeTargets from "@/engine/core/paths/AptitudeTargets.ts";
 import LiteralValue from "@/engine/core/paths/LiteralValue.ts";
 import RulesError from "@/engine/core/RulesError.ts";
 import type { RulesetData, RulesetView } from "@/engine/core/view/index.ts";
-import AptitudeTargets from "@/engine/rulesets/dnd5/model/aptitudes/AptitudeTargets.ts";
 import SpellLists from "@/engine/rulesets/dnd5/rules/SpellLists.ts";
 import Dnd5View from "@/engine/rulesets/dnd5/view/Dnd5View.ts";
 import type { Klass } from "@/engine/rulesets/dnd5/view/rows.ts";

@@ -1,7 +1,7 @@
+import AptitudeTargets, { ALLOWED_ALL } from "@/engine/core/paths/AptitudeTargets.ts";
 import LiteralValue from "@/engine/core/paths/LiteralValue.ts";
 import type LevelUpBase from "@/engine/rulesets/dnd5/levelUp/LevelUpBase.ts";
 import type { FeatSlots, SpellSlots } from "@/engine/rulesets/dnd5/levelUp/PicksDistribution.ts";
-import AptitudeTargets, { ALLOWED_ALL } from "@/engine/rulesets/dnd5/model/aptitudes/AptitudeTargets.ts";
 import type DetailedCharacter from "@/engine/rulesets/dnd5/model/DetailedCharacter.ts";
 import type { Constructor } from "@/lib/mixins.ts";
 import { isRecord } from "@/shared/isRecord.ts";

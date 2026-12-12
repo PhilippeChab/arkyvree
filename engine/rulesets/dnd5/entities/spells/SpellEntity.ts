@@ -2,17 +2,17 @@
 
 import { z } from "zod";
 
-import type { FormBody } from "@/engine/core/entities/index.ts";
+import { type FormBody, ListedEntity } from "@/engine/core/entities/index.ts";
 import type { EntityRecord } from "@/engine/core/module/index.ts";
 import RulesError from "@/engine/core/RulesError.ts";
-import ListedEntity from "@/engine/rulesets/dnd5/entities/ListedEntity.ts";
 import { RULESET_LIMITS } from "@/engine/rulesets/dnd5/limits.ts";
 import Dnd5View from "@/engine/rulesets/dnd5/view/Dnd5View.ts";
+import type { Dnd5Kinds } from "@/engine/rulesets/dnd5/view/rows.ts";
 
 import { SPELL_FIELDS } from "./fields.ts";
 
 /** A spell as the ruleset has it: listed by pool and spell level, saved by its rules with its fields. */
-export default class SpellEntity extends ListedEntity<"spells", typeof SPELL_FIELDS.fields> {
+export default class SpellEntity extends ListedEntity<Dnd5Kinds, "spells", typeof SPELL_FIELDS.fields> {
   /** Its list narrows by a spell level (its `listedIn` links' `tier`). */
   protected static override readonly tiered = true;
 

@@ -1,9 +1,10 @@
 import { Page, Text, View } from "@react-pdf/renderer";
 
 import type { EntriesBlock } from "@/engine/core/module/index.ts";
+import { FONT_SIZE } from "@/engine/core/sheet/index.ts";
 
 import ContinuationHeader from "./ContinuationHeader.tsx";
-import { FONT_SIZE, styles } from "./styles.ts";
+import { styles } from "./styles.ts";
 
 /**
  * The sheet's feats page: its feats block's entries (`block`), a feat held more than once counted ("(x2)"), then those

@@ -1,5 +1,5 @@
+import AptitudeTargets from "@/engine/core/paths/AptitudeTargets.ts";
 import type { RulesetData } from "@/engine/core/view/index.ts";
-import AptitudeTargets from "@/engine/rulesets/pf1/model/aptitudes/AptitudeTargets.ts";
 import Pf1View from "@/engine/rulesets/pf1/view/Pf1View.ts";
 import { stripSeparators } from "@/shared/text.ts";
 

@@ -2,9 +2,9 @@ import { Text, View } from "@react-pdf/renderer";
 import { type ReactNode } from "react";
 
 import type { SheetStat, SheetTable, StatsBlock, StatsPanel } from "@/engine/core/module/index.ts";
+import { FONT_SIZE, styles } from "@/engine/core/sheet/index.ts";
 
 import SheetFormat from "./SheetFormat.ts";
-import { FONT_SIZE, styles } from "./styles.ts";
 
 /**
  * The attacks table's columns' widths, by their keys, each wide enough for its value on one line: the weapon's name and

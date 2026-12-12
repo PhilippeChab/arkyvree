@@ -1,4 +1,5 @@
 import { CharacterComponent } from "@/engine/core/character/index.ts";
+import { ALLOWED_ALL } from "@/engine/core/paths/AptitudeTargets.ts";
 import type { RulesetView } from "@/engine/core/view/index.ts";
 import type ClassesComponent from "@/engine/rulesets/dnd5/model/classes/ClassesComponent.ts";
 import type { LoadedCharacterData } from "@/engine/rulesets/dnd5/model/loading/DetailedCharacterDataLoader.ts";
@@ -9,7 +10,6 @@ import { stripSeparators } from "@/shared/text.ts";
 import { MAX_SPELL_LEVEL } from "@/vocabulary/dnd5/spells.ts";
 
 import { JOINS_CLASS_LIST, LIST_ABILITY } from "./AptitudesPaths.ts";
-import { ALLOWED_ALL } from "./AptitudeTargets.ts";
 
 interface AptitudesData {
   [key: string]: {

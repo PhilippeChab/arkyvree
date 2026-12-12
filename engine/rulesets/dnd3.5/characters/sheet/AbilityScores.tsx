@@ -1,10 +1,10 @@
 import { Text, View } from "@react-pdf/renderer";
 
 import type { ScoresBlock } from "@/engine/core/module/index.ts";
+import { FONT_SIZE, styles } from "@/engine/core/sheet/index.ts";
 import { formatSigned } from "@/shared/text.ts";
 
 import SheetFormat from "./SheetFormat.ts";
-import { FONT_SIZE, styles } from "./styles.ts";
 
 /** The ability boxes a row holds (`styles.abilityBox`'s width): a last row short of them is filled with empty ones. */
 const ABILITIES_PER_ROW = 6;

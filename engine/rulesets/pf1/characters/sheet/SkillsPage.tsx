@@ -1,10 +1,10 @@
 import { Page, Text, View } from "@react-pdf/renderer";
 
 import type { SheetColumn, TableBlock } from "@/engine/core/module/index.ts";
+import { FONT_SIZE, styles } from "@/engine/core/sheet/index.ts";
 
 import ContinuationHeader from "./ContinuationHeader.tsx";
 import SheetFormat from "./SheetFormat.ts";
-import { FONT_SIZE, styles } from "./styles.ts";
 
 /**
  * A skill's cell's style under its column: its name's, or a figure's, centered (bold for a total's); greyed for a skill

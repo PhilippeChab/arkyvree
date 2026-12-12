@@ -1,5 +1,5 @@
+import { ALLOWED_ALL } from "@/engine/core/paths/AptitudeTargets.ts";
 import type { RulesIssue } from "@/engine/core/RulesError.ts";
-import { ALLOWED_ALL } from "@/engine/rulesets/dnd5/model/aptitudes/AptitudeTargets.ts";
 import type CharacterState from "@/engine/rulesets/dnd5/model/CharacterState.ts";
 import type { CustomizedClassLevel } from "@/engine/rulesets/dnd5/model/loading/loadedEntities.ts";
 import Dnd5View from "@/engine/rulesets/dnd5/view/Dnd5View.ts";

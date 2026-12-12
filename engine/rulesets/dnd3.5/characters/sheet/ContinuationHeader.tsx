@@ -1,6 +1,6 @@
 import { Text, View } from "@react-pdf/renderer";
 
-import { styles } from "./styles.ts";
+import { styles } from "@/engine/core/sheet/index.ts";
 
 /** The header of the sheet's pages after the first: the character's name, and what the page holds. */
 function ContinuationHeader({ name, label }: { label?: string; name: string }) {

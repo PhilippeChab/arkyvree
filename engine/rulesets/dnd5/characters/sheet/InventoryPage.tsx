@@ -1,9 +1,10 @@
 import { Page, Text, View } from "@react-pdf/renderer";
 
 import type { InventoryBlock } from "@/engine/core/module/index.ts";
+import { FONT_SIZE } from "@/engine/core/sheet/index.ts";
 
 import ContinuationHeader from "./ContinuationHeader.tsx";
-import { FONT_SIZE, styles } from "./styles.ts";
+import { styles } from "./styles.ts";
 
 /** The color of what the character carries past its capacity, by how grave it is. */
 const LOAD_COLORS = { error: "#d32f2f", info: "#0288d1", warning: "#ed6c02" } as const;

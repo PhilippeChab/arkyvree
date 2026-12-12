@@ -2,15 +2,14 @@
 
 import { z } from "zod";
 
-import type { FormBody } from "@/engine/core/entities/index.ts";
+import { type FormBody, ListedEntity } from "@/engine/core/entities/index.ts";
 import type { PartialFieldValues } from "@/engine/core/fields/index.ts";
 import type { EntityRecord, EntityWrites } from "@/engine/core/module/index.ts";
 import RulesError from "@/engine/core/RulesError.ts";
 import SpellFocusFeats from "@/engine/rulesets/dnd3.5/entities/feats/SpellFocusFeats.ts";
-import ListedEntity from "@/engine/rulesets/dnd3.5/entities/ListedEntity.ts";
 import { RULESET_LIMITS } from "@/engine/rulesets/dnd3.5/limits.ts";
 import Dnd35View from "@/engine/rulesets/dnd3.5/view/Dnd35View.ts";
-import type { Spell } from "@/engine/rulesets/dnd3.5/view/rows.ts";
+import type { Dnd35Kinds, Spell } from "@/engine/rulesets/dnd3.5/view/rows.ts";
 
 import { SPELL_FIELDS } from "./fields.ts";
 
@@ -20,7 +19,7 @@ function getGrouping(fields: PartialFieldValues<typeof SPELL_FIELDS.fields>) {
 }
 
 /** A spell as the ruleset has it: listed by pool and spell level, saved by its rules with its fields and its feats. */
-export default class SpellEntity extends ListedEntity<"spells", typeof SPELL_FIELDS.fields> {
+export default class SpellEntity extends ListedEntity<Dnd35Kinds, "spells", typeof SPELL_FIELDS.fields> {
   /** Its list narrows by a spell level (its `listedIn` links' `tier`). */
   protected static override readonly tiered = true;
 

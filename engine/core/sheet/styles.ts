@@ -12,7 +12,7 @@ export const FONT_SIZE = {
   title: 16,
 } as const;
 
-export const styles = StyleSheet.create({
+export const BASE_SHEET_STYLES = {
   page: {
     padding: 20,
     backgroundColor: "#ffffff",
@@ -461,4 +461,6 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 2,
     textAlign: "center",
   },
-});
+} as const;
+
+export const styles = StyleSheet.create(BASE_SHEET_STYLES);

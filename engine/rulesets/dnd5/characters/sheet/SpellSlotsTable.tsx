@@ -1,9 +1,10 @@
 import { Text, View } from "@react-pdf/renderer";
 
+import { FONT_SIZE } from "@/engine/core/sheet/index.ts";
 import type SpellGroups from "@/engine/rulesets/dnd5/characters/description/SpellGroups.ts";
 import { SPELL_LEVEL_LABELS } from "@/vocabulary/dnd5/spells.ts";
 
-import { FONT_SIZE, styles } from "./styles.ts";
+import { styles } from "./styles.ts";
 
 /** A character's spell slots, as the summary prints them (`SpellGroups.describeSlots`). */
 type SpellSlots = ReturnType<typeof SpellGroups.describeSlots>;

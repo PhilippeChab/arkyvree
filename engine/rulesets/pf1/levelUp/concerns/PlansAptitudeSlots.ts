@@ -1,7 +1,7 @@
+import AptitudeTargets, { ALLOWED_ALL } from "@/engine/core/paths/AptitudeTargets.ts";
 import LiteralValue from "@/engine/core/paths/LiteralValue.ts";
 import type LevelUpBase from "@/engine/rulesets/pf1/levelUp/LevelUpBase.ts";
 import type { FeatSlots, SpellSlots } from "@/engine/rulesets/pf1/levelUp/PicksDistribution.ts";
-import AptitudeTargets, { ALLOWED_ALL } from "@/engine/rulesets/pf1/model/aptitudes/AptitudeTargets.ts";
 import type DetailedCharacter from "@/engine/rulesets/pf1/model/DetailedCharacter.ts";
 import LevelRules from "@/engine/rulesets/pf1/rules/LevelRules.ts";
 import type { Constructor } from "@/lib/mixins.ts";
