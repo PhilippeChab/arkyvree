@@ -1,10 +1,10 @@
 /** A class's table, as its page shows it: each level's feat pools, spells per day and spells known, and its spell lists. */
 
 import { ProgressionColumns, type TableModifier } from "@/engine/core/entities/index.ts";
-import AptitudeTargets from "@/engine/core/paths/AptitudeTargets.ts";
 import LiteralValue from "@/engine/core/paths/LiteralValue.ts";
 import RulesError from "@/engine/core/RulesError.ts";
 import type { RulesetData, RulesetView } from "@/engine/core/view/index.ts";
+import AptitudeTargets from "@/engine/d20/paths/AptitudeTargets.ts";
 import SpellLists from "@/engine/rulesets/dnd3.5/rules/SpellLists.ts";
 import Dnd35View from "@/engine/rulesets/dnd3.5/view/Dnd35View.ts";
 import type { Klass } from "@/engine/rulesets/dnd3.5/view/rows.ts";

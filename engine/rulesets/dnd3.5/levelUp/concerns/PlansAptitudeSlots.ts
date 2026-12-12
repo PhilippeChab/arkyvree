@@ -1,5 +1,5 @@
-import AptitudeTargets, { ALLOWED_ALL } from "@/engine/core/paths/AptitudeTargets.ts";
 import LiteralValue from "@/engine/core/paths/LiteralValue.ts";
+import AptitudeTargets, { ALLOWED_ALL } from "@/engine/d20/paths/AptitudeTargets.ts";
 import type LevelUpBase from "@/engine/rulesets/dnd3.5/levelUp/LevelUpBase.ts";
 import type { FeatSlots, SpellSlots } from "@/engine/rulesets/dnd3.5/levelUp/PicksDistribution.ts";
 import type DetailedCharacter from "@/engine/rulesets/dnd3.5/model/DetailedCharacter.ts";

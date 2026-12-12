@@ -1,7 +1,7 @@
 import { Page, Text, View } from "@react-pdf/renderer";
 
 import { Field } from "@/engine/core/fields/index.ts";
-import { FONT_SIZE } from "@/engine/core/sheet/index.ts";
+import { FONT_SIZE } from "@/engine/d20/sheet/index.ts";
 import type SpellGroups from "@/engine/rulesets/dnd5/characters/description/SpellGroups.ts";
 import { SPELL_FIELDS } from "@/engine/rulesets/dnd5/entities/spells/fields.ts";
 import { formatFieldName } from "@/shared/customization/fields.ts";

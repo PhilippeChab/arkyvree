@@ -161,8 +161,10 @@ const LAYERS = [
   { layer: "content/*/data/", deny: ["content/*/generated/", "content/*/packages/"] },
   // No generated file wraps hand-written content: a package gathers both
   { layer: "content/*/generated/", deny: ["content/*/data/", "content/*/packages/"] },
-  // The engine's core is what every ruleset runs on: it names none of them
-  { layer: "engine/core/", deny: ["engine/rulesets/"] },
+  // The engine's core is what every ruleset runs on: it names none of them or any ruleset family
+  { layer: "engine/core/", deny: ["engine/d20/", "engine/rulesets/"] },
+  // The d20 family kit sits above core and below the d20 rulesets that opt into it
+  { layer: "engine/d20/", deny: ["engine/rulesets/"] },
 ];
 
 /** What a module that exports another module's is told. */
@@ -300,6 +302,7 @@ const SET_OPERATORS = new Set(["union", "unionAll", "intersect", "intersectAll",
 /** What every ruleset runs on, which names none of them: the core's folders, the registry's readers, the server and what it shares. */
 const SHARED_HOMES = [
   "engine/core/",
+  "engine/d20/",
   "content/core/",
   "codegen/core/",
   "database/seeders/core/",

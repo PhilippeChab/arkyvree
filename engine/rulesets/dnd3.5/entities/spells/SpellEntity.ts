@@ -2,10 +2,11 @@
 
 import { z } from "zod";
 
-import { type FormBody, ListedEntity } from "@/engine/core/entities/index.ts";
+import { type FormBody } from "@/engine/core/entities/index.ts";
 import type { PartialFieldValues } from "@/engine/core/fields/index.ts";
 import type { EntityRecord, EntityWrites } from "@/engine/core/module/index.ts";
 import RulesError from "@/engine/core/RulesError.ts";
+import { ListedEntity } from "@/engine/d20/entities/index.ts";
 import SpellFocusFeats from "@/engine/rulesets/dnd3.5/entities/feats/SpellFocusFeats.ts";
 import { RULESET_LIMITS } from "@/engine/rulesets/dnd3.5/limits.ts";
 import Dnd35View from "@/engine/rulesets/dnd3.5/view/Dnd35View.ts";

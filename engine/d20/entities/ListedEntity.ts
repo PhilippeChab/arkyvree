@@ -1,10 +1,8 @@
+import { CustomizationPageEntity, type FormBody } from "@/engine/core/entities/index.ts";
 import type { Fields, NoFields } from "@/engine/core/fields/index.ts";
 import type { EntityRecord } from "@/engine/core/module/index.ts";
 import RulesError from "@/engine/core/RulesError.ts";
 import type { KindRows, ViewLink } from "@/engine/core/view/index.ts";
-
-import CustomizationPageEntity from "./CustomizationPageEntity.ts";
-import type { FormBody } from "./RulesetEntity.ts";
 
 /**
  * A kind a ruleset lists (a feat in a pool, a spell on a spell list: their `listedIn` links). A list holds feats or

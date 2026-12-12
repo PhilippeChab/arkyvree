@@ -1,4 +1,4 @@
-import { GeneratedFeatsBase } from "@/engine/core/entities/index.ts";
+import { GeneratedFeatsBase } from "@/engine/d20/entities/index.ts";
 import Pf1View from "@/engine/rulesets/pf1/view/Pf1View.ts";
 import { FEAT_GENERATED } from "@/vocabulary/pf1/fields/index.ts";
 

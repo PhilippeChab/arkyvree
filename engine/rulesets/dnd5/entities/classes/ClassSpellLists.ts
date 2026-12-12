@@ -1,7 +1,7 @@
 /** A class's spell lists' spells: what adding spells to one of its lists, or removing one from it, writes. */
 
-import { ClassSpellListsBase } from "@/engine/core/entities/index.ts";
 import type { EntityForm } from "@/engine/core/fields/index.ts";
+import { ClassSpellListsBase } from "@/engine/d20/entities/index.ts";
 import SpellEntity from "@/engine/rulesets/dnd5/entities/spells/SpellEntity.ts";
 import Dnd5View from "@/engine/rulesets/dnd5/view/Dnd5View.ts";
 import type { Dnd5Kinds, Klass } from "@/engine/rulesets/dnd5/view/rows.ts";

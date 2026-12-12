@@ -1,6 +1,6 @@
 import { Text, View } from "@react-pdf/renderer";
 
-import { FONT_SIZE } from "@/engine/core/sheet/index.ts";
+import { FONT_SIZE } from "@/engine/d20/sheet/index.ts";
 import type SpellGroups from "@/engine/rulesets/dnd5/characters/description/SpellGroups.ts";
 import { SPELL_LEVEL_LABELS } from "@/vocabulary/dnd5/spells.ts";
 

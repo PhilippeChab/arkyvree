@@ -1,6 +1,6 @@
 import { StyleSheet } from "@react-pdf/renderer";
 
-import { BASE_SHEET_STYLES } from "@/engine/core/sheet/index.ts";
+import { BASE_SHEET_STYLES } from "@/engine/d20/sheet/index.ts";
 
 export const styles = StyleSheet.create({
   ...BASE_SHEET_STYLES,

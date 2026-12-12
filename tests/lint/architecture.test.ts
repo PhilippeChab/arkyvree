@@ -343,9 +343,13 @@ describe("architecture rules", () => {
         // Copy-on-write's views sit below its writes
         "server/cow/views/v.ts": 'import { E } from "@/server/cow/writes/EntityCopy.ts";\nexport const v = E;\n',
         "server/cow/writes/w.ts": 'import { V } from "@/server/cow/views/RulesetViews.ts";\nexport const w = V;\n',
-        // The engine's machinery names no ruleset, not even for a type; a ruleset builds on the machinery and lib/
+        // The engine's machinery names no ruleset or family, not even for a type; a ruleset builds on core, d20, and lib/
         "engine/core/module/m.ts": 'import type { C } from "@/engine/rulesets/dnd3.5/index.ts";\nexport type M = C;\n',
+        "engine/core/d.ts": 'import type { D } from "@/engine/d20/entities/index.ts";\nexport type CoreD = D;\n',
+        "engine/d20/k.ts": 'import type { R } from "@/engine/rulesets/dnd3.5/r.ts";\nexport type KitR = R;\n',
+        "engine/d20/c.ts": 'import type { M } from "@/engine/core/module/m.ts";\nexport type KitM = M;\n',
         "engine/rulesets/dnd3.5/r.ts": 'import type { M } from "@/engine/core/module/m.ts";\nexport type R = M;\n',
+        "engine/rulesets/dnd3.5/d.ts": 'import type { KitM } from "@/engine/d20/c.ts";\nexport type RD = KitM;\n',
         "engine/rulesets/dnd3.5/i.ts": 'import { include } from "@/lib/mixins.ts";\nexport const i = include;\n',
         // Its core names no ruleset
         "engine/core/view/r.ts": 'import type { R } from "@/engine/rulesets/dnd3.5/r.ts";\nexport type V = R;\n',
@@ -353,8 +357,10 @@ describe("architecture rules", () => {
         "content/dnd3.5/builders/a.ts": 'import { b } from "@/content/dnd3.5/builders/b.ts";\nexport const a = b;\n',
       }),
     ).toEqual([
+      "layers engine/core/d.ts",
       "layers engine/core/module/m.ts",
       "layers engine/core/view/r.ts",
+      "layers engine/d20/k.ts",
       "layers server/cache/c.ts",
       "layers server/cache/e.ts",
       "layers server/cache/r.ts",
@@ -413,6 +419,7 @@ describe("architecture rules", () => {
           "client/src/pages/pf1/e.ts": imports("@/client/src/pages/dnd3.5/f.ts"),
           // What every ruleset runs on names none of them
           "engine/core/g.ts": imports("@/vocabulary/dnd3.5/spells.ts"),
+          "engine/d20/g2.ts": imports("@/vocabulary/dnd3.5/spells.ts"),
           "content/core/builders/h.ts": imports("@/content/dnd3.5/builders/feats/possession.ts"),
           "codegen/core/i.ts": imports("@/codegen/dnd3.5/tools/text/sanitize.ts"),
           "database/seeders/core/j.ts": imports("@/database/seeders/dnd3.5/BaseSeeder.ts"),
@@ -455,6 +462,7 @@ describe("architecture rules", () => {
       "ruleset-folders database/seeders/core/j.ts",
       "ruleset-folders database/seeders/pf1/d.ts",
       "ruleset-folders engine/core/g.ts",
+      "ruleset-folders engine/d20/g2.ts",
       "ruleset-folders engine/rulesets/pf1/a.ts",
       "ruleset-folders scripts/db/seeds/n.ts",
       "ruleset-folders scripts/db/x.ts",

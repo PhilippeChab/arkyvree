@@ -1,4 +1,4 @@
-import { GeneratedFeatsBase } from "@/engine/core/entities/index.ts";
+import { GeneratedFeatsBase } from "@/engine/d20/entities/index.ts";
 import Dnd35View from "@/engine/rulesets/dnd3.5/view/Dnd35View.ts";
 import { FEAT_GENERATED } from "@/vocabulary/dnd3.5/fields/index.ts";
 
