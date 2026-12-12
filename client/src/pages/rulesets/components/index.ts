@@ -4,6 +4,7 @@ export { EntitiesAutocomplete } from "./EntitiesAutocomplete.tsx";
 export { EntityDeleteDialog } from "./EntityDeleteDialog.tsx";
 export { EntityDetailLayout, EntityPageError } from "./EntityDetailLayout.tsx";
 export { EntityDetailsCard } from "./EntityDetailsCard.tsx";
+export { ImportPackDialog } from "./ImportPackDialog.tsx";
 export { listColumnId } from "./listColumns.ts";
 export { ListValue } from "./ListValue.tsx";
 export { PoolAutocomplete } from "./PoolAutocomplete.tsx";

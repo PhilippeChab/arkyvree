@@ -22,6 +22,7 @@ import {
   ArchiveIcon,
   CompareArrowsIcon,
   ContributorsIcon,
+  DownloadIcon,
   EditIcon,
   ExtensionIcon,
   ForkIcon,
@@ -121,11 +122,13 @@ export default function RulesetDetailsPage() {
     updateMutation,
     forkMutation,
     archiveMutation,
+    exportPackMutation,
     unarchiveMutation,
     publishMutation,
     subscribeMutation,
     unsubscribeMutation,
     handleEdit,
+    handleExportPack,
     handleFork,
     handleArchive,
     handlePublish,
@@ -205,6 +208,13 @@ export default function RulesetDetailsPage() {
     canFork && (
       <ActionMenuItem key="fork" icon={ForkIcon} label="Fork" onClick={menu.closeMenuAnd(() => handleFork(ruleset))} />
     ),
+    <ActionMenuItem
+      key="export-pack"
+      icon={DownloadIcon}
+      label="Export Pack"
+      pending={exportPackMutation.isPending}
+      onClick={menu.closeMenuAnd(() => handleExportPack(ruleset))}
+    />,
     canViewChanges && (
       <ActionMenuItem
         key="local-changes"

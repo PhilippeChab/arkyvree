@@ -13,6 +13,7 @@ import requirements from "./customization/requirements/index.ts";
 import targetRouter from "./customization/target/index.ts";
 import entities from "./entities/index.ts";
 import extensions from "./extensions/index.ts";
+import packs from "./packs/index.ts";
 import settings from "./settings/index.ts";
 
 export default new Hono()
@@ -25,6 +26,7 @@ export default new Hono()
   .route("/", entities)
   .route("/", extensions)
   .route("/", changes)
+  .route("/", packs)
   .get(
     "/",
     validate(

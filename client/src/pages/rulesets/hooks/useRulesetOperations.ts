@@ -10,6 +10,7 @@ import { type RulesetDetail } from "@/client/src/lib/queries.ts";
 import { QUERY_KEYS } from "@/client/src/lib/queryKeys.ts";
 import type { EditRulesetFormData, ForkRulesetFormData } from "@/client/src/pages/rulesets/details/components/index.ts";
 import { rpc } from "@/client/src/services/rpc.ts";
+import { formatPackFilename } from "@/shared/rulesetPack.ts";
 
 /** An extension a ruleset unsubscribes from, and the ruleset. */
 interface UnsubscribeTarget {
@@ -198,6 +199,25 @@ export function useRulesetOperations() {
     forkDialog.openWith(ruleset);
   };
 
+  const exportPackMutation = useMutation({
+    mutationFn: async (id: string) => parseResponse(rpc.api.rulesets[":id"].pack.$get({ param: { id } })),
+    onSuccess: (pack) => {
+      const blob = new Blob([JSON.stringify(pack, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = formatPackFilename(pack.name);
+      anchor.click();
+      URL.revokeObjectURL(url);
+      snackbar.success("Ruleset pack exported");
+    },
+    onError: (error) => {
+      snackbar.error(error, "Failed to export ruleset pack");
+    },
+  });
+
+  const handleExportPack = (ruleset: RulesetDetail) => exportPackMutation.mutate(ruleset.id);
+
   const handleArchive = (ruleset: RulesetDetail) => archiveDialog.openWith(ruleset);
 
   const handlePublish = (ruleset: RulesetDetail) => {
@@ -256,12 +276,14 @@ export function useRulesetOperations() {
     updateMutation,
     forkMutation,
     archiveMutation,
+    exportPackMutation,
     unarchiveMutation,
     publishMutation,
     subscribeMutation,
     unsubscribeMutation,
 
     handleEdit,
+    handleExportPack,
     handleFork,
     handleArchive,
     handlePublish,

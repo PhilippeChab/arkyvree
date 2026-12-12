@@ -128,3 +128,10 @@ Use them to:
 - Note errata or clarifications.
 
 Mechanics are documentation. They don't gate or modify anything; the system doesn't read them. For rules with effects on the sheet, use [modifiers](customization-system.md#what-are-modifiers) and [requirements](customization-system.md#what-are-requirements).
+
+## How do I export or import a ruleset pack?
+
+A **ruleset pack** (`.arkyvree.json`) is a portable, UUID-free JSON file holding a ruleset's own changes relative to its base rules: added and modified entities, class levels, name-resolved links, modifiers, requirements, deletions, and ruleset settings.
+
+- **Export:** open any ruleset you can view, open its **⋮** menu, and choose **Export Pack** to download `<ruleset>.arkyvree.json`. Packs are deterministically sorted so they diff cleanly in Git and can be shared with other tables or self-hosted instances.
+- **Import:** open **Rulesets**, choose **Import Pack**, and pick a `.arkyvree.json` file. Arkyvree validates the pack against the matching base ruleset, previews how many entities, overrides, deletions, modifiers, and requirements it will write (along with any non-fatal warnings), and imports it into a new **Draft** ruleset you own.

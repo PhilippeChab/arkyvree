@@ -17,6 +17,7 @@ Answers to common questions about Arkyvree. Something missing or unclear? [Open 
 - [How do I edit a class's progression?](rulesets.md#how-do-i-edit-a-classs-progression)
 - [What are Aptitudes?](rulesets.md#what-are-aptitudes)
 - [What are Mechanics?](rulesets.md#what-are-mechanics)
+- [How do I export or import a ruleset pack?](rulesets.md#how-do-i-export-or-import-a-ruleset-pack)
 
 ## [Forking & Syncing](forking-and-syncing.md)
 
