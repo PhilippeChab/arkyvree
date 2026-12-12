@@ -1,8 +1,8 @@
 import { CharacterComponent } from "@/engine/core/character/index.ts";
+import AptitudeTargets, { ALLOWED_ALL } from "@/engine/core/paths/AptitudeTargets.ts";
 import type AbilitiesComponent from "@/engine/rulesets/pf1/model/abilities/AbilitiesComponent.ts";
 import type AptitudesComponent from "@/engine/rulesets/pf1/model/aptitudes/AptitudesComponent.ts";
 import type { AptitudeLevelData } from "@/engine/rulesets/pf1/model/aptitudes/AptitudesComponent.ts";
-import AptitudeTargets, { ALLOWED_ALL } from "@/engine/rulesets/pf1/model/aptitudes/AptitudeTargets.ts";
 import type ClassesComponent from "@/engine/rulesets/pf1/model/classes/ClassesComponent.ts";
 import type { LoadedCharacterData } from "@/engine/rulesets/pf1/model/loading/DetailedCharacterDataLoader.ts";
 import type { HeldSpell } from "@/engine/rulesets/pf1/model/loading/loadedEntities.ts";

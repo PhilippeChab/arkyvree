@@ -1,6 +1,7 @@
 import { Image, Page, Text, View } from "@react-pdf/renderer";
 
 import type { SheetField } from "@/engine/core/module/index.ts";
+import { FONT_SIZE } from "@/engine/core/sheet/index.ts";
 import type CharacterResponse from "@/engine/rulesets/dnd5/characters/description/CharacterResponse.ts";
 import SheetBlocks from "@/engine/rulesets/dnd5/characters/description/SheetBlocks.ts";
 import IdentityFields from "@/engine/rulesets/dnd5/characters/IdentityFields.ts";
@@ -9,7 +10,7 @@ import { CHARACTER_FIELDS, SPECIES_SIZE } from "@/vocabulary/dnd5/fields/index.t
 
 import AbilityScores from "./AbilityScores.tsx";
 import SheetFormat from "./SheetFormat.ts";
-import { FONT_SIZE, styles } from "./styles.ts";
+import { styles } from "./styles.ts";
 import WeaponSets from "./WeaponSets.tsx";
 
 /** A line of the personal details: its label and its value. */

@@ -4,8 +4,8 @@
  */
 
 import type { TableModifier, TableStep } from "@/engine/core/entities/index.ts";
+import AptitudeTargets from "@/engine/core/paths/AptitudeTargets.ts";
 import LiteralValue from "@/engine/core/paths/LiteralValue.ts";
-import AptitudeTargets from "@/engine/rulesets/pf1/model/aptitudes/AptitudeTargets.ts";
 
 /**
  * The steps a class's tables take of its levels' modifiers, which the core adds up by each level

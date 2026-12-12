@@ -1,10 +1,11 @@
 import { Page, Text, View } from "@react-pdf/renderer";
 
+import { FONT_SIZE } from "@/engine/core/sheet/index.ts";
 import type DetailedCharacter from "@/engine/rulesets/dnd5/model/DetailedCharacter.ts";
 import type { Modifier, Requirement } from "@/shared/relations.ts";
 
 import ContinuationHeader from "./ContinuationHeader.tsx";
-import { FONT_SIZE, styles } from "./styles.ts";
+import { styles } from "./styles.ts";
 
 interface DiagnosticColumn {
   centered?: boolean;

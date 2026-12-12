@@ -1,9 +1,10 @@
-import { CustomizationPageEntity, type FormBody } from "@/engine/core/entities/index.ts";
-import type { Fields } from "@/engine/core/fields/index.ts";
+import type { Fields, NoFields } from "@/engine/core/fields/index.ts";
 import type { EntityRecord } from "@/engine/core/module/index.ts";
 import RulesError from "@/engine/core/RulesError.ts";
-import type { ViewLink } from "@/engine/core/view/index.ts";
-import type { Dnd5Kinds } from "@/engine/rulesets/dnd5/view/rows.ts";
+import type { KindRows, ViewLink } from "@/engine/core/view/index.ts";
+
+import CustomizationPageEntity from "./CustomizationPageEntity.ts";
+import type { FormBody } from "./RulesetEntity.ts";
 
 /**
  * A kind a ruleset lists (a feat in a pool, a spell on a spell list: their `listedIn` links). A list holds feats or
@@ -11,9 +12,10 @@ import type { Dnd5Kinds } from "@/engine/rulesets/dnd5/view/rows.ts";
  * lists, a spell's save), each with its target's name.
  */
 export default abstract class ListedEntity<
-  K extends "feats" | "spells",
-  S extends Fields,
-> extends CustomizationPageEntity<Dnd5Kinds, K, S> {
+  V extends KindRows<V>,
+  K extends keyof V & string,
+  S extends Fields = NoFields,
+> extends CustomizationPageEntity<V, K, S> {
   /** Its pools: the aptitudes its `listedIn` links name (a feat's feat pools, a spell's lists), by `?aptitude=`. */
   protected static override readonly pools = { param: "aptitude", role: "listedIn" };
 

@@ -1,9 +1,10 @@
+import type { GeneratedFeat } from "@/engine/core/entities/index.ts";
 import SkillsPaths from "@/engine/rulesets/dnd5/model/skills/SkillsPaths.ts";
 import { stripSeparators } from "@/shared/text.ts";
 import { SKILL_PROFICIENCIES_POOL } from "@/vocabulary/dnd5/feats.ts";
 
 import { FEAT_FIELDS } from "./fields.ts";
-import GeneratedFeats, { type GeneratedFeat } from "./GeneratedFeats.ts";
+import GeneratedFeats from "./GeneratedFeats.ts";
 
 /**
  * The feat a skill makes in the pool of any skill's proficiency (`SKILL_PROFICIENCIES_POOL`): its Skill Proficiency,

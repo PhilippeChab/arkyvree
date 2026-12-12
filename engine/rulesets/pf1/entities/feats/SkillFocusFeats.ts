@@ -1,9 +1,10 @@
+import type { GeneratedFeat } from "@/engine/core/entities/index.ts";
 import SkillsPaths from "@/engine/rulesets/pf1/model/skills/SkillsPaths.ts";
 import LevelRules from "@/engine/rulesets/pf1/rules/LevelRules.ts";
 import { SKILL_FOCUS_BONUS, SKILL_FOCUS_HIGH_BONUS, SKILL_FOCUS_HIGH_RANKS } from "@/vocabulary/pf1/feats.ts";
 
 import { FEAT_FIELDS } from "./fields.ts";
-import GeneratedFeats, { type GeneratedFeat } from "./GeneratedFeats.ts";
+import GeneratedFeats from "./GeneratedFeats.ts";
 
 /** The feats a skill makes: its Skill Focus, which a delete or a rename removes. */
 export default class SkillFocusFeats extends GeneratedFeats {

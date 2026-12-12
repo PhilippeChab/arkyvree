@@ -1,11 +1,11 @@
 import { z } from "zod";
 
 import { OwnerValues } from "@/engine/core/fields/index.ts";
+import AptitudeTargets from "@/engine/core/paths/AptitudeTargets.ts";
 import RulesError from "@/engine/core/RulesError.ts";
 import type { ViewLink } from "@/engine/core/view/index.ts";
 import { CLASS_LEVEL_FIELDS } from "@/engine/rulesets/dnd3.5/entities/classes/fields.ts";
 import { RULESET_LIMITS } from "@/engine/rulesets/dnd3.5/limits.ts";
-import AptitudeTargets from "@/engine/rulesets/dnd3.5/model/aptitudes/AptitudeTargets.ts";
 import type DetailedCharacter from "@/engine/rulesets/dnd3.5/model/DetailedCharacter.ts";
 import LevelRules from "@/engine/rulesets/dnd3.5/rules/LevelRules.ts";
 import SkillRules from "@/engine/rulesets/dnd3.5/rules/SkillRules.ts";
