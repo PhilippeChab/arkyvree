@@ -15,6 +15,7 @@ import requirements from "./customization/requirements/index.ts";
 import target from "./customization/target/index.ts";
 import entities from "./entities/index.ts";
 import extensions from "./extensions/index.ts";
+import packs from "./packs/index.ts";
 import settings from "./settings/index.ts";
 
 /**
@@ -27,6 +28,7 @@ export default new Hono<ApiKeyContext>()
   .route("/", entities)
   .route("/", extensions)
   .route("/", modifiers)
+  .route("/", packs)
   .route("/", requirements)
   .route("/", settings)
   .route("/", target)

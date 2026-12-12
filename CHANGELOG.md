@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Export a ruleset's changes as a portable `.arkyvree.json` pack, preview what a pack adds or overrides, and import it into a new Draft ruleset (also available through `/v1` and MCP)
+
 ## 0.9.0 — 2026-12-04
 
 - D&D 3.5 and Pathfinder 1: epic levels, up to a ruleset's Last Level setting (20 by default)

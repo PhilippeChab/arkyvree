@@ -1,4 +1,4 @@
-import { Container, Stack } from "@mui/material";
+import { Button, Container, Stack } from "@mui/material";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 
@@ -15,8 +15,8 @@ import {
   type SortOption,
   UPDATED_SORTS,
 } from "@/client/src/components/common/index.ts";
-import { RulesetIcon } from "@/client/src/components/icons/index.ts";
-import { useListPageQuery, useListParams, usePageTitle, useRules } from "@/client/src/hooks/index.ts";
+import { ImportIcon, RulesetIcon } from "@/client/src/components/icons/index.ts";
+import { useDialogState, useListPageQuery, useListParams, usePageTitle, useRules } from "@/client/src/hooks/index.ts";
 import { oneOf } from "@/client/src/lib/oneOf.ts";
 import {
   RULESET_LIST_DEFAULTS,
@@ -25,7 +25,7 @@ import {
   rulesetListQuery,
 } from "@/client/src/lib/queries.ts";
 
-import { RulesetFactChips, RulesetStarButton } from "./components/index.ts";
+import { ImportPackDialog, RulesetFactChips, RulesetStarButton } from "./components/index.ts";
 import { childOnlyOf } from "./details/childOnly.ts";
 import { prefetchSection } from "./details/sectionQueries.ts";
 
@@ -59,6 +59,7 @@ export default function RulesetsPage() {
   usePageTitle("Rulesets");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const importDialog = useDialogState();
   const { searchParams, updateSearchParams, search, orderBy, orderDir, searchBarProps } = useListParams(
     ["createdAt", "updatedAt"],
     RULESET_LIST_DEFAULTS,
@@ -86,6 +87,11 @@ export default function RulesetsPage() {
               filterValue={scope}
               onFilterChange={(value) => updateSearchParams({ scope: value })}
               sortOptions={RULESET_SORT_OPTIONS}
+              actions={
+                <Button variant="outlined" startIcon={<ImportIcon />} onClick={() => importDialog.openWith(true)}>
+                  Import Pack
+                </Button>
+              }
             />
 
             <ListPageResults
@@ -143,6 +149,14 @@ export default function RulesetsPage() {
           </Stack>
         </Stack>
       </Container>
+      {importDialog.target && (
+        <ImportPackDialog
+          key={importDialog.key}
+          open={importDialog.open}
+          onClose={importDialog.close}
+          onExited={importDialog.onExited}
+        />
+      )}
     </PageTransition>
   );
 }
