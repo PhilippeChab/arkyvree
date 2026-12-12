@@ -63,7 +63,7 @@ jobs:
             echo "::error::main has moved on to $head: a re-run would deploy an older commit"
             exit 1
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: superfly/flyctl-actions/setup-flyctl@master
       # The web app first: its release command migrates the database the worker's code expects
       - run: flyctl deploy --remote-only --config fly.web.toml --app arkyvree
