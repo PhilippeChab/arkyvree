@@ -21,7 +21,7 @@ COPY . .
 RUN bun run build \
   && bun build server/main.ts --compile --bytecode --format=esm --external pdfkit --compile-autoload-package-json --no-compile-autoload-dotenv --no-compile-autoload-bunfig --outfile server-bin \
   && bun build server/worker.ts --compile --bytecode --format=esm --external pdfkit --compile-autoload-package-json --no-compile-autoload-dotenv --no-compile-autoload-bunfig --outfile worker-bin \
-  && bun build scripts/db/migrate.ts --compile --bytecode --format=esm --external pdfkit --compile-autoload-package-json --no-compile-autoload-dotenv --no-compile-autoload-bunfig --outfile migrate-bin
+  && bun build scripts/db/migrate.ts --compile --external pdfkit --compile-autoload-package-json --no-compile-autoload-dotenv --no-compile-autoload-bunfig --outfile migrate-bin
 
 # Web image — server + migrations + static assets
 FROM debian:bookworm-slim AS web
