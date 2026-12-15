@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { db } from "@/server/database/index.ts";
-import { ConflictError, NotFoundError, UnprocessableEntityError } from "@/server/errors/index.ts";
+import { ConflictError, ForbiddenError, NotFoundError, UnprocessableEntityError } from "@/server/errors/index.ts";
 import { RulesetExtensions, Rulesets } from "@/server/repositories/index.ts";
 import { CharactersService } from "@/server/services/characters/index.ts";
 import { CharacterInventoryService } from "@/server/services/characters/inventory/index.ts";
@@ -9,16 +9,24 @@ import { ModifiersService } from "@/server/services/rulesets/customization/modif
 import { RequirementsService } from "@/server/services/rulesets/customization/requirements/index.ts";
 import { EntitiesService } from "@/server/services/rulesets/entities/index.ts";
 import { RulesetExtensionsService } from "@/server/services/rulesets/extensions/index.ts";
+import { RulesetsService } from "@/server/services/rulesets/index.ts";
 import { RulesetPacksService } from "@/server/services/rulesets/packs/index.ts";
 import { RulesetSettingsService } from "@/server/services/rulesets/settings/index.ts";
 import { BASE_RULES_OPTIONS } from "@/shared/enums.ts";
 import type { RulesetPack } from "@/shared/rulesetPack.ts";
+import { addRulesetContributor } from "@/tests/support/contributors.ts";
 import { createSeededTestRuleset } from "@/tests/support/rulesets.ts";
 import { getSeedCtx } from "@/tests/support/seed.ts";
 import { createTestUser } from "@/tests/support/users.ts";
 import { createFormCharacter } from "@/tests/support/v1.ts";
 import { DND35_BASE_RULES } from "@/vocabulary/dnd3.5/baseRules.ts";
-import { CLASS_HD, CLASS_LEVEL_BAB, CLASS_LEVEL_SKILL_POINTS, ITEM_TYPE } from "@/vocabulary/dnd3.5/fields/index.ts";
+import {
+  CLASS_HD,
+  CLASS_LEVEL_BAB,
+  CLASS_LEVEL_SKILL_POINTS,
+  FEAT_SELECTABLE,
+  ITEM_TYPE,
+} from "@/vocabulary/dnd3.5/fields/index.ts";
 import { ITEM_TYPES } from "@/vocabulary/dnd3.5/itemTemplates.ts";
 
 /** Strips export timestamp and ruleset metadata so two exported packs can be compared strictly by delta content. */
@@ -455,5 +463,335 @@ describe("RulesetPacksService", () => {
     expect(imported.extensions.missing).toEqual([]);
     const subscribed = await RulesetExtensions.findMany(db, { rulesetId: imported.ruleset.id });
     expect(subscribed.map((row) => row.extensionId)).toEqual([ext.id]);
+  });
+
+  test("handles circular name swaps on update and restores write-always default fields", async () => {
+    const { session, user } = await createTestUser();
+    const source = await createSeededTestRuleset(user.id, { name: "Swap Pack Source", private: false });
+    const generalPool = (
+      await EntitiesService.getEntities(session, source.id, "aptitudes", { search: "General" }, { limit: 10, page: 1 })
+    ).items.find((apt) => apt.name === "General")!;
+
+    await EntitiesService.createEntity(session, source.id, "feats", {
+      description: "First feat",
+      fields: {},
+      links: { listedIn: [{ toId: generalPool.id }] },
+      name: "Swap Alpha",
+    });
+    await EntitiesService.createEntity(session, source.id, "feats", {
+      description: "Second feat",
+      fields: {},
+      links: { listedIn: [{ toId: generalPool.id }] },
+      name: "Swap Beta",
+    });
+
+    const v1 = await RulesetPacksService.getPack(session, source.id);
+    const copy = (await RulesetPacksService.importPack(session, { name: "Swap Pack Copy", pack: v1 })).ruleset;
+    const copyFeats = (
+      await EntitiesService.getEntities(session, copy.id, "feats", { search: "Swap " }, { limit: 10, page: 1 })
+    ).items;
+    const alphaInCopy = copyFeats.find((feat) => feat.name === "Swap Alpha")!;
+    const betaInCopy = copyFeats.find((feat) => feat.name === "Swap Beta")!;
+
+    // Swap names via packKey AND omit FEAT_SELECTABLE so replaceParts must restore the write-always default
+    const v2: RulesetPack = {
+      ...v1,
+      entities: v1.entities.map((entity) => ({
+        ...entity,
+        fields: {},
+        name: entity.name === "Swap Alpha" ? "Swap Beta" : "Swap Alpha",
+      })),
+    };
+    const updated = await RulesetPacksService.updatePack(session, copy.id, { pack: v2 });
+    expect(updated.summary.renamed).toBe(2);
+    expect(updated.summary.updated).toBe(2);
+
+    const alphaAfter = await EntitiesService.getEntity(session, copy.id, "feats", alphaInCopy.id);
+    const betaAfter = await EntitiesService.getEntity(session, copy.id, "feats", betaInCopy.id);
+    expect(alphaAfter.name).toBe("Swap Beta");
+    expect(betaAfter.name).toBe("Swap Alpha");
+    expect((alphaAfter.fields as Record<string, unknown>)[FEAT_SELECTABLE]).toBe(true);
+  });
+
+  test("reverts dropped base overrides and restores dropped tombstones on update", async () => {
+    const { session, user } = await createTestUser();
+    const source = await createSeededTestRuleset(user.id, { name: "Revert Pack Source", private: false });
+
+    const spot = (
+      await EntitiesService.getEntities(session, source.id, "skills", { search: "Spot" }, { limit: 10, page: 1 })
+    ).items.find((skill) => skill.name === "Spot")!;
+    const baseSpotDescription = spot.description;
+    await EntitiesService.updateEntity(session, source.id, "skills", spot.id, {
+      description: "Overridden Spot in v1",
+      name: "Spot",
+    });
+
+    const abyssal = (
+      await EntitiesService.getEntities(session, source.id, "languages", { search: "Abyssal" }, { limit: 10, page: 1 })
+    ).items.find((lang) => lang.name === "Abyssal")!;
+    await EntitiesService.deleteEntity(session, source.id, "languages", abyssal.id);
+
+    const v1 = await RulesetPacksService.getPack(session, source.id);
+    const copy = (await RulesetPacksService.importPack(session, { name: "Revert Pack Copy", pack: v1 })).ruleset;
+
+    const spotV1 = (
+      await EntitiesService.getEntities(session, copy.id, "skills", { search: "Spot" }, { limit: 10, page: 1 })
+    ).items.find((skill) => skill.name === "Spot")!;
+    expect(spotV1.description).toBe("Overridden Spot in v1");
+    const abyssalV1 = (
+      await EntitiesService.getEntities(session, copy.id, "languages", { search: "Abyssal" }, { limit: 10, page: 1 })
+    ).items.find((lang) => lang.name === "Abyssal");
+    expect(abyssalV1).toBeUndefined();
+
+    // v2 drops both the Spot override and the Abyssal tombstone
+    const v2: RulesetPack = { ...v1, entities: [], tombstones: [] };
+    const updated = await RulesetPacksService.updatePack(session, copy.id, { pack: v2 });
+    expect(updated.summary.reverted).toBe(1);
+    expect(updated.summary.blocked).toBe(0);
+
+    const spotV2 = (
+      await EntitiesService.getEntities(session, copy.id, "skills", { search: "Spot" }, { limit: 10, page: 1 })
+    ).items.find((skill) => skill.name === "Spot")!;
+    expect(spotV2.description).toBe(baseSpotDescription);
+    const abyssalV2 = (
+      await EntitiesService.getEntities(session, copy.id, "languages", { search: "Abyssal" }, { limit: 10, page: 1 })
+    ).items.find((lang) => lang.name === "Abyssal");
+    expect(abyssalV2).toBeDefined();
+  });
+
+  test("preserves owned entity UUIDs on update, removes unused owned rows, and adds new owned rows", async () => {
+    const { session, user } = await createTestUser();
+    const source = await createSeededTestRuleset(user.id, { name: "Owned Update Source", private: false });
+
+    const cls = await EntitiesService.createEntity(session, source.id, "classes", {
+      description: "Custom martial class",
+      fields: { [CLASS_HD]: 10 },
+      links: {},
+      name: "Runeblade",
+    });
+    await EntitiesService.createOwnedEntity(session, source.id, "classes", cls.id, {
+      fields: { [CLASS_LEVEL_BAB]: 1, [CLASS_LEVEL_SKILL_POINTS]: 4 },
+      links: {},
+      position: 1,
+    });
+    await EntitiesService.createOwnedEntity(session, source.id, "classes", cls.id, {
+      fields: { [CLASS_LEVEL_BAB]: 2, [CLASS_LEVEL_SKILL_POINTS]: 4 },
+      links: {},
+      position: 2,
+    });
+
+    const v1 = await RulesetPacksService.getPack(session, source.id);
+    const copy = (await RulesetPacksService.importPack(session, { name: "Owned Update Copy", pack: v1 })).ruleset;
+    const copyClass = (
+      await EntitiesService.getEntities(session, copy.id, "classes", { search: "Runeblade" }, { limit: 10, page: 1 })
+    ).items.find((row) => row.name === "Runeblade")!;
+    const levelsV1 = await EntitiesService.getOwnedEntities(session, copy.id, "classes", copyClass.id);
+    expect(levelsV1).toHaveLength(2);
+    const level1Id = levelsV1.find((lvl) => lvl.position === 1)!.id;
+
+    // v2 updates level 1 BAB (1 -> 2) and drops unused level 2
+    const v2: RulesetPack = {
+      ...v1,
+      entities: v1.entities.map((entity) => ({
+        ...entity,
+        owned: entity.owned
+          .filter((lvl) => lvl.position === 1)
+          .map((lvl) => ({ ...lvl, fields: { ...lvl.fields, [CLASS_LEVEL_BAB]: 2 } })),
+      })),
+    };
+    await RulesetPacksService.updatePack(session, copy.id, { pack: v2 });
+    const levelsV2 = await EntitiesService.getOwnedEntities(session, copy.id, "classes", copyClass.id);
+    expect(levelsV2).toHaveLength(1);
+    expect(levelsV2[0].id).toBe(level1Id);
+    expect((levelsV2[0].fields as Record<string, unknown>)[CLASS_LEVEL_BAB]).toBe(2);
+
+    // v3 re-adds level 2 alongside existing level 1
+    await RulesetPacksService.updatePack(session, copy.id, { pack: v1 });
+    const levelsV3 = await EntitiesService.getOwnedEntities(session, copy.id, "classes", copyClass.id);
+    expect(levelsV3).toHaveLength(2);
+    expect(levelsV3.find((lvl) => lvl.position === 1)!.id).toBe(level1Id);
+  });
+
+  test("resolves unsorted forward single-links on import, settings links to pack entities, and single-links to brand-new v2 entities", async () => {
+    const { session } = await createTestUser();
+    const skillKey = crypto.randomUUID();
+    const ability1Key = crypto.randomUUID();
+    const ability2Key = crypto.randomUUID();
+
+    // Unsorted: skill appears BEFORE the custom ability it single-links to, and settings also single-links to it
+    const v1: RulesetPack = {
+      baseRules: DND35_BASE_RULES,
+      description: "Forward single-link pack",
+      entities: [
+        {
+          action: "create",
+          description: "Skill linked to custom ability",
+          entityType: "skills",
+          fields: {},
+          key: skillKey,
+          links: [{ role: "keyAbility", toName: "Aether", toType: "abilities" }],
+          modifiers: [],
+          name: "Aetherology",
+          owned: [],
+          requirements: [],
+        },
+        {
+          action: "create",
+          description: "Custom ability",
+          entityType: "abilities",
+          fields: {},
+          key: ability1Key,
+          links: [],
+          modifiers: [],
+          name: "Aether",
+          owned: [],
+          requirements: [],
+        },
+      ],
+      exportedAt: new Date().toISOString(),
+      kind: "ruleset",
+      name: "Forward Link Pack",
+      packId: crypto.randomUUID(),
+      schemaVersion: 1,
+      settings: {
+        fields: {},
+        links: [{ role: "skillPointAbility", toName: "Aether", toType: "abilities" }],
+      },
+    };
+
+    const imported = await RulesetPacksService.importPack(session, { name: "Forward Link Copy", pack: v1 });
+    expect(imported.warnings).toEqual([]);
+    const copyId = imported.ruleset.id;
+    const skillV1 = (
+      await EntitiesService.getEntities(session, copyId, "skills", { search: "Aetherology" }, { limit: 10, page: 1 })
+    ).items.find((row) => row.name === "Aetherology")!;
+    expect(skillV1).toBeDefined();
+
+    // v2 adds brand-new ability Resonance and updates existing Aetherology to single-link to Resonance
+    const v2: RulesetPack = {
+      ...v1,
+      entities: [
+        {
+          ...v1.entities[0],
+          links: [{ role: "keyAbility", toName: "Resonance", toType: "abilities" }],
+        },
+        v1.entities[1],
+        {
+          action: "create",
+          description: "Second custom ability added in v2",
+          entityType: "abilities",
+          fields: {},
+          key: ability2Key,
+          links: [],
+          modifiers: [],
+          name: "Resonance",
+          owned: [],
+          requirements: [],
+        },
+      ],
+      settings: {
+        fields: {},
+        links: [{ role: "skillPointAbility", toName: "Resonance", toType: "abilities" }],
+      },
+    };
+    const updated = await RulesetPacksService.updatePack(session, copyId, { pack: v2 });
+    expect(updated.warnings).toEqual([]);
+    const reexported = await RulesetPacksService.getPack(session, copyId);
+    const reSkill = reexported.entities.find((entity) => entity.name === "Aetherology")!;
+    expect(reSkill.links).toEqual([{ role: "keyAbility", toName: "Resonance", toType: "abilities" }]);
+    expect(reexported.settings?.links).toEqual([
+      { role: "skillPointAbility", toName: "Resonance", toType: "abilities" },
+    ]);
+  });
+
+  test("refuses blocked-entity name collisions, protects in-use base tombstones, enforces contributor/archive guards, and warns on packId mismatch", async () => {
+    const { session: ownerSession, user: owner } = await createTestUser();
+    const { session: editorSession, user: editor } = await createTestUser();
+    const { session: viewerSession, user: viewer } = await createTestUser();
+    const seed = await getSeedCtx();
+
+    const source = await createSeededTestRuleset(owner.id, { name: "Guard Matrix Source", private: false });
+    await EntitiesService.createEntity(ownerSession, source.id, "items", {
+      description: "Carried item",
+      fields: { [ITEM_TYPE]: ITEM_TYPES[0] },
+      links: {},
+      name: "Guard Amulet",
+    });
+
+    const v1 = await RulesetPacksService.getPack(ownerSession, source.id);
+    const copy = (await RulesetPacksService.importPack(ownerSession, { name: "Guard Matrix Copy", pack: v1 })).ruleset;
+    const itemInCopy = (
+      await EntitiesService.getEntities(
+        ownerSession,
+        copy.id,
+        "items",
+        { search: "Guard Amulet" },
+        { limit: 10, page: 1 },
+      )
+    ).items.find((item) => item.name === "Guard Amulet")!;
+
+    // Character on copy uses Guard Amulet AND its creation race
+    const character = await createFormCharacter(owner.id, copy.id, "Matrix Guard Hero");
+    await CharacterInventoryService.addItem(ownerSession, character.id, itemInCopy.id, 1, null, null, null, [], true);
+    const sheet = await CharactersService.getCharacter(ownerSession, character.id);
+    const identityBlock = sheet.blocks.find((block) => block.key === "identity");
+    const charRaceName =
+      identityBlock?.kind === "fields"
+        ? (identityBlock as { fields?: { key: string; value: unknown }[] }).fields?.find((f) => f.key === "race")?.value
+        : undefined;
+
+    // 1. Blocked-entity name collision: Backup Charm renamed to "Guard Amulet" while in-use Guard Amulet stays
+    const otherItem = await EntitiesService.createEntity(ownerSession, copy.id, "items", {
+      description: "Second item",
+      fields: { [ITEM_TYPE]: ITEM_TYPES[0] },
+      links: {},
+      name: "Backup Charm",
+    });
+    expect(otherItem.id).toBeDefined();
+    const copyPack = await RulesetPacksService.getPack(ownerSession, copy.id);
+    const backupEntity = copyPack.entities.find((entity) => entity.name === "Backup Charm")!;
+    const trueCollisionPack: RulesetPack = {
+      ...copyPack,
+      entities: [{ ...backupEntity, name: "Guard Amulet" }],
+    };
+    expect(RulesetPacksService.validatePackUpdate(ownerSession, copy.id, { pack: trueCollisionPack })).rejects.toEqual(
+      new ConflictError(
+        'Cannot name items "Guard Amulet" because an in-use entity with that name must stay in this ruleset',
+      ),
+    );
+
+    // 2. Blocked tombstone on character's base race + packId mismatch warning
+    const tombstonePack: RulesetPack = {
+      ...copyPack,
+      packId: crypto.randomUUID(),
+      tombstones: typeof charRaceName === "string" ? [{ entityType: "races", name: charRaceName }] : [],
+    };
+    const mismatchPreview = await RulesetPacksService.validatePackUpdate(ownerSession, copy.id, {
+      pack: tombstonePack,
+    });
+    expect(mismatchPreview.packIdMatches).toBe(false);
+    expect(mismatchPreview.warnings.some((w) => w.includes("different Pack ID"))).toBe(true);
+    if (typeof charRaceName === "string") expect(mismatchPreview.summary.blocked).toBeGreaterThanOrEqual(1);
+
+    // 3. Non-owner Editor contributor skips subscribing new extensions with a warning; Viewer is forbidden
+    await addRulesetContributor(copy.id, editor, owner.id, "Editor");
+    await addRulesetContributor(copy.id, viewer, owner.id, "Viewer");
+    const sysExt = (await Rulesets.findMany(db, { system: true })).find(
+      (ruleset) => ruleset.kind === "extension" && ruleset.rulesetId === seed.rulesetId,
+    )!;
+    const editorUpdate = await RulesetPacksService.updatePack(editorSession, copy.id, {
+      pack: { ...copyPack, extensions: [sysExt.name] },
+    });
+    expect(editorUpdate.warnings.some((w) => w.includes("Skipped subscribing new extension"))).toBe(true);
+    expect(await RulesetExtensions.findMany(db, { rulesetId: copy.id })).toEqual([]);
+    expect(RulesetPacksService.validatePackUpdate(viewerSession, copy.id, { pack: copyPack })).rejects.toEqual(
+      new ForbiddenError("Cannot edit another user's ruleset"),
+    );
+
+    // 4. Archived ruleset refuses pack updates with 409 ConflictError
+    await RulesetsService.archiveRuleset(ownerSession, copy.id);
+    expect(RulesetPacksService.validatePackUpdate(ownerSession, copy.id, { pack: copyPack })).rejects.toEqual(
+      new ConflictError("This ruleset is archived"),
+    );
   });
 });
