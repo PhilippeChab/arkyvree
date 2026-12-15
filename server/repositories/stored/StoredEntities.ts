@@ -90,6 +90,7 @@ const OWN_COLUMNS = {
   name: entitiesInRules.name,
   description: entitiesInRules.description,
   ownerId: entitiesInRules.ownerId,
+  packKey: entitiesInRules.packKey,
   position: entitiesInRules.position,
   partition: entitiesInRules.partition,
   createdAt: entitiesInRules.createdAt,
@@ -490,6 +491,18 @@ class StoredEntities extends include(BaseRepository, GuardsStaleEdits, Paginates
       await db.insert(entityLinksInRules).values(linkRows.slice(i, i + WRITE_BATCH));
   }
 
+  /** Clears every stored field and single link on the given entities (`ids`), ahead of a full replacement write. */
+  async clearParts(db: Db, where: { ids: string[] }): Promise<void> {
+    if (where.ids.length === 0) return;
+    for (let i = 0; i < where.ids.length; i += WRITE_BATCH) {
+      const chunk = where.ids.slice(i, i + WRITE_BATCH);
+      await db.delete(entityFieldsInRules).where(inArray(entityFieldsInRules.entityId, chunk));
+      await db
+        .delete(entityLinksInRules)
+        .where(and(inArray(entityLinksInRules.fromId, chunk), eq(entityLinksInRules.single, true)));
+    }
+  }
+
   /**
    * Writes a kind's new entity (`write`, an owned one under its owner, `ownerId`; a copy's, `copied`, as `createIds`
    * writes it), of its ruleset's base rules (`baseRules`): answers its record.
@@ -543,6 +556,7 @@ class StoredEntities extends include(BaseRepository, GuardsStaleEdits, Paginates
         description: ownerType ? null : (write.description ?? null),
         ownerId: write.ownerId ?? null,
         ownerType,
+        packKey: ownerType ? null : (write.packKey ?? null),
         position: write.position ?? null,
         partition: write.partition ?? storage.partitionOf(entityType),
         createdAt: write.createdAt,
@@ -878,22 +892,24 @@ class StoredEntities extends include(BaseRepository, GuardsStaleEdits, Paginates
   /**
    * Writes a change to an entity of a kind (`write`: the own columns, fields and single links it sets; a field always
    * written it clears, its default), of its ruleset's base rules (`baseRules`), if it's still the version the editor
-   * read (`expectedUpdatedAt`), its `updatedAt` moved as any change moves it. Answers its record as written, or
-   * nothing.
+   * read (`expectedUpdatedAt`), its `updatedAt` moved as any change moves it. With `replaceParts`, clears all prior
+   * fields and single links first and restores `write: "always"` defaults identically to a create. Answers its record
+   * as written, or nothing.
    */
   async update<R extends Pick<EntityRecord, "id"> = EntityRecord>(
     db: Db,
     baseRules: BaseRules,
     entityType: string,
     write: EntityWrite,
-    where: { expectedUpdatedAt?: string; id: string },
+    where: { expectedUpdatedAt?: string; id: string; replaceParts?: boolean },
   ): Promise<R[]> {
-    const { name, description, partition, position } = write;
+    const { name, description, packKey, partition, position } = write;
     const updated = await db
       .update(entitiesInRules)
       .set({
         ...(name !== undefined && { name }),
         ...(description !== undefined && { description }),
+        ...(packKey !== undefined && { packKey }),
         ...(partition !== undefined && { partition }),
         ...(position !== undefined && { position }),
         updatedAt: write.updatedAt ?? new Date().toISOString(),
@@ -907,7 +923,8 @@ class StoredEntities extends include(BaseRepository, GuardsStaleEdits, Paginates
       )
       .returning({ id: entitiesInRules.id });
     const ids = updated.map((row) => row.id);
-    await this.writeParts(db, baseRules, entityType, [{ ids, write }], true);
+    if (where.replaceParts && ids.length > 0) await this.clearParts(db, { ids });
+    await this.writeParts(db, baseRules, entityType, [{ ids, write }], !where.replaceParts);
     return await this.readRecords<R>(db, ids);
   }
 }

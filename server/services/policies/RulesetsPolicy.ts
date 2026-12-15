@@ -75,6 +75,20 @@ class RulesetsPolicy extends include(RulesetRoles, ContributorRights, CreationRi
     return true;
   }
 
+  /**
+   * Exporting the ruleset's own delta as a portable pack: anyone who reads a public one, a private one's owner and
+   * contributors; a user-owned fork alone, never a system ruleset or base (a 422 on its kind, whatever its state).
+   */
+  canExportPack() {
+    if (this.entity.private && !this.isOwner && !this.isContributor)
+      throw new ForbiddenError("Only the owner or contributors can export this ruleset");
+
+    if (this.entity.system || !this.entity.rulesetId)
+      throw new UnprocessableEntityError("Only user-created forked rulesets can be exported as packs");
+
+    return true;
+  }
+
   canFork() {
     // Only base rulesets can be forked, whatever their state. Anything with a parent (system
     // extensions, user forks, homebrew extensions) is rejected — the

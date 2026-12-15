@@ -103,14 +103,28 @@ class StoredLinks extends BaseRepository<typeof entityLinksInRules> {
 
   /**
    * Removes an entity's links of a role (`fromId`, `role`), those to a kind (`toType`) or to an entity (`toId`) when it
-   * says; or entities' links (`fromIds`) to one of `toIds`, or through one (its `viaId`): an unsubscribe's, of the copies
-   * it keeps, to what leaves with the extension. Answers them as they were.
+   * says; all multi-links from `fromIds`; or entities' links (`fromIds`) to one of `toIds`, or through one (its
+   * `viaId`): an unsubscribe's, of the copies it keeps, to what leaves with the extension. Answers them as they were.
    */
   async delete(
     db: Db,
-    where: { fromId: string; role: string; toId?: string; toType?: string } | { fromIds: string[]; toIds: string[] },
+    where: { fromId: string; role: string; toId?: string; toType?: string } | { fromIds: string[]; toIds?: string[] },
   ): Promise<ViewLink[]> {
-    if ("fromIds" in where) return await this.deleteNaming(db, where);
+    if ("fromIds" in where) {
+      if (where.toIds !== undefined) return await this.deleteNaming(db, { fromIds: where.fromIds, toIds: where.toIds });
+      if (where.fromIds.length === 0) return [];
+      const removed: ViewLink[] = [];
+      for (let i = 0; i < where.fromIds.length; i += WRITE_BATCH) {
+        const chunk = where.fromIds.slice(i, i + WRITE_BATCH);
+        removed.push(
+          ...(await db
+            .delete(entityLinksInRules)
+            .where(and(inArray(entityLinksInRules.fromId, chunk), eq(entityLinksInRules.single, false)))
+            .returning(LINK_COLUMNS)),
+        );
+      }
+      return removed;
+    }
     return await db
       .delete(entityLinksInRules)
       .where(

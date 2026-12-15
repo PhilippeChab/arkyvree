@@ -7,7 +7,7 @@ import { RulesetPacksService } from "@/server/services/rulesets/packs/index.ts";
 
 import { packBody } from "./validation.ts";
 
-/** Portable ruleset pack endpoints: export (`GET /:id/pack`), dry-run preview, and atomic import. */
+/** Portable ruleset pack endpoints: export, preview, import, update preview, and atomic in-place update. */
 export default new Hono<SessionContext>()
   .get("/:id/pack", validate("param", idParam), async (c) => {
     const { id } = c.req.valid("param");
@@ -37,4 +37,14 @@ export default new Hono<SessionContext>()
       const body = c.req.valid("json");
       return c.json(await RulesetPacksService.validatePack(c.var.requestSession, body), 200);
     },
-  );
+  )
+  .post("/:id/pack/preview", validate("param", idParam), validate("json", z.object({ pack: packBody })), async (c) => {
+    const { id } = c.req.valid("param");
+    const body = c.req.valid("json");
+    return c.json(await RulesetPacksService.validatePackUpdate(c.var.requestSession, id, body), 200);
+  })
+  .put("/:id/pack", validate("param", idParam), validate("json", z.object({ pack: packBody })), async (c) => {
+    const { id } = c.req.valid("param");
+    const body = c.req.valid("json");
+    return c.json(await RulesetPacksService.updatePack(c.var.requestSession, id, body), 200);
+  });

@@ -28,5 +28,23 @@ describe("v1 ruleset packs", () => {
     expect(imported.ruleset.name).toBe("V1 Imported Pack Copy");
     expect(imported.ruleset.status).toBe("Draft");
     expect(imported.warnings).toEqual([]);
+
+    const updatePreview = await expectOk(
+      readOnlyApi.v1.rulesets[":id"].pack.preview.$post({
+        json: { pack },
+        param: { id: imported.ruleset.id },
+      }),
+    );
+    expect(updatePreview.packIdMatches).toBe(true);
+    expect(updatePreview.warnings).toEqual([]);
+
+    const updated = await expectOk(
+      api.v1.rulesets[":id"].pack.$put({
+        json: { pack },
+        param: { id: imported.ruleset.id },
+      }),
+    );
+    expect(updated.ruleset.id).toBe(imported.ruleset.id);
+    expect(updated.warnings).toEqual([]);
   });
 });

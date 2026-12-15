@@ -244,18 +244,38 @@ class RulesetsRepository extends include(
     return !!row;
   }
 
-  /** Rulesets by id, those subscribing to an extension (`subscribedTo`: its id), or the system's own (`system`). */
-  async findMany(db: Db, where: { ids: string[] } | { subscribedTo: string } | { system: true }) {
+  /**
+   * Rulesets by id, by portable `packId`, published extensions by name (`names`), those subscribing to an extension
+   * (`subscribedTo`: its id), or the system's own (`system`).
+   */
+  async findMany(
+    db: Db,
+    where:
+      | { baseRules: BaseRules; kind: "extension"; names: string[] }
+      | { ids: string[] }
+      | { packId: string }
+      | { subscribedTo: string }
+      | { system: true },
+  ) {
     if ("ids" in where && where.ids.length === 0) return [];
+    if ("names" in where && where.names.length === 0) return [];
     return await db
       .select(RULESET_COLUMNS)
       .from(this.table)
       .where(
-        this.branchWhere([
-          "ids" in where && inArray(this.table.id, where.ids),
-          "subscribedTo" in where && buildSubscribersCondition(where.subscribedTo),
-          "system" in where && eq(this.table.system, where.system),
-        ]),
+        this.branchWhere(
+          [
+            "ids" in where && inArray(this.table.id, where.ids),
+            "names" in where && inArray(this.table.name, where.names),
+            "packId" in where && eq(this.table.packId, where.packId),
+            "subscribedTo" in where && buildSubscribersCondition(where.subscribedTo),
+            "system" in where && eq(this.table.system, where.system),
+          ],
+          [
+            "baseRules" in where && eq(this.table.baseRules, where.baseRules),
+            "kind" in where && eq(this.table.kind, where.kind),
+          ],
+        ),
       )
       .orderBy(this.orderBy(this.table.createdAt), this.orderBy(this.table.id));
   }

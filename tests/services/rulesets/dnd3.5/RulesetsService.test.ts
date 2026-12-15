@@ -298,6 +298,7 @@ describe("RulesetsService", () => {
     const NONE = {
       canEditEntities: false,
       canEditRuleset: false,
+      canExportPack: false,
       canFork: false,
       canInviteContributors: false,
       canLeave: false,
@@ -351,6 +352,7 @@ describe("RulesetsService", () => {
       });
       expect((await RulesetsService.getRuleset(session, fork.id)).permissions).toEqual({
         ...OWNER,
+        canExportPack: true,
         canPublish: true,
         canSubscribeExtensions: true,
         canUnsubscribeExtensions: true,
@@ -411,6 +413,7 @@ describe("RulesetsService", () => {
       // An archived fork keeps its extensions: none is unsubscribed; its changes are still read
       expect((await RulesetsService.getRuleset(session, fork.id)).permissions).toEqual({
         ...archived,
+        canExportPack: true,
         canViewChanges: true,
       });
     });
@@ -472,6 +475,7 @@ describe("RulesetsService", () => {
 
       expect((await RulesetsService.getRuleset(session, ruleset.id)).permissions).toEqual({
         ...NONE,
+        canExportPack: true,
         canLeave: true,
         canReadContributors: true,
         canViewChanges: true,

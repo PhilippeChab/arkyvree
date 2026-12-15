@@ -132,6 +132,8 @@ export const rulesetsInRules = rules.table(
     kind: rulesetKind().default("ruleset").notNull(),
     baseRules: text("base_rules").notNull(),
     contentVersion: bigint("content_version", { mode: "number" }).default(0).notNull(),
+    /** Stable portable pack identifier shared across exports/imports of the same pack. */
+    packId: uuid("pack_id"),
   },
   (table) => [
     foreignKey({
@@ -148,6 +150,9 @@ export const rulesetsInRules = rules.table(
       table.description.asc().nullsLast().op("gin_trgm_ops"),
     ),
     index("rulesets_ruleset_id_idx").using("btree", table.rulesetId.asc().nullsLast()),
+    index("rulesets_pack_id_idx")
+      .using("btree", table.packId.asc().nullsLast())
+      .where(sql`(pack_id IS NOT NULL)`),
     foreignKey({
       columns: [table.rulesetId],
       foreignColumns: [table.id],
@@ -261,6 +266,8 @@ export const entitiesInRules = rules.table(
     createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
     baseRules: text("base_rules").notNull(),
+    /** Stable per-pack identity for matching pack-authored entities across renames during pack updates. */
+    packKey: uuid("pack_key"),
   },
   (table) => [
     uniqueIndex("entities_name_unique_idx")
@@ -275,6 +282,9 @@ export const entitiesInRules = rules.table(
     uniqueIndex("entities_owner_position_unique_idx")
       .using("btree", table.ownerId.asc().nullsLast(), table.position.asc().nullsLast())
       .where(sql`(owner_id IS NOT NULL)`),
+    uniqueIndex("entities_ruleset_pack_key_unique_idx")
+      .using("btree", table.rulesetId.asc().nullsLast(), table.type.asc().nullsLast(), table.packKey.asc().nullsLast())
+      .where(sql`(pack_key IS NOT NULL)`),
     index("entities_ruleset_type_idx").using("btree", table.rulesetId.asc().nullsLast(), table.type.asc().nullsLast()),
     index("entities_search_idx").using(
       "gin",

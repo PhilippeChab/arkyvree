@@ -34,6 +34,7 @@ export interface EntityRecord {
   links: Readonly<Record<string, string>>;
   name: string | null;
   ownerId: string | null;
+  packKey?: string | null;
   partition: string;
   position: number | null;
   rulesetId: string;
@@ -66,6 +67,7 @@ export interface EntityWrite {
   links?: Readonly<Partial<Record<string, string | null>>>;
   name?: string;
   ownerId?: string;
+  packKey?: string | null;
   partition?: string;
   position?: number;
   rulesetId?: string;
@@ -197,6 +199,7 @@ export interface StoredEntity {
   links: StoredLink[];
   name: string | null;
   ownerId: string | null;
+  packKey?: string | null;
   partition: string;
   position: number | null;
   rulesetId: string;

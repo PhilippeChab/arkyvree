@@ -27,6 +27,7 @@ import {
   ExtensionIcon,
   ForkIcon,
   HelpIcon,
+  ImportIcon,
   kindIcon,
   PublishIcon,
   SettingsIcon,
@@ -34,6 +35,7 @@ import {
 } from "@/client/src/components/icons/index.ts";
 import {
   useAnchorMenu,
+  useDialogState,
   usePageTitle,
   useRules,
   useRulesetPermissions,
@@ -45,7 +47,7 @@ import { formatCount } from "@/client/src/lib/formatNumeric.ts";
 import { oneOf } from "@/client/src/lib/oneOf.ts";
 import { type EntityKindDescription, type RulesDescription, rulesetDetailQuery } from "@/client/src/lib/queries.ts";
 import { entityTypeLabel } from "@/client/src/lib/rulesetLabels.ts";
-import { RulesetFactChips, RulesetStarButton } from "@/client/src/pages/rulesets/components/index.ts";
+import { ImportPackDialog, RulesetFactChips, RulesetStarButton } from "@/client/src/pages/rulesets/components/index.ts";
 import { useRulesetOperations } from "@/client/src/pages/rulesets/hooks/index.ts";
 
 import { childOnlyOf } from "./childOnly.ts";
@@ -143,6 +145,7 @@ export default function RulesetDetailsPage() {
   } = useRulesetOperations();
 
   const [localChangesOpen, setLocalChangesOpen] = useState(false);
+  const updatePackDialog = useDialogState<boolean>();
   const { value: childOnlyParam, setValue: setChildOnlyParam } = useSearchParam("childOnly");
   const childOnlyChoice = oneOf(childOnlyParam, ["true", "false"]);
   const setChildOnly = (value: boolean) => setChildOnlyParam(value ? "true" : "false");
@@ -154,6 +157,7 @@ export default function RulesetDetailsPage() {
     isOwner,
     canEditEntities,
     canEditRuleset,
+    canExportPack,
     canFork,
     canPublish,
     canReadContributors,
@@ -208,13 +212,23 @@ export default function RulesetDetailsPage() {
     canFork && (
       <ActionMenuItem key="fork" icon={ForkIcon} label="Fork" onClick={menu.closeMenuAnd(() => handleFork(ruleset))} />
     ),
-    <ActionMenuItem
-      key="export-pack"
-      icon={DownloadIcon}
-      label="Export Pack"
-      pending={exportPackMutation.isPending}
-      onClick={menu.closeMenuAnd(() => handleExportPack(ruleset))}
-    />,
+    canExportPack && (
+      <ActionMenuItem
+        key="export-pack"
+        icon={DownloadIcon}
+        label="Export Pack"
+        pending={exportPackMutation.isPending}
+        onClick={menu.closeMenuAnd(() => handleExportPack(ruleset))}
+      />
+    ),
+    canEditEntities && !!ruleset.rulesetId && (
+      <ActionMenuItem
+        key="update-pack"
+        icon={ImportIcon}
+        label="Update Pack"
+        onClick={menu.closeMenuAnd(() => updatePackDialog.openWith(true))}
+      />
+    ),
     canViewChanges && (
       <ActionMenuItem
         key="local-changes"
@@ -461,6 +475,16 @@ export default function RulesetDetailsPage() {
           open={contributorsDialogOpen}
           onClose={() => setContributorsDialogOpen(false)}
         />
+
+        {updatePackDialog.target && (
+          <ImportPackDialog
+            key={updatePackDialog.key}
+            open={updatePackDialog.open}
+            onClose={updatePackDialog.close}
+            onExited={updatePackDialog.onExited}
+            targetRuleset={{ id: ruleset.id, name: ruleset.name }}
+          />
+        )}
       </Container>
     </PageTransition>
   );
