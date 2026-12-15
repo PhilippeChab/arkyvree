@@ -85,6 +85,7 @@ export const LABELLED_COLUMNS: Record<string, string[]> = { "rules.rulesets": ["
 /** The columns of a compared table nothing compares, as `<table>.<column>`, and why. */
 export const UNCOMPARED_COLUMNS: Record<string, string> = {
   "rules.entities.base_rules": RULESET_BASE_RULES,
+  "rules.entities.pack_key": "portable pack identity for user-imported entities, which no seed writes",
   "rules.entity_fields.base_rules": RULESET_BASE_RULES,
   "rules.entity_fields.ordinal": SET_ORDINAL,
   "rules.entity_links.base_rules": RULESET_BASE_RULES,
@@ -93,6 +94,7 @@ export const UNCOMPARED_COLUMNS: Record<string, string> = {
   "rules.ruleset_links.base_rules": RULESET_BASE_RULES,
   "rules.rulesets.content_version":
     "how many writes took its lock, which a database's history decides, not its content",
+  "rules.rulesets.pack_id": "portable pack lineage for user-imported rulesets, which no seed writes",
 };
 
 /** The tables nothing compares, and why. */
