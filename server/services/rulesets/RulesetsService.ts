@@ -72,6 +72,7 @@ class RulesetsService extends include(Object, Archives, Publishes, Stars) {
       canUnarchive: isAllowed(() => policy.canUnarchive()),
       canUnsubscribeExtensions: isAllowed(() => policy.canUnsubscribeExtension()),
       canUpdateContributorRoles: isAllowed(() => policy.canUpdateContributorRole()),
+      canUpdatePack: isAllowed(() => policy.canUpdatePack()),
       canViewChanges: isAllowed(() => policy.canViewChanges()),
       // The roles an invite may give, as its invite decides each: none while it may invite no one
       inviteRoles: CONTRIBUTOR_ROLES.filter((role) => isAllowed(() => policy.canInviteContributors({ role }))),

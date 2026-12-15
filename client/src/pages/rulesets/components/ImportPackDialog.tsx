@@ -13,7 +13,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type InferRequestType, type InferResponseType, parseResponse } from "hono/client";
 import { useRef, useState } from "react";
-import { Controller } from "react-hook-form";
+import { type Control, Controller, useController } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -42,8 +42,24 @@ interface ImportPackDialogProps {
 
 interface ImportPackFormData {
   description: string;
+  file: PickedPackFile | null;
   name: string;
   private: boolean;
+}
+
+interface PackFileFieldProps {
+  control: Control<ImportPackFormData>;
+  onParsed: (candidate: PackPayload, file: File) => void;
+  onReset: () => void;
+  validating: boolean;
+}
+
+interface PickedPackFile {
+  error?: string;
+  name: string;
+  pack?: PackPayload;
+  raw?: File;
+  reading?: boolean;
 }
 
 type PackMode = "new" | "update";
@@ -54,7 +70,16 @@ type PackPreview = InferResponseType<typeof rpc.api.rulesets.packs.preview.$post
 
 type PackUpdatePreview = InferResponseType<(typeof rpc.api.rulesets)[":id"]["pack"]["preview"]["$post"], 200>;
 
-const EMPTY_FORM: ImportPackFormData = { description: "", name: "", private: true };
+const EMPTY_FORM: ImportPackFormData = { description: "", file: null, name: "", private: true };
+
+/** Validation rules for the picked `.arkyvree.json` pack file. */
+const FILE_RULES = {
+  validate: (file: ImportPackFormData["file"]) => {
+    if (!file) return "Choose a ruleset pack file first";
+    if (file.reading) return "The file is still being read";
+    return file.error ?? true;
+  },
+};
 
 /** Maximum file size accepted for a portable ruleset pack upload (25 MiB). */
 const MAX_PACK_BYTES = 25 * 1024 * 1024;
@@ -84,6 +109,77 @@ function importSummaryItemsOf(summary: PackPreview["summary"]): string[] {
   return items.length > 0 ? items : ["Empty pack"];
 }
 
+/** File picker bound to `react-hook-form`, reading and JSON-parsing the chosen `.arkyvree.json` file. */
+function PackFileField({ control, onParsed, onReset, validating }: PackFileFieldProps) {
+  const {
+    field: { onChange, ref, value },
+    fieldState,
+  } = useController({ control, name: "file", rules: FILE_RULES });
+  const [fileInput, setFileInput] = useState<HTMLInputElement | null>(null);
+  const latestPick = useRef<File | null>(null);
+
+  const handleFile = async (file: File | undefined) => {
+    if (!file) return;
+    latestPick.current = file;
+    onReset();
+
+    if (file.size > MAX_PACK_BYTES) {
+      onChange({ error: "This file is too large to import (25 MB max)", name: file.name });
+      return;
+    }
+    onChange({ name: file.name, reading: true });
+    const text = await file.text().catch(() => undefined);
+    if (latestPick.current !== file) return;
+    if (text === undefined) {
+      onChange({ error: "This file couldn't be read: pick it again", name: file.name });
+      return;
+    }
+    if (!text.trim()) {
+      onChange({ error: "This file is empty", name: file.name });
+      return;
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      onChange({ error: "This file is not valid JSON", name: file.name });
+      return;
+    }
+    const candidate = parsed as PackPayload;
+    onChange({ name: file.name, pack: candidate, raw: file });
+    onParsed(candidate, file);
+  };
+
+  const inlineError = fieldState.error?.message ?? value?.error;
+
+  return (
+    <Stack spacing={1}>
+      <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
+        <Button ref={ref} variant="outlined" startIcon={<ImportIcon />} onClick={() => fileInput?.click()}>
+          Choose File
+        </Button>
+        <Typography variant="body2" sx={{ color: value ? "text.primary" : "text.secondary", minWidth: 0 }} noWrap>
+          {value?.name ?? "No file chosen"}
+        </Typography>
+      </Stack>
+      {value?.reading && <FormHelperText>Reading the file…</FormHelperText>}
+      {validating && <FormHelperText>Validating pack…</FormHelperText>}
+      {inlineError && <FormHelperText error>{inlineError}</FormHelperText>}
+      <input
+        ref={setFileInput}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          void handleFile(file);
+        }}
+      />
+    </Stack>
+  );
+}
+
 /** Builds compact diff chips describing what applying an in-place pack update will change. */
 function updateSummaryItemsOf(summary: PackUpdatePreview["summary"]): string[] {
   const items: string[] = [];
@@ -111,11 +207,8 @@ export function ImportPackDialog({ open, onClose, onExited, targetRuleset }: Imp
   const snackbar = useSnackbar();
   const navigate = useNavigate();
   const form = useFormWith<ImportPackFormData>(EMPTY_FORM);
+  const pickedFile = form.watch("file");
 
-  const [fileInput, setFileInput] = useState<HTMLInputElement | null>(null);
-  const [fileName, setFileName] = useState<string | null>(null);
-  const [fileError, setFileError] = useState<string | null>(null);
-  const [pack, setPack] = useState<PackPayload | null>(null);
   const [importPreview, setImportPreview] = useState<PackPreview | null>(null);
   const [updatePreview, setUpdatePreview] = useState<PackUpdatePreview | null>(null);
   const [mode, setMode] = useState<PackMode>(targetRuleset ? "update" : "new");
@@ -129,14 +222,21 @@ export function ImportPackDialog({ open, onClose, onExited, targetRuleset }: Imp
       ),
     onSuccess: (result, { candidate, file }) => {
       if (latestPick.current !== file) return;
-      setPack(candidate);
+      form.setValue(
+        "file",
+        { name: file.name, pack: candidate, raw: file },
+        { shouldDirty: true, shouldValidate: true },
+      );
       setUpdatePreview(result);
-      setFileError(null);
     },
     onError: (error, { file }) => {
       if (latestPick.current !== file) return;
       setUpdatePreview(null);
-      setFileError(errorMessage(error, "Could not preview pack update"));
+      form.setValue(
+        "file",
+        { error: errorMessage(error, "Could not preview pack update"), name: file.name },
+        { shouldDirty: true, shouldValidate: true },
+      );
     },
   });
 
@@ -145,10 +245,13 @@ export function ImportPackDialog({ open, onClose, onExited, targetRuleset }: Imp
       parseResponse(rpc.api.rulesets.packs.preview.$post({ json: { pack: candidate } })),
     onSuccess: (result, { candidate, file }) => {
       if (latestPick.current !== file) return;
-      setPack(candidate);
       setImportPreview(result);
-      setFileError(null);
-      form.reset({ description: candidate.description, name: candidate.name, private: true });
+      form.reset({
+        description: candidate.description,
+        file: { name: file.name, pack: candidate, raw: file },
+        name: candidate.name,
+        private: true,
+      });
       if (result.matchingRulesets.length > 0) {
         const firstId = result.matchingRulesets[0].id;
         setMode("update");
@@ -162,15 +265,19 @@ export function ImportPackDialog({ open, onClose, onExited, targetRuleset }: Imp
     },
     onError: (error, { file }) => {
       if (latestPick.current !== file) return;
-      setPack(null);
       setImportPreview(null);
       setUpdatePreview(null);
-      setFileError(errorMessage(error, "This file is not a valid ruleset pack"));
+      form.setValue(
+        "file",
+        { error: errorMessage(error, "This file is not a valid ruleset pack"), name: file.name },
+        { shouldDirty: true, shouldValidate: true },
+      );
     },
   });
 
   const importMutation = useMutation({
     mutationFn: async (data: ImportPackFormData) => {
+      const pack = data.file?.pack;
       if (!pack) throw new Error("Choose a valid ruleset pack first");
       return parseResponse(
         rpc.api.rulesets.packs.import.$post({
@@ -196,8 +303,8 @@ export function ImportPackDialog({ open, onClose, onExited, targetRuleset }: Imp
   });
 
   const updateMutation = useMutation({
-    mutationFn: async () => {
-      if (!pack || !selectedTargetId) throw new Error("Choose a valid ruleset pack first");
+    mutationFn: async (pack: PackPayload) => {
+      if (!selectedTargetId) throw new Error("Choose a valid ruleset pack first");
       return parseResponse(rpc.api.rulesets[":id"].pack.$put({ json: { pack }, param: { id: selectedTargetId } }));
     },
     onSuccess: (updated) => {
@@ -212,33 +319,13 @@ export function ImportPackDialog({ open, onClose, onExited, targetRuleset }: Imp
     },
   });
 
-  const handleFile = async (file: File | undefined) => {
-    if (!file) return;
-    latestPick.current = file;
-    setFileName(file.name);
-    setFileError(null);
-    setPack(null);
+  const handleReset = () => {
     setImportPreview(null);
     setUpdatePreview(null);
+  };
 
-    if (file.size > MAX_PACK_BYTES) {
-      setFileError("This file is too large to import (25 MB max)");
-      return;
-    }
-    const text = await file.text().catch(() => undefined);
-    if (latestPick.current !== file) return;
-    if (!text?.trim()) {
-      setFileError("This file is empty");
-      return;
-    }
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(text);
-    } catch {
-      setFileError("This file is not valid JSON");
-      return;
-    }
-    const candidate = parsed as PackPayload;
+  const handleParsed = (candidate: PackPayload, file: File) => {
+    latestPick.current = file;
     if (targetRuleset) {
       setMode("update");
       setSelectedTargetId(targetRuleset.id);
@@ -250,25 +337,23 @@ export function ImportPackDialog({ open, onClose, onExited, targetRuleset }: Imp
 
   const handleModeChange = (nextMode: PackMode) => {
     setMode(nextMode);
-    if (nextMode === "update" && pack && latestPick.current && selectedTargetId && !updatePreview)
-      updatePreviewMutation.mutate({ candidate: pack, file: latestPick.current, rulesetId: selectedTargetId });
+    if (nextMode === "update" && pickedFile?.pack && pickedFile.raw && selectedTargetId && !updatePreview)
+      updatePreviewMutation.mutate({ candidate: pickedFile.pack, file: pickedFile.raw, rulesetId: selectedTargetId });
   };
 
   const handleTargetChange = (nextId: string) => {
     setSelectedTargetId(nextId);
     setUpdatePreview(null);
-    if (pack && latestPick.current)
-      updatePreviewMutation.mutate({ candidate: pack, file: latestPick.current, rulesetId: nextId });
+    if (pickedFile?.pack && pickedFile.raw)
+      updatePreviewMutation.mutate({ candidate: pickedFile.pack, file: pickedFile.raw, rulesetId: nextId });
   };
 
   const handleSubmit = (data: ImportPackFormData) => {
-    if (!pack) {
-      setFileError("Choose a valid ruleset pack file first");
-      return;
-    }
+    const pack = data.file?.pack;
+    if (!pack) return;
     if (mode === "update") {
       if (!updatePreview) return;
-      updateMutation.mutate();
+      updateMutation.mutate(pack);
       return;
     }
     if (!importPreview) return;
@@ -279,7 +364,8 @@ export function ImportPackDialog({ open, onClose, onExited, targetRuleset }: Imp
   const isValidating = previewMutation.isPending || updatePreviewMutation.isPending;
   const activeWarnings = isUpdateMode ? (updatePreview?.warnings ?? []) : (importPreview?.warnings ?? []);
   const activeExtensions = isUpdateMode ? updatePreview?.extensions : importPreview?.extensions;
-  const canSubmit = Boolean(pack) && !isValidating && (isUpdateMode ? Boolean(updatePreview) : Boolean(importPreview));
+  const canSubmit =
+    Boolean(pickedFile?.pack) && !isValidating && (isUpdateMode ? Boolean(updatePreview) : Boolean(importPreview));
 
   return (
     <CreateDialog
@@ -290,6 +376,7 @@ export function ImportPackDialog({ open, onClose, onExited, targetRuleset }: Imp
         targetRuleset ? `Update ${targetRuleset.name}` : isUpdateMode ? "Update Ruleset Pack" : "Import Ruleset Pack"
       }
       submitLabel={isUpdateMode ? "Apply Update" : "Import"}
+      submitIcon={isUpdateMode ? <RefreshIcon /> : <ImportIcon />}
       pending={importMutation.isPending || updateMutation.isPending}
       submitDisabled={!canSubmit}
       form={form}
@@ -301,29 +388,7 @@ export function ImportPackDialog({ open, onClose, onExited, targetRuleset }: Imp
           : `Upload a portable ruleset pack (${RULESET_PACK_EXTENSION}) to import a new draft ruleset or update a matching ruleset in place.`}
       </DialogContentText>
 
-      <Stack spacing={1}>
-        <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-          <Button variant="outlined" startIcon={<ImportIcon />} onClick={() => fileInput?.click()}>
-            Choose File
-          </Button>
-          <Typography variant="body2" sx={{ color: fileName ? "text.primary" : "text.secondary", minWidth: 0 }} noWrap>
-            {fileName ?? "No file chosen"}
-          </Typography>
-        </Stack>
-        {isValidating && <FormHelperText>Validating pack…</FormHelperText>}
-        {fileError && <FormHelperText error>{fileError}</FormHelperText>}
-        <input
-          ref={setFileInput}
-          type="file"
-          accept=".json,application/json"
-          hidden
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            void handleFile(file);
-          }}
-        />
-      </Stack>
+      <PackFileField control={form.control} onParsed={handleParsed} onReset={handleReset} validating={isValidating} />
 
       {!targetRuleset && importPreview && importPreview.matchingRulesets.length > 0 && (
         <Stack spacing={1.5}>
@@ -382,8 +447,8 @@ export function ImportPackDialog({ open, onClose, onExited, targetRuleset }: Imp
           {activeWarnings.length > 0 && (
             <Alert severity="warning">
               <Stack spacing={0.5}>
-                {activeWarnings.slice(0, 5).map((warning) => (
-                  <Typography key={warning} variant="body2">
+                {activeWarnings.slice(0, 5).map((warning, index) => (
+                  <Typography key={`${index}-${warning}`} variant="body2">
                     {warning}
                   </Typography>
                 ))}

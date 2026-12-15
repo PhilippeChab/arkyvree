@@ -29,6 +29,7 @@ const NONE: RulesetPermissions = {
   canSubscribeExtensions: false,
   canUnarchive: false,
   canUnsubscribeExtensions: false,
+  canUpdatePack: false,
   canViewChanges: false,
   inviteRoles: [],
   isOwner: false,

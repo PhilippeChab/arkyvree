@@ -201,6 +201,21 @@ class RulesetsPolicy extends include(RulesetRoles, ContributorRights, CreationRi
   }
 
   /**
+   * Applying a portable pack update in place onto the ruleset: who edits its entities, a user-owned fork alone (a 422
+   * on a system or base ruleset), while it isn't archived (a 409): who, then its kind, then its state.
+   */
+  canUpdatePack() {
+    this.checkEntityEditor();
+
+    if (this.entity.system || !this.entity.rulesetId)
+      throw new UnprocessableEntityError("Only user-created forked rulesets can be updated from packs");
+
+    this.checkUnarchived();
+
+    return true;
+  }
+
+  /**
    * Viewing the ruleset's changes to what it inherits: anyone who reads a public one (they're metadata about content
    * already visible), a private one's owner and contributors; a fork's alone, as a base inherits nothing (a 422 on its
    * kind, whatever its state).

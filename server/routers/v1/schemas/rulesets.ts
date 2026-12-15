@@ -39,10 +39,14 @@ export const v1RulesetPermissions = z
     canUnarchive: z.boolean(),
     canUnsubscribeExtensions: z.boolean(),
     canUpdateContributorRoles: z.boolean(),
+    canUpdatePack: z.boolean(),
     canViewChanges: z.boolean(),
     kinds: z.array(v1RulesetKind).meta({ description: "The kinds its publish or its edit may give it, whoever asks" }),
   })
   .meta({ description: "What the key's user may do with it", id: "RulesetPermissions" });
+
+/** Where a ruleset stands: a draft, published, or archived. */
+export const v1RulesetStatus = z.enum(V1_RULESET_STATUSES);
 
 /** A ruleset, in a page of them. */
 export const v1RulesetSummary = z
@@ -59,7 +63,7 @@ export const v1RulesetSummary = z
     private: z.boolean(),
     starCount: z.number().int(),
     starred: z.boolean().meta({ description: "Whether the key's user starred it" }),
-    status: z.enum(V1_RULESET_STATUSES),
+    status: v1RulesetStatus,
     system: z.boolean().meta({ description: "One of the app's own, which no user owns" }),
     updatedAt: z.string(),
   })

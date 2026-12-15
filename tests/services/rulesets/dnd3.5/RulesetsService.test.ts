@@ -311,6 +311,7 @@ describe("RulesetsService", () => {
       canUnarchive: false,
       canUnsubscribeExtensions: false,
       canUpdateContributorRoles: false,
+      canUpdatePack: false,
       canViewChanges: false,
       inviteRoles: [] as ContributorRole[],
       // A base, which is no extension
@@ -356,6 +357,7 @@ describe("RulesetsService", () => {
         canPublish: true,
         canSubscribeExtensions: true,
         canUnsubscribeExtensions: true,
+        canUpdatePack: true,
         // A fork's changes to what it inherits, which a base has none of
         canViewChanges: true,
         kinds: EITHER,

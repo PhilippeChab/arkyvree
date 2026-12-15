@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 
-import { type SessionContext, validate } from "@/server/middlewares/index.ts";
+import { importRateLimit, importSourceRateLimit, type SessionContext, validate } from "@/server/middlewares/index.ts";
 import { idParam, rulesetName } from "@/server/routers/api/validation.ts";
 import { RulesetPacksService } from "@/server/services/rulesets/packs/index.ts";
 
@@ -15,6 +15,7 @@ export default new Hono<SessionContext>()
   })
   .post(
     "/packs/import",
+    importRateLimit,
     validate(
       "json",
       z.object({
@@ -32,19 +33,32 @@ export default new Hono<SessionContext>()
   )
   .post(
     "/packs/preview",
+    importSourceRateLimit,
     validate("json", z.object({ baseRulesetId: z.string().uuid().optional(), pack: packBody })),
     async (c) => {
       const body = c.req.valid("json");
       return c.json(await RulesetPacksService.validatePack(c.var.requestSession, body), 200);
     },
   )
-  .post("/:id/pack/preview", validate("param", idParam), validate("json", z.object({ pack: packBody })), async (c) => {
-    const { id } = c.req.valid("param");
-    const body = c.req.valid("json");
-    return c.json(await RulesetPacksService.validatePackUpdate(c.var.requestSession, id, body), 200);
-  })
-  .put("/:id/pack", validate("param", idParam), validate("json", z.object({ pack: packBody })), async (c) => {
-    const { id } = c.req.valid("param");
-    const body = c.req.valid("json");
-    return c.json(await RulesetPacksService.updatePack(c.var.requestSession, id, body), 200);
-  });
+  .post(
+    "/:id/pack/preview",
+    importSourceRateLimit,
+    validate("param", idParam),
+    validate("json", z.object({ pack: packBody })),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const body = c.req.valid("json");
+      return c.json(await RulesetPacksService.validatePackUpdate(c.var.requestSession, id, body), 200);
+    },
+  )
+  .put(
+    "/:id/pack",
+    importRateLimit,
+    validate("param", idParam),
+    validate("json", z.object({ pack: packBody })),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const body = c.req.valid("json");
+      return c.json(await RulesetPacksService.updatePack(c.var.requestSession, id, body), 200);
+    },
+  );

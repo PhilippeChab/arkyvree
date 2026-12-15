@@ -518,6 +518,22 @@ describe("RulesetsPolicy", () => {
     );
   });
 
+  test("canUpdatePack: owner, Admins and Editors on an unarchived user fork, never system, base or archived rulesets", () => {
+    expectOnly(["Owner", "Admin", "Editor"], (p) => p.canUpdatePack(), ForbiddenError);
+    expect(thrownBy(() => policyOf("Owner", { rulesetId: null }).canUpdatePack())).toEqual(
+      new UnprocessableEntityError("Only user-created forked rulesets can be updated from packs"),
+    );
+    expect(thrownBy(() => policyOf("Owner", { status: "Archived" }).canUpdatePack())).toEqual(
+      new ConflictError("This ruleset is archived"),
+    );
+    expect(thrownBy(() => policyOf("Stranger", { rulesetId: null, status: "Archived" }).canUpdatePack())).toEqual(
+      new ForbiddenError("Cannot edit another user's ruleset"),
+    );
+    expect(thrownBy(() => policyOf("Owner", { rulesetId: null, status: "Archived" }).canUpdatePack())).toEqual(
+      new UnprocessableEntityError("Only user-created forked rulesets can be updated from packs"),
+    );
+  });
+
   test("canViewChanges: anyone on a public ruleset, the owner and contributors on a private one", () => {
     expectOnly(["Owner", "Admin", "Editor", "Viewer"], (p) => p.canViewChanges(), ForbiddenError);
     expectOnly(ACTORS, (p) => p.canViewChanges(), ForbiddenError, { private: false });

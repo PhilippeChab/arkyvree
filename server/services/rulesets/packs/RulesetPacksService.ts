@@ -50,7 +50,7 @@ class RulesetPacksService {
     if (candidates.length === 0) return [];
     const policies = await RulesetsPolicy.forMany(db, session, candidates);
     return candidates
-      .filter((ruleset) => isAllowed(() => policies.get(ruleset.id)!.canUpdateEntity()))
+      .filter((ruleset) => isAllowed(() => policies.get(ruleset.id)!.canUpdatePack()))
       .map((ruleset) => ({ id: ruleset.id, name: ruleset.name, status: ruleset.status }));
   }
 
@@ -110,7 +110,7 @@ class RulesetPacksService {
       session,
       rulesetId,
       async (tx, scope, policy) => {
-        policy.canUpdateEntity();
+        policy.canUpdatePack();
         const usedAsExtension = await Rulesets.exists(tx, { subscribedTo: rulesetId });
         const canSubscribe =
           reads.every((extId) => scope.versions.has(extId)) &&
@@ -144,7 +144,7 @@ class RulesetPacksService {
   /** Dry-run validates applying a `RulesetPack` update in place onto an existing ruleset without writing changes. */
   async validatePackUpdate(session: Session, rulesetId: string, body: { pack: RulesetPack }) {
     const { policy } = await getReadableRuleset(db, session, rulesetId);
-    policy.canUpdateEntity();
+    policy.canUpdatePack();
     const usedAsExtension = await Rulesets.exists(db, { subscribedTo: rulesetId });
     const canSubscribe = isAllowed(() => policy.canSubscribeExtension({ usedAsExtension }));
     return await withRulesetScope(db, rulesetId, async (scope) => {
