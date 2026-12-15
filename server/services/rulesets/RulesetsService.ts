@@ -59,6 +59,7 @@ class RulesetsService extends include(Object, Archives, Publishes, Stars) {
     return {
       canEditEntities: isAllowed(() => policy.canUpdateEntity()),
       canEditRuleset: isAllowed(() => policy.canUpdate()),
+      canExportPack: isAllowed(() => policy.canExportPack()),
       canFork: isAllowed(() => policy.canFork()),
       canInviteContributors: isAllowed(() => policy.canInviteContributors()),
       canLeave: isAllowed(() => policy.canLeave()),

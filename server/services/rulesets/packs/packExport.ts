@@ -6,6 +6,7 @@ import {
   Modifiers,
   Requirements,
   RulesetEntities,
+  RulesetExtensions,
   RulesetSettings,
 } from "@/server/repositories/index.ts";
 import { CUSTOMIZATION_TYPES } from "@/shared/customization/customizationTypes.ts";
@@ -132,11 +133,11 @@ function serializeModifiers(entityId: string, cust: ExportedCustomizations): Rul
     .map((mod): RulesetPackModifier => {
       const reqs = serializeRequirements(mod.id, cust, CUSTOMIZATION_TYPES.modifier);
       return {
-        operator: mod.operator,
+        operator: mod.operator as RulesetPackModifier["operator"],
         ...(reqs.length > 0 && { requirements: reqs }),
         target: mod.target,
         value: mod.value,
-        valueType: mod.valueType,
+        valueType: mod.valueType as RulesetPackModifier["valueType"],
       };
     })
     .toSorted(
@@ -182,12 +183,12 @@ function serializeRequirements(
   const reqs = (cust.requirementsByEntity.get(ownerId) ?? []).filter((req) => !onlyType || req.entityType === onlyType);
   return reqs
     .map((req): RulesetPackRequirement => ({
-      chainingOperator: req.chainingOperator,
+      chainingOperator: req.chainingOperator as RulesetPackRequirement["chainingOperator"],
       level: req.level,
-      operator: req.operator,
+      operator: req.operator as RulesetPackRequirement["operator"],
       target: req.target,
       value: req.value,
-      valueType: req.valueType,
+      valueType: req.valueType as RulesetPackRequirement["valueType"],
     }))
     .toSorted((a, b) => compareStrings(a.level, b.level));
 }
@@ -216,6 +217,7 @@ function serializeSettings(
 export async function buildRulesetPack(database: Db, ruleset: Ruleset): Promise<RulesetPack> {
   const entities = await Entities.findStored(database, { rulesetId: ruleset.id });
   const snapshots = await EntitySnapshots.findMany(database, { rulesetId: ruleset.id });
+  const subscribed = await RulesetExtensions.findMany(database, { rulesetId: ruleset.id });
   const [settingsRow] = await RulesetSettings.findMany(database, { ids: [ruleset.id] });
   const entityIds = entities.map((entity) => entity.id);
   const modifiers = await Modifiers.findMany(database, { sourceIds: entityIds });
@@ -266,6 +268,7 @@ export async function buildRulesetPack(database: Db, ruleset: Ruleset): Promise<
         description: entity.description,
         entityType: entity.type,
         fields: serializeFields(ruleset.baseRules, entity.type, entity.fields),
+        key: entity.packKey ?? entity.id,
         links: serializeLinks(entity.links, refs),
         modifiers: serializeModifiers(entity.id, cust),
         name,
@@ -277,14 +280,17 @@ export async function buildRulesetPack(database: Db, ruleset: Ruleset): Promise<
     })
     .toSorted((a, b) => compareStrings(a.entityType, b.entityType) || compareStrings(a.name, b.name));
 
+  const extensions = subscribed.map((ext) => ext.extensionName).toSorted(compareStrings);
   const settings = serializeSettings(ruleset.baseRules, settingsRow, refs);
   return {
     baseRules: ruleset.baseRules,
     description: ruleset.description,
     entities: packEntities,
     exportedAt: new Date().toISOString(),
+    ...(extensions.length > 0 && { extensions }),
     kind: ruleset.kind,
     name: ruleset.name,
+    packId: ruleset.packId ?? ruleset.id,
     schemaVersion: RULESET_PACK_VERSION,
     ...(settings && { settings }),
     ...(tombstones.length > 0 && { tombstones }),

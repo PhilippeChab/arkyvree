@@ -9,7 +9,9 @@ class ModifiersRepository extends CustomizationRepository<typeof modifiersInCust
     super(modifiersInCustomization);
   }
 
-  async delete(db: Db, where: { id: string } | { ids: string[] } | { sourceIds: string[]; sourceType: string }) {
+  async delete(db: Db, where: { id: string } | { ids: string[] } | { sourceIds: string[]; sourceType?: string }) {
+    if ("ids" in where && where.ids.length === 0) return [];
+    if ("sourceIds" in where && where.sourceIds.length === 0) return [];
     return await db
       .delete(this.table)
       .where(
@@ -19,7 +21,7 @@ class ModifiersRepository extends CustomizationRepository<typeof modifiersInCust
             "ids" in where && inArray(this.table.id, where.ids),
             "sourceIds" in where && inArray(this.table.sourceId, where.sourceIds),
           ],
-          ["sourceType" in where && eq(this.table.sourceType, where.sourceType)],
+          ["sourceType" in where && where.sourceType !== undefined && eq(this.table.sourceType, where.sourceType)],
         ),
       )
       .returning();

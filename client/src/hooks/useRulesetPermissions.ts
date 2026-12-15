@@ -19,6 +19,7 @@ type RulesetPermissions = Omit<
 const NONE: RulesetPermissions = {
   canEditEntities: false,
   canEditRuleset: false,
+  canExportPack: false,
   canFork: false,
   canLeave: false,
   canMakePrivate: false,

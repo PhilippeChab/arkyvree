@@ -64,6 +64,13 @@
       "when": 1794701652329,
       "tag": "0008_invite_links",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797290000000,
+      "tag": "0009_ruleset_packs",
+      "breakpoints": true
     }
   ]
 }

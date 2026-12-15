@@ -27,6 +27,7 @@ export const v1RulesetPermissions = z
       .meta({ description: "Whether a publish or an edit may leave it an extension (`kinds` lists it)" }),
     canEditEntities: z.boolean(),
     canEditRuleset: z.boolean(),
+    canExportPack: z.boolean(),
     canFork: z.boolean(),
     canInviteContributors: z.boolean(),
     canLeave: z.boolean(),

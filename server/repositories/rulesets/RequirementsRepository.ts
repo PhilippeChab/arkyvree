@@ -9,7 +9,9 @@ class RequirementsRepository extends CustomizationRepository<typeof requirements
     super(requirementsInCustomization);
   }
 
-  async delete(db: Db, where: { id: string } | { ids: string[] } | { entityIds: string[]; entityType: string }) {
+  async delete(db: Db, where: { id: string } | { ids: string[] } | { entityIds: string[]; entityType?: string }) {
+    if ("ids" in where && where.ids.length === 0) return [];
+    if ("entityIds" in where && where.entityIds.length === 0) return [];
     return await db
       .delete(this.table)
       .where(
@@ -19,7 +21,7 @@ class RequirementsRepository extends CustomizationRepository<typeof requirements
             "ids" in where && inArray(this.table.id, where.ids),
             "entityIds" in where && inArray(this.table.entityId, where.entityIds),
           ],
-          ["entityType" in where && eq(this.table.entityType, where.entityType)],
+          ["entityType" in where && where.entityType !== undefined && eq(this.table.entityType, where.entityType)],
         ),
       )
       .returning();

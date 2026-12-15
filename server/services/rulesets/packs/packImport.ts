@@ -11,6 +11,7 @@ import {
   Modifiers,
   type NewLink,
   Requirements,
+  RulesetExtensions,
   Rulesets,
   RulesetSettings,
 } from "@/server/repositories/index.ts";
@@ -30,8 +31,63 @@ export interface PackImportOptions {
 
 const NAME_INDEX = "rulesets_name_unique_idx";
 
+/** Inserts owned entities grouped by entity type and appends their multi-links. */
+async function writeOwnedEntities(
+  tx: Db,
+  ruleset: Ruleset,
+  owned: readonly PlannedOwnedEntity[],
+  links: NewLink[],
+): Promise<void> {
+  const byType = new Map<string, EntityWrite[]>();
+  for (const child of owned) {
+    const writes = byType.get(child.entityType) ?? [];
+    writes.push({
+      description: child.description,
+      fields: child.fields,
+      id: child.id,
+      name: child.name ?? undefined,
+      ownerId: child.ownerId,
+      position: child.position ?? undefined,
+      rulesetId: ruleset.id,
+    });
+    byType.set(child.entityType, writes);
+    for (const link of child.links) links.push({ ...link, fromId: child.id, fromType: child.entityType });
+  }
+  for (const [ownedType, writes] of byType) await Entities.createIds(tx, ruleset.baseRules, ownedType, writes);
+}
+
+/** Inserts standalone entities grouped by entity type and returns all owned entities and multi-links to insert next. */
+async function writeStandaloneEntities(
+  tx: Db,
+  ruleset: Ruleset,
+  entities: readonly PlannedEntity[],
+): Promise<{ links: NewLink[]; owned: PlannedOwnedEntity[] }> {
+  const byType = new Map<string, EntityWrite[]>();
+  const links: NewLink[] = [];
+  const owned: PlannedOwnedEntity[] = [];
+
+  for (const entity of entities) {
+    const writes = byType.get(entity.entityType) ?? [];
+    writes.push({
+      description: entity.description,
+      fields: entity.fields,
+      id: entity.id,
+      name: entity.name,
+      packKey: entity.packKey,
+      partition: entity.partition,
+      rulesetId: ruleset.id,
+    });
+    byType.set(entity.entityType, writes);
+    for (const link of entity.links) links.push({ ...link, fromId: entity.id, fromType: entity.entityType });
+    owned.push(...entity.owned);
+  }
+
+  for (const [entityType, writes] of byType) await Entities.createIds(tx, ruleset.baseRules, entityType, writes);
+  return { links, owned };
+}
+
 /** Writes modifiers and requirements (both entity-level and modifier-level) for a batch of entities. */
-async function writeCustomizations(
+export async function writeCustomizations(
   tx: Db,
   owners: readonly {
     entityType: string;
@@ -103,62 +159,6 @@ async function writeCustomizations(
   if (requirementRows.length > 0) await Requirements.createMany(tx, requirementRows);
 }
 
-/** Inserts owned entities grouped by entity type and appends their multi-links. */
-async function writeOwnedEntities(
-  tx: Db,
-  ruleset: Ruleset,
-  owned: readonly PlannedOwnedEntity[],
-  links: NewLink[],
-): Promise<void> {
-  const byType = new Map<string, EntityWrite[]>();
-  for (const child of owned) {
-    const writes = byType.get(child.entityType) ?? [];
-    writes.push({
-      description: child.description,
-      fields: child.fields,
-      id: child.id,
-      links: child.singleLinks,
-      name: child.name ?? undefined,
-      ownerId: child.ownerId,
-      position: child.position ?? undefined,
-      rulesetId: ruleset.id,
-    });
-    byType.set(child.entityType, writes);
-    for (const link of child.multiLinks) links.push({ ...link, fromId: child.id, fromType: child.entityType });
-  }
-  for (const [ownedType, writes] of byType) await Entities.createIds(tx, ruleset.baseRules, ownedType, writes);
-}
-
-/** Inserts standalone entities grouped by entity type and returns all owned entities and multi-links to insert next. */
-async function writeStandaloneEntities(
-  tx: Db,
-  ruleset: Ruleset,
-  entities: readonly PlannedEntity[],
-): Promise<{ links: NewLink[]; owned: PlannedOwnedEntity[] }> {
-  const byType = new Map<string, EntityWrite[]>();
-  const links: NewLink[] = [];
-  const owned: PlannedOwnedEntity[] = [];
-
-  for (const entity of entities) {
-    const writes = byType.get(entity.entityType) ?? [];
-    writes.push({
-      description: entity.description,
-      fields: entity.fields,
-      id: entity.id,
-      links: entity.singleLinks,
-      name: entity.name,
-      partition: entity.partition,
-      rulesetId: ruleset.id,
-    });
-    byType.set(entity.entityType, writes);
-    for (const link of entity.multiLinks) links.push({ ...link, fromId: entity.id, fromType: entity.entityType });
-    owned.push(...entity.owned);
-  }
-
-  for (const [entityType, writes] of byType) await Entities.createIds(tx, ruleset.baseRules, entityType, writes);
-  return { links, owned };
-}
-
 /** Atomically writes a planned `RulesetPack` import as a new draft ruleset under `tx`. */
 export async function writePackImport(
   tx: Db,
@@ -175,6 +175,7 @@ export async function writePackImport(
         description: options.description,
         kind: pack.kind,
         name: options.name,
+        packId: pack.packId ?? null,
         private: options.private,
         rulesetId: baseRuleset.id,
         userId: session.userId,
@@ -182,8 +183,12 @@ export async function writePackImport(
     (index) => (index === NAME_INDEX ? new ConflictError("A ruleset with this name already exists") : undefined),
   );
 
-  if (plan.settings)
-    await RulesetSettings.update(tx, [{ baseRules: newRuleset.baseRules, id: newRuleset.id, write: plan.settings }]);
+  if (plan.extensions.matched.length > 0 && newRuleset.kind === "ruleset") {
+    await RulesetExtensions.upsert(tx, {
+      extensionIds: plan.extensions.matched.map((ext) => ext.id),
+      rulesetId: newRuleset.id,
+    });
+  }
 
   const { links, owned } = await writeStandaloneEntities(tx, newRuleset, plan.entities);
   for (const entity of plan.entities) {
@@ -205,6 +210,8 @@ export async function writePackImport(
 
   await writeOwnedEntities(tx, newRuleset, owned, links);
   if (links.length > 0) await EntityLinks.createMany(tx, newRuleset.baseRules, links);
+  if (plan.settings)
+    await RulesetSettings.update(tx, [{ baseRules: newRuleset.baseRules, id: newRuleset.id, write: plan.settings }]);
   await writeCustomizations(tx, [...plan.entities, ...owned]);
   await NameBindingFill.fill(tx, newRuleset.id);
 

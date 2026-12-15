@@ -60,6 +60,7 @@ function rulesetOf(overrides: Partial<Ruleset> = {}): Ruleset {
     userId: OWNER,
     system: false,
     rulesetId: "base-id",
+    packId: null,
     createdAt: now,
     updatedAt: now,
     ...overrides,
@@ -498,6 +499,23 @@ describe("RulesetsPolicy", () => {
       new ForbiddenError("You do not have access to this ruleset"),
     );
     expect(new RulesetsPolicy(stranger, rulesetOf(), undefined, { isCharacterEditor: true }).canRead()).toBe(true);
+  });
+
+  test("canExportPack: anyone on a public fork, owner and contributors on a private fork, never system or base rulesets", () => {
+    expectOnly(["Owner", "Admin", "Editor", "Viewer"], (p) => p.canExportPack(), ForbiddenError);
+    expectOnly(ACTORS, (p) => p.canExportPack(), ForbiddenError, { private: false });
+    for (const overrides of [
+      { private: false, rulesetId: null, system: true },
+      { private: false, system: true },
+      { rulesetId: null },
+    ]) {
+      expect(thrownBy(() => policyOf("Owner", overrides).canExportPack())).toEqual(
+        new UnprocessableEntityError("Only user-created forked rulesets can be exported as packs"),
+      );
+    }
+    expect(thrownBy(() => policyOf("Stranger", { rulesetId: null }).canExportPack())).toEqual(
+      new ForbiddenError("Only the owner or contributors can export this ruleset"),
+    );
   });
 
   test("canViewChanges: anyone on a public ruleset, the owner and contributors on a private one", () => {

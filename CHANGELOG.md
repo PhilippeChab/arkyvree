@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Export a ruleset's changes as a portable `.arkyvree.json` pack, preview what a pack adds or overrides, and import it into a new Draft ruleset (also available through `/v1` and MCP)
+- Export a user-created ruleset's changes as a portable `.arkyvree.json` pack (with subscribed extensions and stable pack identity), preview and import it into a new Draft ruleset, or update an existing ruleset in place while keeping character links intact (also available through `/v1` and MCP)
 
 ## 0.9.0 — 2026-12-04
 

@@ -3,6 +3,7 @@
  * modified entities, owned entities, name-resolved links, modifiers, requirements, tombstones, and settings).
  */
 
+import type { CHAINING_OPERATORS, MODIFIER_OPERATORS, REQUIREMENT_OPERATORS } from "./customization/operators.ts";
 import type { BaseRules, RulesetKind } from "./enums.ts";
 
 /** A versioned, self-contained portable ruleset pack (`.arkyvree.json`). */
@@ -11,8 +12,12 @@ export interface RulesetPack {
   description: string;
   entities: RulesetPackEntity[];
   exportedAt: string;
+  /** Names of published extensions subscribed by the exported ruleset (sorted A–Z). */
+  extensions?: string[];
   kind: RulesetKind;
   name: string;
+  /** Stable portable pack identifier shared across exports and updates of the same pack. */
+  packId?: string;
   schemaVersion: 1;
   settings?: RulesetPackSettings;
   tombstones?: RulesetPackTombstone[];
@@ -24,6 +29,8 @@ export interface RulesetPackEntity {
   description: string | null;
   entityType: string;
   fields: Record<string, RulesetPackFieldValue>;
+  /** Stable per-pack entity key for rename-safe matching across pack updates. */
+  key?: string;
   links: RulesetPackLink[];
   modifiers: RulesetPackModifier[];
   name: string;
@@ -32,6 +39,12 @@ export interface RulesetPackEntity {
   /** Original name of the inherited entity when `action === "override"` and the entity was renamed. */
   replaces?: string;
   requirements: RulesetPackRequirement[];
+}
+
+/** Extension subscriptions resolved from a pack's `extensions` list against this instance. */
+export interface RulesetPackExtensionsPreview {
+  matched: { id: string; name: string }[];
+  missing: string[];
 }
 
 /** A portable link referencing its target (and optional `via` pool) by entity name and type. */
@@ -46,13 +59,20 @@ export interface RulesetPackLink {
   viaType?: string | null;
 }
 
+/** An existing editable ruleset matching an uploaded pack's `packId`. */
+export interface RulesetPackMatch {
+  id: string;
+  name: string;
+  status: string;
+}
+
 /** A portable modifier attached to an entity or owned entity, with any modifier-level requirements. */
 export interface RulesetPackModifier {
-  operator: string;
+  operator: RulesetPackModifierOperator;
   requirements?: RulesetPackRequirement[];
   target: string;
   value: string;
-  valueType: string;
+  valueType: RulesetPackValueType;
 }
 
 /** A portable owned entity (e.g. a class level) belonging to a standalone entity. */
@@ -69,12 +89,12 @@ export interface RulesetPackOwnedEntity {
 
 /** A portable requirement condition or group node. */
 export interface RulesetPackRequirement {
-  chainingOperator: string | null;
+  chainingOperator: RulesetPackChainingOperator | null;
   level: string;
-  operator: string | null;
+  operator: RulesetPackRequirementOperator | null;
   target: string | null;
   value: string | null;
-  valueType: string | null;
+  valueType: RulesetPackValueType | null;
 }
 
 /** Portable ruleset-level settings (fields and single links resolved by target name). */
@@ -100,6 +120,24 @@ export interface RulesetPackTombstone {
   name: string;
 }
 
+/** Counts summarizing what applying a `RulesetPack` update in place onto an existing ruleset will change. */
+export interface RulesetPackUpdateSummary {
+  added: number;
+  blocked: number;
+  deleted: number;
+  hasSettings: boolean;
+  modifiers: number;
+  owned: number;
+  removed: number;
+  renamed: number;
+  requirements: number;
+  reverted: number;
+  updated: number;
+}
+
+/** Allowed chaining operators for requirement groups in a portable ruleset pack. */
+export type RulesetPackChainingOperator = (typeof CHAINING_OPERATORS)[number];
+
 /** Whether a pack entity creates a new entity or overrides an inherited one from the base ruleset. */
 export type RulesetPackEntityAction = "create" | "override";
 
@@ -109,18 +147,17 @@ export type RulesetPackFieldPrimitive = boolean | number | string;
 /** A single or multi-valued field stored in a portable ruleset pack. */
 export type RulesetPackFieldValue = RulesetPackFieldPrimitive | RulesetPackFieldPrimitive[];
 
+/** Allowed modifier operators in a portable ruleset pack. */
+export type RulesetPackModifierOperator = (typeof MODIFIER_OPERATORS)[number];
+
+/** Allowed requirement operators in a portable ruleset pack. */
+export type RulesetPackRequirementOperator = (typeof REQUIREMENT_OPERATORS)[number];
+
+/** Allowed customization value types in a portable ruleset pack. */
+export type RulesetPackValueType = "boolean" | "number" | "string";
+
 /** File extension used for exported portable ruleset packs. */
 export const RULESET_PACK_EXTENSION = ".arkyvree.json";
-
-/** Bounds protecting import endpoints from oversized packs. */
-export const RULESET_PACK_LIMITS = {
-  maxEntities: 500,
-  maxLinksPerEntity: 200,
-  maxModifiersPerEntity: 200,
-  maxOwnedPerEntity: 100,
-  maxRequirementsPerEntity: 200,
-  maxTombstones: 500,
-} as const;
 
 /** Current supported `RulesetPack.schemaVersion`. */
 export const RULESET_PACK_VERSION = 1 as const;

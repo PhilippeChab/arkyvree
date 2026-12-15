@@ -19,7 +19,7 @@ describe("v1 read-only keys", () => {
       if (method === "ALL") expect(path).toBe("/*");
       else if (!firsts.has(`${method} ${path}`)) firsts.set(`${method} ${path}`, "description" in handler);
     }
-    expect(firsts.size).toBe(129);
+    expect(firsts.size).toBe(131);
     expect([...firsts].filter(([, described]) => !described)).toEqual([]);
   });
 
@@ -36,7 +36,7 @@ describe("v1 read-only keys", () => {
       const refused = response.status === 403 && (await response.text()).includes(READ_ONLY_REFUSAL);
       answers.push({ method, path, refused: refused === !reads });
     }
-    expect(answers.length).toBe(129);
+    expect(answers.length).toBe(131);
     expect(answers.filter(({ refused }) => !refused)).toEqual([]);
   });
 
