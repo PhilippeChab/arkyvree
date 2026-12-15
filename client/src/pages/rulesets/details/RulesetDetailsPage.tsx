@@ -35,7 +35,6 @@ import {
 } from "@/client/src/components/icons/index.ts";
 import {
   useAnchorMenu,
-  useDialogState,
   usePageTitle,
   useRules,
   useRulesetPermissions,
@@ -119,6 +118,7 @@ export default function RulesetDetailsPage() {
     setPublishKind,
     subscribeDialog,
     unsubscribeDialog,
+    updatePackDialog,
     editForm,
     forkForm,
     updateMutation,
@@ -136,6 +136,7 @@ export default function RulesetDetailsPage() {
     handlePublish,
     handleSubscribe,
     handleUnsubscribe,
+    handleUpdatePack,
     confirmArchive,
     confirmEdit,
     confirmFork,
@@ -145,7 +146,6 @@ export default function RulesetDetailsPage() {
   } = useRulesetOperations();
 
   const [localChangesOpen, setLocalChangesOpen] = useState(false);
-  const updatePackDialog = useDialogState<boolean>();
   const { value: childOnlyParam, setValue: setChildOnlyParam } = useSearchParam("childOnly");
   const childOnlyChoice = oneOf(childOnlyParam, ["true", "false"]);
   const setChildOnly = (value: boolean) => setChildOnlyParam(value ? "true" : "false");
@@ -164,6 +164,7 @@ export default function RulesetDetailsPage() {
     canSubscribeExtensions,
     canUnarchive,
     canUnsubscribeExtensions,
+    canUpdatePack,
     canViewChanges,
   } = useRulesetPermissions(ruleset);
   // Its own entities alone, which an extension opens on: its changes, which the session may view, whatever a link says
@@ -221,12 +222,12 @@ export default function RulesetDetailsPage() {
         onClick={menu.closeMenuAnd(() => handleExportPack(ruleset))}
       />
     ),
-    canEditEntities && !!ruleset.rulesetId && (
+    canUpdatePack && (
       <ActionMenuItem
         key="update-pack"
         icon={ImportIcon}
         label="Update Pack"
-        onClick={menu.closeMenuAnd(() => updatePackDialog.openWith(true))}
+        onClick={menu.closeMenuAnd(() => handleUpdatePack(ruleset))}
       />
     ),
     canViewChanges && (
@@ -482,7 +483,7 @@ export default function RulesetDetailsPage() {
             open={updatePackDialog.open}
             onClose={updatePackDialog.close}
             onExited={updatePackDialog.onExited}
-            targetRuleset={{ id: ruleset.id, name: ruleset.name }}
+            targetRuleset={updatePackDialog.target}
           />
         )}
       </Container>

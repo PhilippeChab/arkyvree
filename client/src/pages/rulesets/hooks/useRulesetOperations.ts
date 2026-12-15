@@ -36,6 +36,7 @@ export function useRulesetOperations() {
   const [publishKind, setPublishKind] = useState<PublishKind>("ruleset");
   const subscribeDialog = useDialogState<RulesetDetail>();
   const unsubscribeDialog = useDialogState<UnsubscribeTarget>();
+  const updatePackDialog = useDialogState<RulesetDetail>();
 
   /**
    * Refetches a ruleset and the lists that show it: the ruleset itself after an edit, an archive or a publish, which
@@ -218,6 +219,8 @@ export function useRulesetOperations() {
 
   const handleExportPack = (ruleset: RulesetDetail) => exportPackMutation.mutate(ruleset.id);
 
+  const handleUpdatePack = (ruleset: RulesetDetail) => updatePackDialog.openWith(ruleset);
+
   const handleArchive = (ruleset: RulesetDetail) => archiveDialog.openWith(ruleset);
 
   const handlePublish = (ruleset: RulesetDetail) => {
@@ -269,6 +272,7 @@ export function useRulesetOperations() {
     setPublishKind,
     subscribeDialog,
     unsubscribeDialog,
+    updatePackDialog,
 
     editForm,
     forkForm,
@@ -289,6 +293,7 @@ export function useRulesetOperations() {
     handlePublish,
     handleSubscribe,
     handleUnsubscribe,
+    handleUpdatePack,
     confirmArchive,
     confirmEdit,
     confirmFork,

@@ -1,4 +1,4 @@
-import { Button, Container, Stack } from "@mui/material";
+import { Container, Stack } from "@mui/material";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 
@@ -9,6 +9,7 @@ import {
   ListCard,
   ListCardGrid,
   ListPageResults,
+  PageActionButton,
   PageHeader,
   PageTransition,
   SearchBar,
@@ -77,6 +78,9 @@ export default function RulesetsPage() {
             variant="tinted"
             title="Game Rulesets"
             subtitle="Choose your adventure system and dive into infinite possibilities"
+            action={
+              <PageActionButton icon={<ImportIcon />} label="Import Pack" onClick={() => importDialog.openWith(true)} />
+            }
           />
 
           <Stack spacing={3}>
@@ -87,11 +91,6 @@ export default function RulesetsPage() {
               filterValue={scope}
               onFilterChange={(value) => updateSearchParams({ scope: value })}
               sortOptions={RULESET_SORT_OPTIONS}
-              actions={
-                <Button variant="outlined" startIcon={<ImportIcon />} onClick={() => importDialog.openWith(true)}>
-                  Import Pack
-                </Button>
-              }
             />
 
             <ListPageResults

@@ -4,7 +4,7 @@
  */
 
 import type { CHAINING_OPERATORS, MODIFIER_OPERATORS, REQUIREMENT_OPERATORS } from "./customization/operators.ts";
-import type { BaseRules, RulesetKind } from "./enums.ts";
+import type { BaseRules, RulesetKind, RulesetStatus } from "./enums.ts";
 
 /** A versioned, self-contained portable ruleset pack (`.arkyvree.json`). */
 export interface RulesetPack {
@@ -63,7 +63,7 @@ export interface RulesetPackLink {
 export interface RulesetPackMatch {
   id: string;
   name: string;
-  status: string;
+  status: RulesetStatus;
 }
 
 /** A portable modifier attached to an entity or owned entity, with any modifier-level requirements. */

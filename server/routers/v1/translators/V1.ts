@@ -56,6 +56,13 @@ import { toV1Notification } from "./notifications.ts";
 import { toV1Page } from "./pages.ts";
 import { toV1Rules } from "./rules.ts";
 import {
+  toV1RulesetPack,
+  toV1RulesetPackImport,
+  toV1RulesetPackPreview,
+  toV1RulesetPackUpdate,
+  toV1RulesetPackUpdatePreview,
+} from "./rulesetPacks.ts";
+import {
   toV1Ruleset,
   toV1RulesetChanges,
   toV1RulesetExtensions,
@@ -120,6 +127,11 @@ export const V1 = {
   ruleset: toV1Ruleset,
   rulesetChanges: toV1RulesetChanges,
   rulesetExtensions: toV1RulesetExtensions,
+  rulesetPack: toV1RulesetPack,
+  rulesetPackImport: toV1RulesetPackImport,
+  rulesetPackPreview: toV1RulesetPackPreview,
+  rulesetPackUpdate: toV1RulesetPackUpdate,
+  rulesetPackUpdatePreview: toV1RulesetPackUpdatePreview,
   rulesetSettings: toV1RulesetSettings,
   rulesetSummary: toV1RulesetSummary,
   shareLink: toV1ShareLink,
