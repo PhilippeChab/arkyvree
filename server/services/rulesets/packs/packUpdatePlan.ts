@@ -372,7 +372,7 @@ async function loadExistingIndex(database: Db, rulesetId: string): Promise<Exist
   const customByName = new Map<string, StoredEntity>();
   for (const row of standalone) {
     if (sourceByCopyId.has(row.id)) continue;
-    if (row.packKey) customByPackKey.set(toEntityKey(row.type, row.packKey), row);
+    customByPackKey.set(toEntityKey(row.type, row.packKey ?? row.id), row);
     if (row.name !== null) customByName.set(toPartitionedKey(row.type, row.partition, row.name), row);
   }
   return {
