@@ -240,20 +240,6 @@ describe("CampaignsPolicy", () => {
     );
   });
 
-  test("isAddressReader: the Game Master reads every address; a player their own slot's alone", async () => {
-    const { policy: gameMaster } = await policyFor("Game Master");
-    const { policy: player, session } = await policyFor("Player Character");
-
-    expect([gameMaster.isAddressReader(), gameMaster.isSlotAddressReader(NIL_UUID)]).toEqual([true, true]);
-    expect([
-      player.isAddressReader(),
-      player.isSlotAddressReader(NIL_UUID),
-      player.isSlotAddressReader(session.userId),
-    ]).toEqual([false, false, true]);
-    // A slot nobody holds yet (an invite's) is no player's own
-    expect(player.isSlotAddressReader(null)).toBe(false);
-  });
-
   test("canSetCharacterVisibility: its seat's own link; another's a 403, one it doesn't see or none a 404", async () => {
     const { policy: player } = await policyFor("Player Character");
     const { policy: gameMaster } = await policyFor("Game Master");

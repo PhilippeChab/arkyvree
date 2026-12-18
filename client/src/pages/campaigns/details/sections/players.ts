@@ -39,16 +39,15 @@ function pendingInviteOf(player: CampaignPlayer): PendingInvite | undefined {
 
 /**
  * Where a player slot stands, and its name: its user's, its invitee's, else what it is ("Unassigned Player Slot"). A
- * user without a username is named by their address, which a player doesn't read: "Unnamed Player" then. A slot
- * archived with its user's account names no one ("Deleted Account").
+ * user without a username is named by their address, which everyone in the campaign reads. A slot archived with its
+ * user's account names no one ("Deleted Account").
  */
 export function getPlayerSlot(player: CampaignPlayer): PlayerSlot {
   if (player.deletedAt) return { state: "deleted", name: "Deleted Account" };
 
   const pendingInvite = pendingInviteOf(player);
   const user = player.usersInAccount;
-  if (player.userId && user?.id)
-    return { state: "assigned", name: user.username ?? user.emailAddress ?? "Unnamed Player", pendingInvite };
+  if (player.userId && user?.id) return { state: "assigned", name: user.username ?? user.emailAddress, pendingInvite };
 
   if (pendingInvite) {
     const invitee = pendingInvite.usersInAccount;

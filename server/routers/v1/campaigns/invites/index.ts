@@ -23,10 +23,7 @@ export default new Hono<ApiKeyContext>().get(
       ...PAGE_FILTERS,
       orderBy: z.enum(["createdAt", "updatedAt"]).default("createdAt"),
       orderDir: orderDirDesc,
-      search: z
-        .string()
-        .optional()
-        .meta({ description: "A part of the invited user's name, or of the address for the Game Master" }),
+      search: z.string().optional().meta({ description: "A part of the invited user's name, or of the address" }),
     }),
   ),
   async (c) => {

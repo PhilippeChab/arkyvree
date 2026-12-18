@@ -23,7 +23,10 @@ const V1_CHARACTER_VISIBILITIES = ["Private", "Public", "Partial"] as const sati
 
 /** An invite sent for a player slot. */
 const v1SlotInvite = z.strictObject({
-  email: z.string().nullable().meta({ description: "The address it was sent to: none but to the Game Master" }),
+  email: z
+    .string()
+    .nullable()
+    .meta({ description: "The address it was sent to: none on a slot archived with its user's account" }),
   id: v1Id.meta({ description: "`POST /v1/campaign-invites/{id}/revoke` takes it back while it's pending" }),
   status: z.string().meta({ description: "`Pending` until it's answered, then `Accepted`, `Rejected`, or `Revoked`" }),
 });

@@ -30,7 +30,7 @@ describe("v1 campaign invites", () => {
     });
   });
 
-  test("shows a player the invites a campaign sent, and whom to, without their addresses, nor finds them by one", async () => {
+  test("shows a player the invites a campaign sent and its players, with their addresses, and finds them by one", async () => {
     const { user: gm } = await createTestUser("gm");
     const { user: player } = await createTestUser("player");
     const { user: invitee } = await createTestUser("invitee");
@@ -47,18 +47,18 @@ describe("v1 campaign invites", () => {
 
     const { items } = await expectOk(playerApi.v1.campaigns[":id"].invites.$get({ param, query: {} }));
     expect(items).toContainEqual(
-      expect.objectContaining({ email: null, user: { id: invitee.id, username: invitee.username } }),
+      expect.objectContaining({ email: invitee.emailAddress, user: { id: invitee.id, username: invitee.username } }),
     );
     const players = await expectOk(playerApi.v1.campaigns[":id"].players.$get({ param, query: {} }));
-    expect(players.items.flatMap(({ invite }) => (invite ? [invite.email] : []))).toEqual([null]);
+    expect(players.items.flatMap(({ invite }) => (invite?.status === "Pending" ? [invite.email] : []))).toEqual([
+      invitee.emailAddress,
+    ]);
 
-    // Nor do they find them by searching one: the Game Master does
+    // A player finds them by an address, as the Game Master does
     const query = { search: invitee.emailAddress };
-    expect((await expectOk(playerApi.v1.campaigns[":id"].invites.$get({ param, query }))).items).toEqual([]);
+    expect((await expectOk(playerApi.v1.campaigns[":id"].invites.$get({ param, query }))).items).toHaveLength(1);
     expect(
-      (await expectOk(playerApi.v1.campaigns[":id"].players.$get({ param, query: { search: player.emailAddress } })))
-        .items,
-    ).toEqual([]);
-    expect((await expectOk(gmApi.v1.campaigns[":id"].invites.$get({ param, query }))).items).toHaveLength(1);
+      (await expectOk(playerApi.v1.campaigns[":id"].players.$get({ param, query: { search: gm.emailAddress } }))).items,
+    ).toHaveLength(1);
   });
 });

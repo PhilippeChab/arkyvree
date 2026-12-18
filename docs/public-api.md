@@ -146,9 +146,9 @@ A page answers `{ items, page, nextPage }`, `nextPage` null on the last. An erro
   the key's user may see it: a character linked `Partial` shows the other players its identity alone (`partial`, its
   sheet's identity section alone), a `Private` one none of them; a sheet's `permissions` are the user's, as the
   character's own sheet answers them, its export the campaign's (the Game Master's too). A campaign's `canLeave` is
-  never its last Game Master's. `/linkable-characters` lists the user's player characters a campaign could link. An
-  address is the Game Master's to read and to search by in `/players` and `/invites`: a player reads whom by their name
-  (`CampaignPlayersService.getPlayers`, `CampaignInvitesService.getInvites`, for the app and v1 alike).
+  never its last Game Master's. `/linkable-characters` lists the user's player characters a campaign could link. Its
+  addresses, in `/players` and `/invites`, are every member's to read and to search by, a slot archived with its user's
+  account's aside (`CampaignPlayersService.getPlayers`, `CampaignInvitesService.getInvites`, for the app and v1 alike).
 - **Invites to the key's user**: to play in a campaign (`/v1/campaign-invites/{id}`), and to contribute to a character
   or a ruleset (`/v1/character-invites/{id}`, `/v1/ruleset-invites/{id}`), each read and answered (`/accept`,
   `/reject`); a campaign's Game Master takes one back (`/v1/campaign-invites/{id}/revoke`). Another user's invite is a

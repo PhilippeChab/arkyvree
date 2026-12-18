@@ -37,6 +37,41 @@ describe("CampaignPlayersService", () => {
       expect([page2.items.length, page2.nextPage]).toEqual([1, undefined]);
     });
 
+    test("shows a player every member's address, and finds a member by it", async () => {
+      const { user, session, campaign, gmPlayer } = await setup();
+      const seat = async (prefix: string) => {
+        const { player: slot } = await CampaignPlayersService.addPlayer(session, campaign.id, "Player Character");
+        const { user: invitee, session: inviteeSession } = await createTestUser(prefix);
+        await CampaignInvitesService.acceptInvite(
+          inviteeSession,
+          (await inviteToSlot(session, slot, invitee.emailAddress)).id,
+        );
+        return { invitee, inviteeSession, slot };
+      };
+      const { invitee: reader, inviteeSession: readerSession } = await seat("reader");
+      const { invitee: other, slot: otherSlot } = await seat("other");
+
+      const addresses = new Map(
+        (await CampaignPlayersService.getPlayers(readerSession, campaign.id, {}, firstPage)).items.map((player) => [
+          player.userId,
+          player.usersInAccount?.emailAddress,
+        ]),
+      );
+      expect(addresses).toEqual(
+        new Map([
+          [user.id, user.emailAddress],
+          [reader.id, reader.emailAddress],
+          [other.id, other.emailAddress],
+        ]),
+      );
+      const found = async (search: string) =>
+        (await CampaignPlayersService.getPlayers(readerSession, campaign.id, { search }, firstPage)).items.map(
+          (player) => player.id,
+        );
+      expect(await found(other.emailAddress)).toEqual([otherSlot.id]);
+      expect(await found(user.emailAddress)).toEqual([gmPlayer.id]);
+    });
+
     test("says when each player joined: its invite's acceptance, the first Game Master's slot's creation", async () => {
       const { session, campaign, gmPlayer } = await setup();
       const { player: slot } = await CampaignPlayersService.addPlayer(session, campaign.id, "Player Character");
