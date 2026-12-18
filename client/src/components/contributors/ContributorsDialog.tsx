@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 
 import {
   AddButton,
-  BlankNote,
   DialogFooter,
   DialogLead,
   DiceSpinner,
@@ -93,8 +92,6 @@ export function ContributorsDialog({
               : undefined
           }
         />
-        {/* None but its owner yet: said under the owner's row, its Invite across from the lead */}
-        {contributors.contributors.length === 0 && <BlankNote>No contributors yet</BlankNote>}
         <LoadMoreButton
           hasNextPage={contributors.hasNextPage}
           isFetchingNextPage={contributors.isFetchingNextPage}
