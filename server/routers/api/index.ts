@@ -7,6 +7,7 @@ import campaigns from "./campaigns/index.ts";
 import characters from "./characters/index.tsx";
 import dashboard from "./dashboard/index.ts";
 import exports from "./exports/index.ts";
+import invitees from "./invitees/index.ts";
 import notifications from "./notifications/index.ts";
 import rules from "./rules/index.ts";
 import rulesets from "./rulesets/index.ts";
@@ -21,6 +22,7 @@ export default new Hono()
   .route("/characters", characters)
   .route("/dashboard", dashboard)
   .route("/exports", exports)
+  .route("/invitees", invitees)
   .route("/notifications", notifications)
   .route("/rules", rules)
   .route("/rulesets", rulesets)

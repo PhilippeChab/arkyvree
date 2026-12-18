@@ -45,7 +45,7 @@ The characters list shows each character's ruleset. When your characters are of 
 
 ## What are Campaigns?
 
-A **campaign** is a shared space tied to one ruleset. Whoever creates it is its first **Game Master**. A Game Master adds players from the campaign's **Players** tab with **Add Player**: an empty slot, or an invite sent to an email address, as a **Player Character** or a **Game Master**.
+A **campaign** is a shared space tied to one ruleset. Whoever creates it is its first **Game Master**. A Game Master adds players from the campaign's **Players** tab with **Add Player**: an empty slot, or an invite sent to an email address, as a **Player Character** or a **Game Master**. The address field suggests the people you already play or build with: your other campaigns' players and your rulesets' and characters' contributors.
 
 A campaign holds:
 

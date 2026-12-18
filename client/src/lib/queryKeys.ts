@@ -171,6 +171,8 @@ export const QUERY_KEYS = {
      */
     answer: ["invites", "answer"] as const,
     detail: (kind: InviteKind, id: string) => ["invites", kind, id] as const,
+    /** The people an invite to a record suggests, by what its address holds: those the user shares something with. */
+    invitees: (record: Record<string, string>, search: string) => ["invites", "invitees", record, search] as const,
   },
   dashboard: {
     stats: ["dashboard", "stats"] as const,

@@ -2,14 +2,9 @@ import { Alert, DialogContentText, Stack, TextField, Typography } from "@mui/mat
 import { type ElementType } from "react";
 import { type UseFormReturn } from "react-hook-form";
 
-import {
-  ConfirmDialog,
-  CreateDialog,
-  EditDialog,
-  EmailField,
-  SelectField,
-} from "@/client/src/components/common/index.ts";
+import { ConfirmDialog, CreateDialog, EditDialog, SelectField } from "@/client/src/components/common/index.ts";
 import { DeleteIcon, EditIcon, LeaveIcon, PersonAddIcon, SendIcon } from "@/client/src/components/icons/index.ts";
+import { InviteeEmailField } from "@/client/src/components/invites/index.ts";
 import { formatDate } from "@/client/src/lib/formatDate.ts";
 import { requiredRules } from "@/client/src/lib/validation.ts";
 import type { CampaignRole } from "@/shared/enums.ts";
@@ -17,6 +12,8 @@ import type { CampaignRole } from "@/shared/enums.ts";
 import { type PlayerFormData, type PlayerSlot, ROLE_ICONS } from "./players.ts";
 
 interface AddPlayerDialogProps {
+  /** The campaign it adds to: its players and invitees aren't suggested. */
+  campaignId: string;
   form: UseFormReturn<PlayerFormData>;
   onClose: () => void;
   onSubmit: (data: PlayerFormData) => void;
@@ -25,6 +22,8 @@ interface AddPlayerDialogProps {
 }
 
 interface EditPlayerDialogProps {
+  /** The campaign the slot is in: its players and invitees aren't suggested. */
+  campaignId: string;
   form: UseFormReturn<PlayerFormData>;
   onClose: () => void;
   onSubmit: (data: PlayerFormData) => void;
@@ -35,6 +34,11 @@ interface EditPlayerDialogProps {
    * answers (`canInvite`), which its text and its address field follow alike.
    */
   slot: (Pick<PlayerSlot, "pendingInvite"> & { canInvite: boolean }) | null;
+}
+
+interface PlayerEmailFieldProps extends PlayerFieldProps {
+  /** The campaign it invites to: its players and invitees aren't suggested. */
+  campaignId: string;
 }
 
 interface PlayerFieldProps {
@@ -61,10 +65,11 @@ interface RoleLabelProps {
 /** The roles a slot's dialogs offer, in the order they offer them. */
 const ROLE_CHOICES = ["Player Character", "Game Master"] as const satisfies readonly CampaignRole[];
 
-function PlayerEmailField({ form, pending }: PlayerFieldProps) {
+function PlayerEmailField({ campaignId, form, pending }: PlayerEmailFieldProps) {
   return (
-    <EmailField
+    <InviteeEmailField
       control={form.control}
+      inviting={{ campaignId }}
       name="email"
       optional
       placeholder="Enter an email to send an invite…"
@@ -95,7 +100,7 @@ function RoleLabel({ icon: Icon, label }: RoleLabelProps) {
   );
 }
 
-export function AddPlayerDialog({ open, onClose, form, onSubmit, pending }: AddPlayerDialogProps) {
+export function AddPlayerDialog({ campaignId, open, onClose, form, onSubmit, pending }: AddPlayerDialogProps) {
   const inviting = !!form.watch("email");
 
   return (
@@ -112,13 +117,13 @@ export function AddPlayerDialog({ open, onClose, form, onSubmit, pending }: AddP
       <DialogContentText>
         You can either create an empty player slot or enter an email address to send an invite.
       </DialogContentText>
-      <PlayerEmailField form={form} pending={pending} />
+      <PlayerEmailField campaignId={campaignId} form={form} pending={pending} />
       <PlayerRoleSelect form={form} pending={pending} />
     </CreateDialog>
   );
 }
 
-export function EditPlayerDialog({ open, onClose, form, onSubmit, pending, slot }: EditPlayerDialogProps) {
+export function EditPlayerDialog({ campaignId, open, onClose, form, onSubmit, pending, slot }: EditPlayerDialogProps) {
   const pendingInvite = slot?.pendingInvite;
   const inviting = !!form.watch("email");
 
@@ -158,7 +163,7 @@ export function EditPlayerDialog({ open, onClose, form, onSubmit, pending, slot 
               This player slot is not linked to any user. Enter an email address to send an invite.
             </Typography>
           </Alert>
-          <PlayerEmailField form={form} pending={pending} />
+          <PlayerEmailField campaignId={campaignId} form={form} pending={pending} />
         </>
       ) : (
         <DialogContentText>This player slot is assigned to an active user.</DialogContentText>

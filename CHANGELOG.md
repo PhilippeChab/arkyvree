@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Invites suggest the people you play or build with: your campaigns' players and your rulesets' and characters' contributors
 - Export a user-created ruleset's changes as a portable `.arkyvree.json` pack (with subscribed extensions and stable pack identity), preview and import it into a new Draft ruleset, or update an existing ruleset in place while keeping character links intact (also available through `/v1` and MCP)
 
 ## 0.9.0 — 2026-12-04
