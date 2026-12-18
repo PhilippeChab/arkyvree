@@ -86,6 +86,42 @@ describe("v1 character advancements", () => {
     expect(await CharacterAdvancements.findMany(db, { characterId: character.id })).toHaveLength(0);
   });
 
+  test("lists the sheet's advancements by track, each edited by its id, an earlier one too", async () => {
+    const { api, character, characters, param } = await keyedCharacter();
+    const { steps: listedSteps } = await expectOk(characters.advancements.steps.$get({ param, query: {} }));
+    const { kind } = listedSteps.find(({ mechanic }) => mechanic === "plan")!;
+    for (const _ of [1, 2]) {
+      const { steps } = await planFirstAdvancement(api, character.id);
+      await expectOk(characters.advancements.$post({ json: { force: true, steps }, param }));
+    }
+
+    const sheet = await expectOk(characters.$get({ param }));
+    const saved = await CharacterAdvancements.findMany(db, { characterId: character.id });
+    const listed = sheet.tracks.flatMap(({ advancements }) => advancements);
+    expect(listed.map(({ id }) => id).toSorted()).toEqual(saved.map(({ id }) => id).toSorted());
+    expect(sheet.tracks[0]).toMatchObject({ entityType: kind, id: expect.any(String), name: expect.any(String) });
+    const [first] = listed;
+    expect(first!.id).not.toBe(sheet.lastAdvancementId);
+
+    // The first, read and saved again through its id, as the app's Edit Level does
+    const advancement = { ...param, advancementId: first!.id };
+    const plan = await expectOk(characters.advancements[":advancementId"].plan.$get({ param: advancement }));
+    const { steps: stepList } = await expectOk(
+      characters.advancements.steps.$get({ param, query: { editedAdvancementId: first!.id } }),
+    );
+    const editable = new Set(stepList.map(({ name }) => name));
+    const steps = Object.fromEntries(Object.entries(plan.steps).filter(([name]) => editable.has(name)));
+    const edited = await expectOk(
+      characters.advancements[":advancementId"].$put({ json: { force: true, steps }, param: advancement }),
+    );
+
+    // Saved in its place: the same advancements, its plan read back as sent
+    const after = edited.tracks.flatMap(({ advancements }) => advancements).map(({ id }) => id);
+    expect(after.toSorted()).toEqual(listed.map(({ id }) => id).toSorted());
+    const reread = await expectOk(characters.advancements[":advancementId"].plan.$get({ param: advancement }));
+    expect(Object.fromEntries(Object.entries(reread.steps).filter(([name]) => editable.has(name)))).toEqual(steps);
+  });
+
   test("refuses a save or a removal sent with a last advancement the character has moved past", async () => {
     const { api, character, characters, param } = await keyedCharacter();
     const { steps } = await planFirstAdvancement(api, character.id);
