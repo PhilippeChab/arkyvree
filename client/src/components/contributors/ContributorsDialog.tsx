@@ -142,6 +142,7 @@ export function ContributorsDialog({
         onSubmit={(invite) => contributors.inviteMutation.mutate(invite)}
         pending={contributors.inviteMutation.isPending}
         roles={roles}
+        inviting={kind === "ruleset" ? { rulesetId: id } : { characterId: id }}
       />
 
       <RemoveContributorDialog

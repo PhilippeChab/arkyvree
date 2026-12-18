@@ -13,4 +13,5 @@ export {
   readRulesetInviteAnswers,
   readRulesetInvitePolicies,
 } from "./invitedRecords.ts";
+export { findInviteeSuggestions } from "./invitees.ts";
 export { checkInviteeCanSignUp, checkNewContributor, getInviteNames, withInviteRefusal } from "./newInvites.ts";

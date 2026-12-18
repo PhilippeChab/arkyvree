@@ -342,6 +342,7 @@ export function PlayersSection({ campaign }: PlayersSectionProps) {
         </ListPageResults>
       </Stack>
       <AddPlayerDialog
+        campaignId={campaign.id}
         open={addDialogOpen}
         onClose={() => setAddDialogOpen(false)}
         form={addForm}
@@ -349,6 +350,7 @@ export function PlayersSection({ campaign }: PlayersSectionProps) {
         pending={addMutation.isPending}
       />
       <EditPlayerDialog
+        campaignId={campaign.id}
         open={editDialog.open}
         onClose={editDialog.close}
         form={editForm}
