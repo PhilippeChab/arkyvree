@@ -90,7 +90,7 @@ jobs:
       - name: Save it
         shell: bash
         run: docker save arkyvree-app:check | gzip -1 >"$RUNNER_TEMP/app-image.tar.gz"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: app-image
           path: ${{ runner.temp }}/app-image.tar.gz
