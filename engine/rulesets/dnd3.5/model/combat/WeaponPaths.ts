@@ -94,6 +94,7 @@ export default class WeaponPaths implements PathCategory<Dnd35Components> {
       weapon: "Weapon",
       tohit: "To Hit",
       gearpenalty: "Gear Penalty",
+      strmultiplier: "Strength Multiplier",
     });
   }
 
