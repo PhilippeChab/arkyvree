@@ -17,8 +17,10 @@ const INSTRUCTIONS = [
     "it read. An error answers the app's words: its message, and the rules' issues, each naming the entity it's on.",
   "A character advances as the app's wizard plans it: `GET /v1/characters/{id}/advancements/steps` gives its steps, " +
     "`POST …/advancement-plan` answers what a plan comes to and `POST …/advancement-plan/options/{step}` a step's " +
-    "options (both read), and `POST …/advancements` saves it. `force` saves past the rules' issues: send it only " +
-    "when the user agrees.",
+    "options (both read), and `POST …/advancements` saves it. A saved advancement, any of them, is edited by its id, " +
+    "which its sheet's `tracks` list: `GET …/advancements/{advancementId}/plan` reads its plan and `PUT " +
+    "…/advancements/{advancementId}` saves its edit. `force` saves past the rules' issues: send it only when the " +
+    "user agrees.",
 ].join("\n\n");
 
 /** What a read-only key's agent reads besides, as it connects: why it has no tool that changes. */

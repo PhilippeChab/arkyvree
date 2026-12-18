@@ -134,6 +134,24 @@ const v1StepOptionGroup = z.strictObject({
   requirementTree: z.string().optional(),
 });
 
+/** A track a character advances on, with its advancements on it, in their order. */
+const v1Track = z
+  .strictObject({
+    advancements: z
+      .array(
+        z.strictObject({
+          id: v1Id,
+          label: z.string().meta({ description: "Its place on the track, as its sheet names it" }),
+        }),
+      )
+      .meta({ description: "Its advancements on the track, the first first" }),
+    entityType: z.string().meta({ description: "The kind of entity it is, one of the `kinds` `GET /v1/rules` lists" }),
+    id: v1Id,
+    label: z.string().meta({ description: "Its name at its position, as its sheet's header shows it" }),
+    name: z.string(),
+  })
+  .meta({ description: "A track a character advances on, with its advancements", id: "CharacterTrack" });
+
 /** An advancement plan: each step's payload, by its name, and the advancement it edits, when it edits one. */
 export const v1AdvancementPlan = z
   .strictObject({
@@ -237,6 +255,11 @@ export const v1Character = z
     shareToken: z.string().nullable().meta({
       description:
         "Its share link's token, for its owner and contributors: none while it isn't shared, or for anyone else",
+    }),
+    tracks: z.array(v1Track).meta({
+      description:
+        "What it advances on, in its sheet's order, each with its advancements: an advancement's id " +
+        "is what `GET …/advancements/{advancementId}/plan` reads and `PUT …/advancements/{advancementId}` edits",
     }),
     updatedAt: z.string(),
     validation: z

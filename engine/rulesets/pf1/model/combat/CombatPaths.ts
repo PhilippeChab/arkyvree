@@ -32,6 +32,10 @@ const COMBAT_LABELS: Record<string, string> = {
   extraattacks: "Extra Attacks",
   weaponsets: "Weapon Sets",
   flatfooted: "Flat-Footed",
+  armorenhancement: "Armor Enhancement",
+  shieldenhancement: "Shield Enhancement",
+  naturalenhancement: "Natural Armor Enhancement",
+  uncannydodge: "Uncanny Dodge",
 };
 
 const COMBAT_PATHS = [

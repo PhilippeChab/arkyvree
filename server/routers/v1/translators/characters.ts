@@ -56,6 +56,13 @@ export function toV1Character(sheet: Sheet): z.infer<typeof v1Character> {
     rulesetName: sheet.rulesetName,
     sections: sheet.blocks.map((block) => ({ ...block })),
     shareToken: sheet.shareToken,
+    tracks: sheet.summary.tracks.map(({ advancements, entityType, id, label, name }) => ({
+      advancements: advancements.map((advancement) => ({ id: advancement.id, label: advancement.label })),
+      entityType,
+      id,
+      label,
+      name,
+    })),
     updatedAt: sheet.updatedAt,
     validation: {
       issues: sheet.validation.issues.map((issue) => ({
