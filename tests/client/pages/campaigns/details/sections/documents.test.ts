@@ -227,10 +227,10 @@ describe("the Documents tab", () => {
     // A file the browser can't name goes to the server, which reads its bytes
     expect(describeFileRefusal({ name: "map", size: 10, type: "" })).toBeNull();
     expect(describeFileRefusal({ name: "map.png", size: MAX_DOCUMENT_FILE_BYTES + 1, type: "image/png" })).toBe(
-      "Pick a file of 25 MB at most",
+      "Pick a file of 95 MB at most",
     );
     expect(describeAcceptedFiles()).toBe(
-      "A picture (PNG, JPEG, WebP, GIF), a PDF, a Word document (.docx) or a text file (.txt, .md), 25 MB at most",
+      "A picture (PNG, JPEG, WebP, GIF), a PDF, a Word document (.docx) or a text file (.txt, .md), 95 MB at most",
     );
   });
 });

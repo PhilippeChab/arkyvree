@@ -36,8 +36,8 @@ export const DOCUMENT_TEXT_EXTENSIONS = [".txt", ".md"] as const;
 /** How a Word document's name ends, which a campaign's document takes as one: a ZIP's bytes say no more. */
 export const DOCUMENT_WORD_EXTENSIONS = [".docx"] as const;
 
-/** The largest file a campaign's document takes. */
-export const MAX_DOCUMENT_FILE_BYTES = 25 * 1024 * 1024;
+/** The largest file a campaign's document takes: under the 100 MB a request through Cloudflare carries, its form's parts included. */
+export const MAX_DOCUMENT_FILE_BYTES = 95 * 1024 * 1024;
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
