@@ -93,15 +93,8 @@ export function ContributorsDialog({
               : undefined
           }
         />
-        {/* None but its owner yet: said under the owner's row */}
-        {contributors.contributors.length === 0 && (
-          <Stack spacing={2} sx={{ alignItems: "flex-start" }}>
-            <BlankNote>No contributors yet</BlankNote>
-            {canInvite && (
-              <AddButton variant="outlined" label="Invite a Contributor" onClick={contributors.openInvite} />
-            )}
-          </Stack>
-        )}
+        {/* None but its owner yet: said under the owner's row, its Invite across from the lead */}
+        {contributors.contributors.length === 0 && <BlankNote>No contributors yet</BlankNote>}
         <LoadMoreButton
           hasNextPage={contributors.hasNextPage}
           isFetchingNextPage={contributors.isFetchingNextPage}
