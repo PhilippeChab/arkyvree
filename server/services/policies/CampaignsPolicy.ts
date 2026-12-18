@@ -300,15 +300,6 @@ export default class CampaignsPolicy extends BasePolicy<PolicyCampaign> {
   }
 
   /**
-   * Whether the session reads the campaign's email addresses, its player slots' and its invites', and searches them by
-   * an address: its Game Master's to read. In the players list, a player reads their own slot's alone
-   * (`isSlotAddressReader`).
-   */
-  isAddressReader() {
-    return this.isGameMaster();
-  }
-
-  /**
    * Whether the session reads a folder or a document of the campaign (`audience`: the players it and every folder above
    * it admit): its Game Master reads every one, a player one its audience takes their seat in.
    */
@@ -348,10 +339,5 @@ export default class CampaignsPolicy extends BasePolicy<PolicyCampaign> {
   /** Whether the session may read the campaign: it holds a live seat in it, Player or Game Master. */
   isReadable() {
     return this.player !== null;
-  }
-
-  /** Whether the session reads the addresses of a player slot (`userId`, the user who holds it): all, or its own. */
-  isSlotAddressReader(userId: string | null | undefined) {
-    return this.isAddressReader() || userId === this.session.userId;
   }
 }

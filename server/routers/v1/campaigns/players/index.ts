@@ -34,10 +34,7 @@ export default new Hono<ApiKeyContext>()
         ...PAGE_FILTERS,
         orderBy: z.enum(["createdAt", "updatedAt"]).default("createdAt"),
         orderDir: orderDirAsc,
-        search: z
-          .string()
-          .optional()
-          .meta({ description: "A part of the user's name, or of their address for the Game Master" }),
+        search: z.string().optional().meta({ description: "A part of the user's name, or of their address" }),
       }),
     ),
     async (c) => {

@@ -12,7 +12,7 @@ import {
   Visibility,
 } from "@/server/repositories/index.ts";
 import { createActivityWithNotifications } from "@/server/services/activities/index.ts";
-import { redactArchivedPlayer, redactPlayerAddresses } from "@/server/services/campaigns/campaignAddresses.ts";
+import { redactArchivedPlayer } from "@/server/services/campaigns/campaignAddresses.ts";
 import { countGameMasters, isLastGameMaster, isLastGameMasterOf } from "@/server/services/campaigns/lastGameMaster.ts";
 import { getReadableCampaign } from "@/server/services/campaigns/readableCampaign.ts";
 import { checkInviteeCanSignUp, getInviteNames } from "@/server/services/invites/index.ts";
@@ -169,7 +169,7 @@ class CampaignPlayersService {
   ) {
     const { policy } = await getReadableCampaign(db, session, campaignId);
 
-    const query = { campaignId, ...where, searchAddresses: policy.isAddressReader() };
+    const query = { campaignId, ...where };
     const page = await Players.findPage(db, query, pagination, Visibility.All);
     const masters = await countGameMasters(db, campaignId);
     // Each with what the session may do to it, as the policy decides: change it, invite someone to it, remove it (its
@@ -188,10 +188,7 @@ class CampaignPlayersService {
     });
     return {
       ...page,
-      items: items.map((player) => {
-        if (player.deletedAt) return redactArchivedPlayer(player);
-        return policy.isSlotAddressReader(player.usersInAccount?.id) ? player : redactPlayerAddresses(player);
-      }),
+      items: items.map((player) => (player.deletedAt ? redactArchivedPlayer(player) : player)),
     };
   }
 

@@ -3,7 +3,6 @@ import { db } from "@/server/database/index.ts";
 import { NotFoundError } from "@/server/errors/index.ts";
 import { Campaigns, Invites, type Pagination, Players, Visibility } from "@/server/repositories/index.ts";
 import { createActivityWithNotifications } from "@/server/services/activities/index.ts";
-import { redactInviteAddresses } from "@/server/services/campaigns/campaignAddresses.ts";
 import { findReadableCampaign, getReadableCampaign } from "@/server/services/campaigns/readableCampaign.ts";
 import {
   describeInviteAnswers,
@@ -79,11 +78,8 @@ class CampaignInvitesService {
     where: { orderBy?: "createdAt" | "updatedAt"; orderDir?: "asc" | "desc"; search?: string },
     pagination: Pagination,
   ) {
-    const { policy } = await getReadableCampaign(db, session, campaignId);
-
-    const readsAddresses = policy.isAddressReader();
-    const page = await Invites.findPage(db, { campaignId, ...where, searchAddresses: readsAddresses }, pagination);
-    return readsAddresses ? page : { ...page, items: page.items.map(redactInviteAddresses) };
+    await getReadableCampaign(db, session, campaignId);
+    return await Invites.findPage(db, { campaignId, ...where }, pagination);
   }
 
   async rejectInvite(session: Session, inviteId: string) {

@@ -183,19 +183,17 @@ class InvitesRepository extends include(BaseRepository<typeof invitesInCampaign>
       orderBy?: "createdAt" | "updatedAt";
       orderDir?: "asc" | "desc";
       search?: string;
-      searchAddresses?: boolean;
     },
     pagination: Pagination,
   ) {
-    const { search, orderBy = "createdAt", orderDir = "desc", searchAddresses = true } = where;
+    const { search, orderBy = "createdAt", orderDir = "desc" } = where;
     const { limit, offset } = this.paginate(pagination);
 
-    // An address is searched when the reader may read it
     const searchCondition = search
       ? or(
-          searchAddresses ? ilike(this.table.email, `%${search}%`) : undefined,
+          ilike(this.table.email, `%${search}%`),
           ilike(usersInAccount.username, `%${search}%`),
-          searchAddresses ? ilike(usersInAccount.emailAddress, `%${search}%`) : undefined,
+          ilike(usersInAccount.emailAddress, `%${search}%`),
         )!
       : false;
 
