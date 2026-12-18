@@ -110,6 +110,11 @@ describe("TargetPathsService", () => {
       spellfailure: "Spell Failure",
       maxdex: "Maximum Dexterity",
       strength: "Strength",
+      armorenhancement: "Armor Enhancement",
+      shieldenhancement: "Shield Enhancement",
+      naturalenhancement: "Natural Armor Enhancement",
+      uncannydodge: "Uncanny Dodge",
+      strmultiplier: "Strength Multiplier",
       "*": "All",
       // A class's spells read as the class.
       wizard: "Wizard",
