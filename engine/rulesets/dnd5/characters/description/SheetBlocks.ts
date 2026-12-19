@@ -45,7 +45,7 @@ interface SheetParts {
   equipment: ReturnType<typeof CharacterResponse.equipmentOf>;
   identity: Parameters<typeof IdentityFields.describe>[0];
   passivePerception: number | null;
-  saves: Record<string, { name: string; parts: SheetStat[]; proficient: boolean; total: number }>;
+  saves: Record<string, { abilityKey: string; name: string; parts: SheetStat[]; proficient: boolean; total: number }>;
   skills: Record<string, SheetSkill>;
   spellGroups: ReturnType<typeof SpellGroups.describe>;
   spellSlots: ReturnType<typeof SpellGroups.describeSlots>;

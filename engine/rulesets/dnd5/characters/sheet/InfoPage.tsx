@@ -8,8 +8,8 @@ import IdentityFields from "@/engine/rulesets/dnd5/characters/IdentityFields.ts"
 import AbilityRules from "@/engine/rulesets/dnd5/rules/AbilityRules.ts";
 import { CHARACTER_FIELDS, SPECIES_SIZE } from "@/vocabulary/dnd5/fields/index.ts";
 
-import AbilityScores from "./AbilityScores.tsx";
-import SheetFormat from "./SheetFormat.ts";
+import AbilityScores, { ABILITIES_PER_ROW } from "./AbilityScores.tsx";
+import SavingThrows from "./SavingThrows.tsx";
 import { styles } from "./styles.ts";
 import WeaponSets from "./WeaponSets.tsx";
 
@@ -67,7 +67,10 @@ function InfoPage({
 }) {
   const { blocks, summary } = sheet;
   const identity = SheetBlocks.blockOf(blocks, "fields", "identity");
+  const abilities = SheetBlocks.blockOf(blocks, "scores", "abilities");
   const saves = SheetBlocks.blockOf(blocks, "scores", "saves");
+  // The saving throws' boxes as tall as the ability scores' when those fit one row, their content centered
+  const savesFill = abilities.scores.length <= ABILITIES_PER_ROW;
   const combat = SheetBlocks.blockOf(blocks, "stats", "combat");
   const detailsOf = (keys: string[]) => keys.map((key) => detailOf(SheetBlocks.fieldOf(identity, key)));
   // Its alignment and gender, its species' size, its height and its weight
@@ -143,28 +146,16 @@ function InfoPage({
           {/* Ability Scores */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Ability Scores</Text>
-            <AbilityScores block={SheetBlocks.blockOf(blocks, "scores", "abilities")} named={named} />
+            <AbilityScores block={abilities} named={named} />
           </View>
         </View>
 
         {/* Right Column */}
         <View style={styles.halfWidth}>
           {/* Saving Throws */}
-          <View style={styles.section}>
+          <View style={[styles.section, savesFill ? { flexGrow: 1 } : {}]}>
             <Text style={styles.sectionTitle}>Saving Throws</Text>
-            {/* Six saving throws, three a line */}
-            <View style={[styles.row, { flexWrap: "wrap", justifyContent: "space-between", rowGap: 4 }]}>
-              {saves.scores.map((save) => (
-                <View key={save.key} style={[styles.saveBox, { width: "32%" }]}>
-                  <Text style={styles.abilityName}>{save.label}</Text>
-                  <Text style={styles.abilityMod}>{SheetFormat.valueOf(save)}</Text>
-                  <Text style={{ fontSize: FONT_SIZE.xs, color: "#666", marginTop: 2, textAlign: "center" }}>
-                    {/* Each part's name and value kept together (no-break spaces), a part wrapping whole */}
-                    {save.parts.map(({ label, value }) => `${label} ${value}`).join(" | ")}
-                  </Text>
-                </View>
-              ))}
-            </View>
+            <SavingThrows block={saves} saves={sheet.saves} abilities={sheet.abilities} fill={savesFill} />
           </View>
         </View>
       </View>

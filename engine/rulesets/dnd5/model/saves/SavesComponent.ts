@@ -11,6 +11,8 @@ import { stripSeparators } from "@/shared/text.ts";
 interface SavesData {
   [key: string]: {
     readonly ability: number;
+    /** Its ability's key (its normalized name, `constitution`), the one its rules link it to: none when they link none. */
+    abilityKey: string;
     misc: number;
     name: string;
     readonly proficiency: number;
@@ -51,6 +53,7 @@ export default class SavesComponent extends CharacterComponent<LoadedCharacterDa
         get ability() {
           return abilities.getAbilityModifier(abilityName);
         },
+        abilityKey: abilityName,
         misc: 0,
         proficient: false,
         get proficiency() {
