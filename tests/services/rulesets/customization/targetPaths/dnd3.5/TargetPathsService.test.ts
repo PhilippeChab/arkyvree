@@ -185,12 +185,12 @@ describe("TargetPathsService", () => {
       });
     expect(await check("{{ floor([classes.ranger.level] / 2) }}")).toBe("number");
     expect(await check("{{ [abilities.charisma.modifier] }}")).toBe("number");
-    expect(check("{{ [classes.rangr.level] }}")).rejects.toThrow(
+    await expect(check("{{ [classes.rangr.level] }}")).rejects.toThrow(
       "classes.rangr.level isn't a path a template can read",
     );
-    expect(check("{{ round([classes.ranger.level]) }}")).rejects.toThrow('Unknown function "round"');
-    expect(check("{{ [abilities.*.modifier] }}")).rejects.toThrow("isn't a path a template can read");
-    expect(check("{{ [identity.physiology.name] + 1 }}")).rejects.toThrow("arithmetic takes numbers");
+    await expect(check("{{ round([classes.ranger.level]) }}")).rejects.toThrow('Unknown function "round"');
+    await expect(check("{{ [abilities.*.modifier] }}")).rejects.toThrow("isn't a path a template can read");
+    await expect(check("{{ [identity.physiology.name] + 1 }}")).rejects.toThrow("arithmetic takes numbers");
   });
 
   test("lists the armor class's totals for each weapon set, to requirements: a character has no single AC", async () => {
@@ -399,9 +399,9 @@ describe("TargetPathsService", () => {
   });
 
   test("throws NotFoundError for a missing ruleset", async () => {
-    expect(TargetPathsService.validatePath(await ownerSessionOf(NIL_UUID), NIL_UUID, "combat.ac.misc")).rejects.toThrow(
-      NotFoundError,
-    );
+    await expect(
+      TargetPathsService.validatePath(await ownerSessionOf(NIL_UUID), NIL_UUID, "combat.ac.misc"),
+    ).rejects.toThrow(NotFoundError);
   });
 
   describe("completing a path", () => {

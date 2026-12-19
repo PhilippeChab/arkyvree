@@ -20,7 +20,7 @@ function newHelpers(warnings: string[]) {
 
 test("a production worker with no way to send fails the job, which is retried and reported, never dropped", async () => {
   const warnings: string[] = [];
-  expect(
+  await expect(
     withEnvironment({ NODE_ENV: "production" }, () => sendEmailTask(PAYLOAD, newHelpers(warnings))),
   ).rejects.toEqual(new Error("Email service not configured"));
   expect(warnings).toEqual([]);

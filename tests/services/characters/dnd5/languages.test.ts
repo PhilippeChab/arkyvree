@@ -38,7 +38,7 @@ describe("A D&D 5th Edition character's languages", () => {
   test("are two standard picks, and as many rare ones as a feature's extra picks", async () => {
     // A fighter's two picks are standard: a rare language is refused
     const fighter = await firstLevelOf("Fighter", 10);
-    expect(speak(fighter.id, ["Elvish", "Abyssal"])).rejects.toMatchObject({
+    await expect(speak(fighter.id, ["Elvish", "Abyssal"])).rejects.toMatchObject({
       message: "Abyssal is a rare language: only a feature that gives a language pick lets a character pick it",
     });
     await speak(fighter.id, ["Elvish", "Dwarvish"]);
@@ -47,7 +47,7 @@ describe("A D&D 5th Edition character's languages", () => {
     const rogue = await firstLevelOf("Rogue", 8);
     await speak(rogue.id, ["Elvish", "Dwarvish", "Abyssal"]);
     expect(await spokenBy(rogue.id)).toEqual(["Abyssal", "Dwarvish", "Elvish"]);
-    expect(speak(rogue.id, ["Elvish", "Celestial", "Abyssal"])).rejects.toMatchObject({
+    await expect(speak(rogue.id, ["Elvish", "Celestial", "Abyssal"])).rejects.toMatchObject({
       message: "Celestial is a rare language: only a feature that gives a language pick lets a character pick it",
     });
   });

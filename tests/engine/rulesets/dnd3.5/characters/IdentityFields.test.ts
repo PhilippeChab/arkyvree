@@ -94,7 +94,7 @@ describe("IdentityFields", () => {
       ["fields.description", { description: 1 }],
     ];
     for (const [category, request] of refused)
-      expect(planOf(request)).rejects.toMatchObject({ refusal: "invalid", issues: [{ category }] });
+      await expect(planOf(request)).rejects.toMatchObject({ refusal: "invalid", issues: [{ category }] });
   });
 
   test("describes a partly seen character's race and physical traits alone, each by its stored field", () => {

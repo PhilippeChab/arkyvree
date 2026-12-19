@@ -103,11 +103,11 @@ describe("an admin's invite links", () => {
 
   test("a closed instance makes none: nobody could sign up with it", async () => {
     await setPolicy("Closed");
-    expect(InstanceService.createInviteLink(admin, 7)).rejects.toBeInstanceOf(ConflictError);
+    await expect(InstanceService.createInviteLink(admin, 7)).rejects.toBeInstanceOf(ConflictError);
   });
 
   test("an unknown link isn't found", async () => {
-    expect(InstanceService.revokeInviteLink(admin, NIL_UUID)).rejects.toEqual(
+    await expect(InstanceService.revokeInviteLink(admin, NIL_UUID)).rejects.toEqual(
       new NotFoundError("Invite link not found"),
     );
   });
@@ -115,10 +115,10 @@ describe("an admin's invite links", () => {
   test("anyone else is refused, an unknown link's id too, before it's looked up", async () => {
     const link = await createLink();
     const { session } = await createTestUser("member");
-    expect(InstanceService.createInviteLink(session, 7)).rejects.toEqual(NOT_ADMIN);
-    expect(InstanceService.getInviteLinks(session, { limit: 10, page: 1 })).rejects.toEqual(NOT_ADMIN);
-    expect(InstanceService.revokeInviteLink(session, link.id)).rejects.toEqual(NOT_ADMIN);
-    expect(InstanceService.revokeInviteLink(session, NIL_UUID)).rejects.toEqual(NOT_ADMIN);
+    await expect(InstanceService.createInviteLink(session, 7)).rejects.toEqual(NOT_ADMIN);
+    await expect(InstanceService.getInviteLinks(session, { limit: 10, page: 1 })).rejects.toEqual(NOT_ADMIN);
+    await expect(InstanceService.revokeInviteLink(session, link.id)).rejects.toEqual(NOT_ADMIN);
+    await expect(InstanceService.revokeInviteLink(session, NIL_UUID)).rejects.toEqual(NOT_ADMIN);
   });
 });
 
@@ -144,13 +144,13 @@ describe("signing up with an invite link", () => {
         test(`an instance that takes invites alone refuses a link that's ${state.toLowerCase()}`, async () => {
           await setPolicy("Invite Only");
           const link = await createLink(state);
-          expect(signUpWith(path, link.token)).rejects.toEqual(new ForbiddenError(INVITE_LINK_MESSAGES[state]));
+          await expect(signUpWith(path, link.token)).rejects.toEqual(new ForbiddenError(INVITE_LINK_MESSAGES[state]));
         });
       }
 
       test("an instance that takes invites alone refuses a token that names no link", async () => {
         await setPolicy("Invite Only");
-        expect(signUpWith(path, `arki_${uniqueId()}`)).rejects.toEqual(
+        await expect(signUpWith(path, `arki_${uniqueId()}`)).rejects.toEqual(
           new ForbiddenError(INVITE_LINK_MESSAGES.Unknown),
         );
       });
@@ -168,7 +168,7 @@ describe("signing up with an invite link", () => {
       test("a closed instance refuses anyone, a link that works too", async () => {
         const link = await createLink();
         await setPolicy("Closed");
-        expect(signUpWith(path, link.token)).rejects.toEqual(new ForbiddenError(CLOSED_MESSAGE));
+        await expect(signUpWith(path, link.token)).rejects.toEqual(new ForbiddenError(CLOSED_MESSAGE));
       });
     });
   }
@@ -188,7 +188,7 @@ describe("signing up with an invite link", () => {
   test("without a link or an invite, an instance that takes invites alone refuses as before", async () => {
     await setPolicy("Invite Only");
     const account = credentials();
-    expect(AuthenticationService.signUp(account.emailAddress, account.password)).rejects.toEqual(
+    await expect(AuthenticationService.signUp(account.emailAddress, account.password)).rejects.toEqual(
       new ForbiddenError(INVITE_ONLY_MESSAGE),
     );
   });

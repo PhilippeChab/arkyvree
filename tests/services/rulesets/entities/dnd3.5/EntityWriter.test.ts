@@ -62,7 +62,7 @@ describe("EntityWriter.setParts: what a save writes past an entity's row", () =>
     const { entity, policyOf, rulesetId } = await createSpell();
     const removed = [{ id: crypto.randomUUID(), inUse: "In use", type: "spells" }];
 
-    expect(
+    await expect(
       withLockedRulesetScope(db, rulesetId, async (scope) =>
         EntityWriter.setParts(db, scope, policyOf(scope), entity, { writes: writesOf({ removed }) }, true),
       ),
@@ -89,7 +89,9 @@ describe("EntityWriter: an entity another write deleted after the view was cache
     await Entities.delete(db, { entityType: "spells", id: entity.entityId });
     await bumpContentVersion(rulesetId);
 
-    expect(EntitiesService.deleteEntity(makeSession(), rulesetId, "spells", entity.entityId)).rejects.toMatchObject({
+    await expect(
+      EntitiesService.deleteEntity(makeSession(), rulesetId, "spells", entity.entityId),
+    ).rejects.toMatchObject({
       message: "Spell not found in this ruleset",
       refusal: "not-found",
     });
@@ -102,7 +104,7 @@ describe("EntityWriter: an entity another write deleted after the view was cache
     await Entities.delete(db, { entityType: "class-levels", id: classLevel.id });
     await bumpContentVersion(ruleset.id);
 
-    expect(
+    await expect(
       EntitiesService.deleteOwnedEntity(makeSession(), ruleset.id, "classes", klass.id, classLevel.id),
     ).rejects.toMatchObject({ message: "Class level not found in this ruleset", refusal: "not-found" });
   });
@@ -127,7 +129,7 @@ describe("EntityWriter: an entity another write deleted after the view was cache
     await Entities.delete(db, { entityType: "class-levels", id: copied.id });
     await bumpContentVersion(fork.id);
 
-    expect(
+    await expect(
       EntitiesService.updateOwnedEntity(session, fork.id, "classes", klass.id, level.id, {
         fields: { [CLASS_LEVEL_SKILL_POINTS]: 4 },
       }),
@@ -138,14 +140,14 @@ describe("EntityWriter: an entity another write deleted after the view was cache
     const { session, feat, rulesetId } = await deleteInheritedFeat();
     const notFound = { message: "Feat not found in this ruleset", refusal: "not-found" };
 
-    expect(
+    await expect(
       EntitiesService.updateEntity(session, rulesetId, "feats", feat.id, {
         name: feat.name,
         description: "Changed",
         updatedAt: feat.updatedAt,
       }),
     ).rejects.toMatchObject(notFound);
-    expect(EntitiesService.deleteEntity(session, rulesetId, "feats", feat.id)).rejects.toMatchObject(notFound);
+    await expect(EntitiesService.deleteEntity(session, rulesetId, "feats", feat.id)).rejects.toMatchObject(notFound);
   });
 });
 

@@ -89,11 +89,11 @@ describe("CampaignDocumentsService", () => {
 
     test("refuses a player and an archived campaign", async () => {
       const { gm, campaign, rogue } = await setup();
-      expect(CampaignDocumentsService.createDocument(rogue.session, campaign.id, newDocument())).rejects.toEqual(
+      await expect(CampaignDocumentsService.createDocument(rogue.session, campaign.id, newDocument())).rejects.toEqual(
         new ForbiddenError("Only the Game Master can edit this campaign"),
       );
       await CampaignsService.archiveCampaign(gm, campaign.id);
-      expect(CampaignDocumentsService.createDocument(gm, campaign.id, newDocument())).rejects.toEqual(
+      await expect(CampaignDocumentsService.createDocument(gm, campaign.id, newDocument())).rejects.toEqual(
         new ConflictError("This campaign is archived"),
       );
     });
@@ -107,15 +107,20 @@ describe("CampaignDocumentsService", () => {
         other.campaign.id,
         newDocument({ kind: "Folder" }),
       );
-      for (const parentId of [document.id, elsewhere.id, NIL_UUID])
-        expect(add({ parentId })).rejects.toEqual(new UnprocessableEntityError("Folder not found in this campaign"));
-      expect(add({ kind: "Folder", body: "text" })).rejects.toEqual(new BadRequestError("Only a note holds text"));
+      for (const parentId of [document.id, elsewhere.id, NIL_UUID]) {
+        await expect(add({ parentId })).rejects.toEqual(
+          new UnprocessableEntityError("Folder not found in this campaign"),
+        );
+      }
+      await expect(add({ kind: "Folder", body: "text" })).rejects.toEqual(
+        new BadRequestError("Only a note holds text"),
+      );
       // A document is its file, which its upload stores with it (`CampaignDocumentFilesService.createDocumentFile`)
-      expect(add({ kind: "Document" })).rejects.toEqual(new BadRequestError("A document is a file: upload one"));
+      await expect(add({ kind: "Document" })).rejects.toEqual(new BadRequestError("A document is a file: upload one"));
 
       let parentId: string | null = null;
       for (let depth = 1; depth <= MAX_DOCUMENT_DEPTH; depth++) parentId = (await add({ kind: "Folder", parentId })).id;
-      expect(add({ kind: "Folder", parentId })).rejects.toEqual(
+      await expect(add({ kind: "Folder", parentId })).rejects.toEqual(
         new UnprocessableEntityError(`Folders nest ${MAX_DOCUMENT_DEPTH} deep at most`),
       );
       expect((await add({ parentId })).parentId).toBe(parentId);
@@ -124,15 +129,15 @@ describe("CampaignDocumentsService", () => {
     test("refuses who first, then the folder and seats it names, then the campaign's state", async () => {
       const { gm, campaign, rogue, add } = await setup();
       const document = await add();
-      expect(add({ parentId: document.id })).rejects.toEqual(
+      await expect(add({ parentId: document.id })).rejects.toEqual(
         new UnprocessableEntityError("Folder not found in this campaign"),
       );
       await CampaignsService.archiveCampaign(gm, campaign.id);
-      expect(add({ parentId: NIL_UUID })).rejects.toEqual(
+      await expect(add({ parentId: NIL_UUID })).rejects.toEqual(
         new UnprocessableEntityError("Folder not found in this campaign"),
       );
-      expect(add()).rejects.toEqual(new ConflictError("This campaign is archived"));
-      expect(
+      await expect(add()).rejects.toEqual(new ConflictError("This campaign is archived"));
+      await expect(
         CampaignDocumentsService.createDocument(rogue.session, campaign.id, newDocument({ parentId: NIL_UUID })),
       ).rejects.toEqual(new ForbiddenError("Only the Game Master can edit this campaign"));
     });
@@ -146,7 +151,7 @@ describe("CampaignDocumentsService", () => {
       }));
       await insertRows(documentsInCampaign, rows);
       await add();
-      expect(add()).rejects.toEqual(
+      await expect(add()).rejects.toEqual(
         new ConflictError(`A campaign keeps ${MAX_CAMPAIGN_DOCUMENTS} folders, documents and notes at most`),
       );
     });
@@ -154,13 +159,13 @@ describe("CampaignDocumentsService", () => {
     test("names a Selected item's players: its campaign's seats, one at least, and no other setting's", async () => {
       const { gm, rogue, add } = await setup();
       const outsider = await seat((await createTestCampaign(gm.userId)).campaign.id, "Player Character");
-      expect(add({ visibility: "Selected" })).rejects.toEqual(
+      await expect(add({ visibility: "Selected" })).rejects.toEqual(
         new BadRequestError("A Selected item names one player at least"),
       );
-      expect(add({ visibility: "Public", readerIds: [rogue.player.id] })).rejects.toEqual(
+      await expect(add({ visibility: "Public", readerIds: [rogue.player.id] })).rejects.toEqual(
         new BadRequestError("Only a Selected item names its players"),
       );
-      expect(add({ visibility: "Selected", readerIds: [outsider.player.id] })).rejects.toEqual(
+      await expect(add({ visibility: "Selected", readerIds: [outsider.player.id] })).rejects.toEqual(
         new UnprocessableEntityError("Player not found in this campaign"),
       );
       const shared = await add({ visibility: "Selected", readerIds: [rogue.player.id, rogue.player.id] });
@@ -193,7 +198,7 @@ describe("CampaignDocumentsService", () => {
         expect((await CampaignDocumentsService.getDocuments(session, campaign.id)).isGameMaster).toBe(isGameMaster);
 
       const { session: outsider } = await createTestUser();
-      expect(CampaignDocumentsService.getDocuments(outsider, campaign.id)).rejects.toEqual(
+      await expect(CampaignDocumentsService.getDocuments(outsider, campaign.id)).rejects.toEqual(
         new NotFoundError("Campaign not found"),
       );
     });
@@ -228,7 +233,7 @@ describe("CampaignDocumentsService", () => {
       const { campaign, bard, add } = await setup();
       const hidden = await add({ name: "Twist" });
       for (const id of [hidden.id, NIL_UUID]) {
-        expect(CampaignDocumentsService.getDocument(bard.session, campaign.id, id)).rejects.toEqual(
+        await expect(CampaignDocumentsService.getDocument(bard.session, campaign.id, id)).rejects.toEqual(
           new NotFoundError("Document not found in this campaign"),
         );
       }
@@ -248,7 +253,7 @@ describe("CampaignDocumentsService", () => {
       });
       expect(edited).toMatchObject({ name: "Map", body: "The keep", parentId: folder.id });
 
-      expect(
+      await expect(
         CampaignDocumentsService.updateDocument(gm, campaign.id, document.id, {
           name: "Stale",
           updatedAt: document.updatedAt,
@@ -265,7 +270,7 @@ describe("CampaignDocumentsService", () => {
       const move = (id: string, parentId: string) =>
         CampaignDocumentsService.updateDocument(gm, campaign.id, id, { parentId });
       for (const parentId of [outer.id, inner.id]) {
-        expect(move(outer.id, parentId)).rejects.toEqual(
+        await expect(move(outer.id, parentId)).rejects.toEqual(
           new UnprocessableEntityError("A folder can't go in itself or one of its folders"),
         );
       }
@@ -275,7 +280,7 @@ describe("CampaignDocumentsService", () => {
       for (let depth = 2; depth <= 3; depth++) parentId = (await add({ kind: "Folder", parentId })).id;
       expect((await move(outer.id, parentId)).parentId).toBe(parentId);
       const deeper = (await add({ kind: "Folder", parentId })).id;
-      expect(move(outer.id, deeper)).rejects.toEqual(
+      await expect(move(outer.id, deeper)).rejects.toEqual(
         new UnprocessableEntityError(`Folders nest ${MAX_DOCUMENT_DEPTH} deep at most`),
       );
     });
@@ -292,10 +297,10 @@ describe("CampaignDocumentsService", () => {
         [rogue.player.id, bard.player.id].sort(),
       );
       expect(await update({ visibility: "Public" })).toMatchObject({ visibility: "Public", readerIds: [] });
-      expect(update({ visibility: "Selected" })).rejects.toEqual(
+      await expect(update({ visibility: "Selected" })).rejects.toEqual(
         new BadRequestError("A Selected item names one player at least"),
       );
-      expect(update({ readerIds: [bard.player.id] })).rejects.toEqual(
+      await expect(update({ readerIds: [bard.player.id] })).rejects.toEqual(
         new BadRequestError("Only a Selected item names its players"),
       );
     });
@@ -305,23 +310,23 @@ describe("CampaignDocumentsService", () => {
       const hidden = await add({ name: "Twist" });
       const refusal = new ForbiddenError("Only the Game Master can edit this campaign");
       for (const id of [hidden.id, NIL_UUID]) {
-        expect(CampaignDocumentsService.updateDocument(rogue.session, campaign.id, id, { name: "x" })).rejects.toEqual(
-          refusal,
-        );
-        expect(CampaignDocumentsService.removeDocument(rogue.session, campaign.id, id)).rejects.toEqual(refusal);
+        await expect(
+          CampaignDocumentsService.updateDocument(rogue.session, campaign.id, id, { name: "x" }),
+        ).rejects.toEqual(refusal);
+        await expect(CampaignDocumentsService.removeDocument(rogue.session, campaign.id, id)).rejects.toEqual(refusal);
       }
     });
 
     test("refuses a folder's text, a player and an unknown item", async () => {
       const { gm, campaign, rogue, add } = await setup();
       const folder = await add({ kind: "Folder", visibility: "Public" });
-      expect(CampaignDocumentsService.updateDocument(gm, campaign.id, folder.id, { body: "x" })).rejects.toEqual(
+      await expect(CampaignDocumentsService.updateDocument(gm, campaign.id, folder.id, { body: "x" })).rejects.toEqual(
         new BadRequestError("Only a note holds text"),
       );
-      expect(
+      await expect(
         CampaignDocumentsService.updateDocument(rogue.session, campaign.id, folder.id, { name: "Mine" }),
       ).rejects.toEqual(new ForbiddenError("Only the Game Master can edit this campaign"));
-      expect(CampaignDocumentsService.updateDocument(gm, campaign.id, NIL_UUID, { name: "x" })).rejects.toEqual(
+      await expect(CampaignDocumentsService.updateDocument(gm, campaign.id, NIL_UUID, { name: "x" })).rejects.toEqual(
         new NotFoundError("Document not found in this campaign"),
       );
     });
@@ -337,7 +342,7 @@ describe("CampaignDocumentsService", () => {
 
       expect(await CampaignDocumentsService.removeDocument(gm, campaign.id, folder.id)).toEqual({ id: folder.id });
       expect(await namesSeen(gm, campaign.id)).toEqual(["Kept"]);
-      expect(CampaignDocumentsService.removeDocument(gm, campaign.id, folder.id)).rejects.toEqual(
+      await expect(CampaignDocumentsService.removeDocument(gm, campaign.id, folder.id)).rejects.toEqual(
         new NotFoundError("Document not found in this campaign"),
       );
     });

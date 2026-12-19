@@ -40,7 +40,7 @@ describe("EntitiesService: languages", () => {
     const character = await createTestCharacter(user.id, { rulesetId: host.id });
     await CharacterLinks.createMany(db, DND35_BASE_RULES, character.id, "speaks", [{ entityId: language.id }]);
 
-    expect(EntitiesService.deleteEntity(session, extension.id, "languages", language.id)).rejects.toThrow(
+    await expect(EntitiesService.deleteEntity(session, extension.id, "languages", language.id)).rejects.toThrow(
       ConflictError,
     );
   });

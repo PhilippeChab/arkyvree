@@ -66,6 +66,6 @@ describe("EntitiesService: saves", () => {
     });
     await addBaseBonuses(db, classLevel.id, [{ toId: save.id, amount: 2 }]);
 
-    expect(EntitiesService.deleteEntity(session, ruleset.id, "saves", save.id)).rejects.toThrow(ConflictError);
+    await expect(EntitiesService.deleteEntity(session, ruleset.id, "saves", save.id)).rejects.toThrow(ConflictError);
   });
 });

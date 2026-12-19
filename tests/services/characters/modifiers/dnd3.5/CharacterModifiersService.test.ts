@@ -19,10 +19,12 @@ describe("CharacterModifiersService", () => {
       [other.id, modifier.id],
       [character.id, NIL_UUID],
     ]) {
-      expect(CharacterModifiersService.updateModifier(session, characterId, modifierId, BONUS)).rejects.toThrow(
+      await expect(CharacterModifiersService.updateModifier(session, characterId, modifierId, BONUS)).rejects.toThrow(
         NotFoundError,
       );
-      expect(CharacterModifiersService.deleteModifier(session, characterId, modifierId)).rejects.toThrow(NotFoundError);
+      await expect(CharacterModifiersService.deleteModifier(session, characterId, modifierId)).rejects.toThrow(
+        NotFoundError,
+      );
     }
 
     const updated = await CharacterModifiersService.updateModifier(session, character.id, modifier.id, {
@@ -45,7 +47,7 @@ describe("CharacterModifiersService", () => {
       [other.id, modifier.id],
       [character.id, NIL_UUID],
     ]) {
-      expect(CharacterModifiersService.getModifier(session, characterId, modifierId)).rejects.toEqual(
+      await expect(CharacterModifiersService.getModifier(session, characterId, modifierId)).rejects.toEqual(
         new NotFoundError("Modifier not found"),
       );
     }

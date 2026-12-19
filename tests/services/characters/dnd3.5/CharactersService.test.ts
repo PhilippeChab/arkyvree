@@ -147,12 +147,12 @@ describe("CharactersService", () => {
         deletedAt: new Date().toISOString(),
       });
       await Players.create(db, { userId: former.id, campaignId: archived.id, role: "Player Character" });
-      expect(createCharacterAs(formerSession, onPrivate)).rejects.toThrow(ForbiddenError);
+      await expect(createCharacterAs(formerSession, onPrivate)).rejects.toThrow(ForbiddenError);
 
       // A stranger isn't told the private ruleset exists
       const { session: stranger } = await createTestUser();
-      expect(createCharacterAs(stranger, onPrivate)).rejects.toThrow(NotFoundError);
-      expect(createCharacterAs(stranger, { rulesetId: NIL_UUID })).rejects.toThrow(NotFoundError);
+      await expect(createCharacterAs(stranger, onPrivate)).rejects.toThrow(NotFoundError);
+      await expect(createCharacterAs(stranger, { rulesetId: NIL_UUID })).rejects.toThrow(NotFoundError);
     });
 
     test("takes a race the ruleset inherits from its parent, and not one of an unrelated ruleset", async () => {
@@ -165,7 +165,7 @@ describe("CharactersService", () => {
       });
 
       const unrelated = await setupPrivateRuleset();
-      expect(
+      await expect(
         createCharacterAs(session, { rulesetId: fork.id, links: { race: unrelated.race.id } }),
       ).rejects.toMatchObject({
         message: `Race ${unrelated.race.id} does not belong to the character's ruleset`,
@@ -194,7 +194,7 @@ describe("CharactersService", () => {
       expect(scores.find(({ entityId }) => entityId === strength.id)?.amount).toBe(17);
 
       const twice = { [ctx.abilityMap["Strength"]]: 17, [strength.id]: 12 };
-      expect(createCharacterAs(session, { ...values, abilities: twice })).rejects.toMatchObject({
+      await expect(createCharacterAs(session, { ...values, abilities: twice })).rejects.toMatchObject({
         message: `Ability ${strength.id} is given more than once`,
         refusal: "invalid",
       });
@@ -202,17 +202,17 @@ describe("CharactersService", () => {
         message: `${kind} ${NIL_UUID} does not belong to the character's ruleset`,
         refusal: "invalid",
       });
-      expect(createCharacterAs(session, { ...values, links: { race: NIL_UUID } })).rejects.toMatchObject(
+      await expect(createCharacterAs(session, { ...values, links: { race: NIL_UUID } })).rejects.toMatchObject(
         lacking("Race"),
       );
-      expect(createCharacterAs(session, { ...values, abilities: { [NIL_UUID]: 12 } })).rejects.toMatchObject(
+      await expect(createCharacterAs(session, { ...values, abilities: { [NIL_UUID]: 12 } })).rejects.toMatchObject(
         lacking("Ability"),
       );
       // A bonded creature's race, named in the rules' word
       const [bondedRace] = Object.entries(ctx.raceMap).flatMap(([kind, races]) =>
         kind === PLAYER_CHARACTER_KIND ? [] : Object.values(races ?? {}),
       );
-      expect(createCharacterAs(session, { ...values, links: { race: bondedRace } })).rejects.toMatchObject({
+      await expect(createCharacterAs(session, { ...values, links: { race: bondedRace } })).rejects.toMatchObject({
         message: "Race is not valid for a player character",
         refusal: "invalid",
       });
@@ -249,7 +249,7 @@ describe("CharactersService", () => {
         },
       });
 
-      expect(
+      await expect(
         CharactersService.updateCharacter(session, created.id, {
           fields: { [CHARACTER_AGE]: 40 },
           updatedAt: created.updatedAt,
@@ -286,11 +286,13 @@ describe("CharactersService", () => {
       expect(scores.find(({ entityId }) => entityId === ctx.abilityMap["Strength"])?.amount).toBe(15);
 
       const twice = { [ctx.abilityMap["Strength"]]: 15, [strength.id]: 16 };
-      expect(CharactersService.updateScores(session, character.id, "score", twice)).rejects.toMatchObject({
+      await expect(CharactersService.updateScores(session, character.id, "score", twice)).rejects.toMatchObject({
         message: `Ability ${strength.id} is given more than once`,
         refusal: "invalid",
       });
-      expect(CharactersService.updateScores(session, character.id, "score", { [NIL_UUID]: 15 })).rejects.toMatchObject({
+      await expect(
+        CharactersService.updateScores(session, character.id, "score", { [NIL_UUID]: 15 }),
+      ).rejects.toMatchObject({
         message: `Ability ${NIL_UUID} does not belong to the character's ruleset`,
         refusal: "invalid",
       });
@@ -319,11 +321,11 @@ describe("CharactersService", () => {
 
       // Its source's id and its copy's name one language
       const both = [ctx.langMap["Draconic"], draconic.id];
-      expect(speak(both)).rejects.toMatchObject({
+      await expect(speak(both)).rejects.toMatchObject({
         message: `Language ${draconic.id} is given more than once`,
         refusal: "invalid",
       });
-      expect(speak([NIL_UUID])).rejects.toMatchObject({
+      await expect(speak([NIL_UUID])).rejects.toMatchObject({
         message: `Language ${NIL_UUID} does not belong to the character's ruleset`,
         refusal: "invalid",
       });
@@ -412,7 +414,7 @@ describe("CharactersService", () => {
       ];
       // One at a time: the test's transaction has a single connection.
       for (const call of [...calls(owner, NIL_UUID), ...calls(other, character.id)])
-        expect(call()).rejects.toThrow(NotFoundError);
+        await expect(call()).rejects.toThrow(NotFoundError);
 
       await CharactersService.archiveCharacter(owner, character.id);
       for (const call of [
@@ -423,7 +425,7 @@ describe("CharactersService", () => {
         () => CharacterSharingService.generateShareToken(owner, character.id),
         () => CharacterSharingService.revokeShareToken(owner, character.id),
       ])
-        expect(call()).rejects.toThrow(NotFoundError);
+        await expect(call()).rejects.toThrow(NotFoundError);
     });
   });
 
@@ -519,11 +521,11 @@ describe("CharactersService", () => {
     test("refuses its owner archiving an archived character and unarchiving a live one, as its policy decides", async () => {
       const { session } = await createTestUser();
       const character = await createCharacterAs(session);
-      expect(CharactersService.unarchiveCharacter(session, character.id)).rejects.toEqual(
+      await expect(CharactersService.unarchiveCharacter(session, character.id)).rejects.toEqual(
         new ConflictError("Character is not archived"),
       );
       await CharactersService.archiveCharacter(session, character.id);
-      expect(CharactersService.archiveCharacter(session, character.id)).rejects.toEqual(
+      await expect(CharactersService.archiveCharacter(session, character.id)).rejects.toEqual(
         new ConflictError("This character is archived"),
       );
     });
@@ -604,12 +606,12 @@ describe("CharactersService", () => {
       test("is refused for a character that isn't archived, or that plays in an active campaign", async () => {
         const { session } = await createTestUser();
         const character = await createCharacterAs(session);
-        expect(CharactersService.hardDeleteCharacter(session, character.id)).rejects.toThrow(ConflictError);
+        await expect(CharactersService.hardDeleteCharacter(session, character.id)).rejects.toThrow(ConflictError);
 
         const { player } = await createTestCampaign(session.userId);
         await PlayerCharacters.create(db, { playerId: player.id, characterId: character.id });
         await CharactersService.archiveCharacter(session, character.id);
-        expect(CharactersService.hardDeleteCharacter(session, character.id)).rejects.toThrow(ConflictError);
+        await expect(CharactersService.hardDeleteCharacter(session, character.id)).rejects.toThrow(ConflictError);
       });
 
       test.each(["removed from the campaign", "in an archived campaign"])(
@@ -678,8 +680,8 @@ describe("CharactersService", () => {
       expect(await CharacterSharingService.revokeShareToken(session, character.id)).toMatchObject({ shareToken: null });
 
       for (const token of [first, second, NIL_UUID])
-        expect(CharacterSharingService.getSharedCharacter(token)).rejects.toThrow(NotFoundError);
-      expect(CharacterSharingService.generateSharedPdf(NIL_UUID)).rejects.toThrow(NotFoundError);
+        await expect(CharacterSharingService.getSharedCharacter(token)).rejects.toThrow(NotFoundError);
+      await expect(CharacterSharingService.generateSharedPdf(NIL_UUID)).rejects.toThrow(NotFoundError);
     });
 
     test("answers that its link's reader may do nothing with it, each permission its sheet answers", async () => {

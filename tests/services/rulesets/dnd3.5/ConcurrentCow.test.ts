@@ -107,7 +107,7 @@ test("an edit of an entity another write copied since the client read it is stal
     Entities.update(db, DND35_BASE_RULES, "feats", { description: "Theirs" }, { id: copyId }),
   );
 
-  expect(
+  await expect(
     EntitiesService.updateEntity(session, fork.id, "feats", source.id, {
       name: source.name,
       description: "Mine",
@@ -145,7 +145,7 @@ test("a customization change of a modifier or requirement another write copied s
     () => ModifiersService.deleteModifier(session, fork.id, "feats", sourceId, modifier.id),
     () => RequirementsService.deleteRequirement(session, fork.id, "feats", sourceId, requirement.id),
   ];
-  for (const change of changes) expect(change()).rejects.toEqual(new ConflictError(STALE_ENTITY_MESSAGE));
+  for (const change of changes) await expect(change()).rejects.toEqual(new ConflictError(STALE_ENTITY_MESSAGE));
 });
 
 test("a customization change of an entity another write copied, then deleted, since the client read it is stale", async () => {
@@ -157,7 +157,7 @@ test("a customization change of an entity another write copied, then deleted, si
     Entities.delete<Feat>(db, { entityType: "feats", id: copyId }),
   );
 
-  expect(ModifiersService.deleteModifier(session, fork.id, "feats", sourceId, modifier.id)).rejects.toEqual(
+  await expect(ModifiersService.deleteModifier(session, fork.id, "feats", sourceId, modifier.id)).rejects.toEqual(
     new ConflictError(STALE_ENTITY_MESSAGE),
   );
 });
@@ -180,7 +180,7 @@ test("a progression save of a class another write copied since the client read i
     ),
   );
 
-  expect(
+  await expect(
     EntitiesService.updateProgression(session, fork.id, "classes", wizard.id, {
       owned: [{ ownedId: first.id, fields: { [CLASS_LEVEL_BAB]: 1, [CLASS_LEVEL_SKILL_POINTS]: 6 } }],
       ownedTokens: [{ id: first.id, updatedAt: first.updatedAt }],

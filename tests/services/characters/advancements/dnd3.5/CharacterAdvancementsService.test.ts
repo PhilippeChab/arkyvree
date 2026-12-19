@@ -766,7 +766,7 @@ describe("LevelsService", () => {
       const available = await featGroups(session, character.id, plan, featAptitude.id);
       expect(names(available).sort()).toEqual(["Dodge", "Weapon Focus"]);
       // Picking the granted feat anyway is refused.
-      expect(
+      await expect(
         addOneLevel(
           session,
           character.id,
@@ -826,7 +826,7 @@ describe("LevelsService", () => {
 
       const available = await featGroups(session, character.id, levelUpPlan([planned(copy.id, 2)]), featAptitude.id);
       expect(names(available)).not.toContain("Power Attack");
-      expect(
+      await expect(
         addOneLevel(
           session,
           character.id,
@@ -866,7 +866,7 @@ describe("LevelsService", () => {
       const available = await featGroups(session, character.id, levelUpPlan([planned(klass.id, 2)]), featAptitude.id);
       expect(names(available)).toEqual(["Weapon Focus"]);
       for (const copy of copies) {
-        expect(
+        await expect(
           addOneLevel(session, character.id, klass.id, 2, 8, null, {}, { [featAptitude.id]: [copy.id] }, {}, true),
         ).rejects.toThrow(`Non-stackable feat "${copy.name}" is already on this character`);
       }
@@ -1213,7 +1213,7 @@ describe("LevelsService", () => {
         ctx.featMap["Power Attack"],
       ]);
       for (const force of [false, true]) {
-        expect(CharacterAdvancementsService.addAdvancements(session, characterId, plan, force)).rejects.toThrow(
+        await expect(CharacterAdvancementsService.addAdvancements(session, characterId, plan, force)).rejects.toThrow(
           'Non-stackable feat "Track" is already on this character',
         );
       }
@@ -1286,7 +1286,7 @@ describe("LevelsService", () => {
           ...FIGHTER_LEVELS[0],
           feats: { General: ["Power Attack", feat], "Fighter Bonus Feat": ["Improved Initiative"] },
         });
-        expect(
+        await expect(
           CharacterAdvancementsService.updateSavedAdvancement(
             session,
             characterId,
@@ -1575,7 +1575,7 @@ describe("LevelsService", () => {
       const plan = levelUpPlan(levels, { spells: { [sorcererSpells]: [ctx.spellMap["Light"], resistance] } });
       const answer = await getPlanAnswer(session, characterId, plan);
       expect(stepAnswerOf(answer, "spells", "pick").fitted[sorcererSpells]).toEqual([ctx.spellMap["Light"]]);
-      expect(CharacterAdvancementsService.addAdvancements(session, characterId, plan, true)).rejects.toThrow(
+      await expect(CharacterAdvancementsService.addAdvancements(session, characterId, plan, true)).rejects.toThrow(
         'Spell "Resistance" is already known in Sorcerer Spells',
       );
     });
@@ -1837,7 +1837,7 @@ describe("LevelsService", () => {
           levelUpPlan(levels, { skills, feats, spells: withUnknown }),
           force,
         );
-        expect(levelUp).rejects.toMatchObject(unknown);
+        await expect(levelUp).rejects.toMatchObject(unknown);
       }
 
       const level = await addOneLevel(session, characterId, classId, 1, 4, null, skills, feats, spells);
@@ -1847,12 +1847,12 @@ describe("LevelsService", () => {
         level.id,
         levelEditPlan({ hp: 4 }, { skills, feats, spells: withUnknown }),
       );
-      expect(edit).rejects.toMatchObject(unknown);
+      await expect(edit).rejects.toMatchObject(unknown);
 
       // A feat the plan's answer would count in its pool
       const otherId = await createSeedCharacter(ctx, "sorcerer");
       const withUnknownFeat = { ...feats, [ctx.aptMap["General"]]: [NIL_UUID] };
-      expect(
+      await expect(
         getPlanAnswer(session, otherId, levelUpPlan([planned(classId, 1)], { skills, feats: withUnknownFeat, spells })),
       ).rejects.toMatchObject({
         message: `Feat ${NIL_UUID} does not belong to the character's ruleset`,

@@ -183,7 +183,7 @@ describe("EntitiesService: a class's features and feat pools", () => {
     expect(await newFeature(fork.id, witch.id, "Hex")).toEqual({ exists: false, name: "Hex (Witch)" });
     expect(await newFeature(fork.id, witch.id, " Hex (Witch) ")).toEqual({ exists: false, name: "Hex (Witch)" });
     expect(await newFeature(fork.id, witch.id, "Cash $&")).toEqual({ exists: false, name: "Cash $& (Witch)" });
-    expect(newFeature(fork.id, witch.id, "  ")).rejects.toMatchObject({ refusal: "invalid" });
+    await expect(newFeature(fork.id, witch.id, "  ")).rejects.toMatchObject({ refusal: "invalid" });
 
     const hex = await EntitiesService.createFeature(session, fork.id, "classes", witch.id, "Hex");
     const evilEye = await EntitiesService.createFeature(session, fork.id, "classes", witch.id, "Evil Eye (Witch)");
@@ -209,11 +209,11 @@ describe("EntitiesService: a class's features and feat pools", () => {
     expect(await newFeature(fork.id, witch.id, "hex (witch)")).toEqual({ exists: true, name: "hex (witch)" });
     expect(await newFeature(fork.id, witch.id, "Evil   Eye")).toEqual({ exists: true, name: "Evil Eye (Witch)" });
 
-    expect(EntitiesService.createFeature(session, fork.id, "classes", witch.id, "Hex")).rejects.toMatchObject({
+    await expect(EntitiesService.createFeature(session, fork.id, "classes", witch.id, "Hex")).rejects.toMatchObject({
       message: "Hex (Witch) already exists",
       refusal: "conflict",
     });
-    expect(EntitiesService.createFeature(session, fork.id, "classes", witch.id, "   ")).rejects.toMatchObject({
+    await expect(EntitiesService.createFeature(session, fork.id, "classes", witch.id, "   ")).rejects.toMatchObject({
       refusal: "invalid",
     });
   });

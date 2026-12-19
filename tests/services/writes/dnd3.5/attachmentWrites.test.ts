@@ -63,5 +63,5 @@ test("a portrait's write waits for its character's write, and is refused by its 
     () => AttachmentsService.setAttachment(makeSession(), "Character", character.id, "portrait", png()),
     ({ blockerDb }) => Characters.archive(blockerDb, { id: character.id }),
   );
-  expect(write).rejects.toEqual(new ConflictError("This character is archived"));
+  await expect(write).rejects.toEqual(new ConflictError("This character is archived"));
 });

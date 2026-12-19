@@ -72,7 +72,7 @@ describe("EntitiesService: skills", () => {
     expect(items.find((activity) => activity.type === "updateSkill")?.data).toMatchObject({
       changedFields: [{ field: "name", from: "Climb", to: "Climbing" }],
     });
-    expect(
+    await expect(
       EntitiesService.updateEntity(session, ruleset.id, "skills", climb.id, {
         name: "Climb",
         links: { keyAbility: "" },
@@ -201,6 +201,6 @@ describe("EntitiesService: skills", () => {
     const { classLevel } = await createTestClassLevel(ruleset.id);
     await addCharacterLevel(character.id, classLevel.id, { skills: { [skill.id]: 1 } });
 
-    expect(EntitiesService.deleteEntity(session, ruleset.id, "skills", skill.id)).rejects.toThrow(ConflictError);
+    await expect(EntitiesService.deleteEntity(session, ruleset.id, "skills", skill.id)).rejects.toThrow(ConflictError);
   });
 });

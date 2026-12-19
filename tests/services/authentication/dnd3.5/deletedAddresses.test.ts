@@ -103,14 +103,16 @@ describe("a deleted account", () => {
       await CharacterContributors.findRole(db, { characterId: character.id, userId: next.user.id }),
     ).toBeUndefined();
     expect(await Players.findOne(db, { campaignId: campaign.id, userId: next.user.id })).toBeUndefined();
-    expect(RulesetsService.getRuleset(next.session, joined.id)).rejects.toEqual(new NotFoundError("Ruleset not found"));
-    expect(CampaignsService.getCampaign(next.session, campaign.id)).rejects.toEqual(
+    await expect(RulesetsService.getRuleset(next.session, joined.id)).rejects.toEqual(
+      new NotFoundError("Ruleset not found"),
+    );
+    await expect(CampaignsService.getCampaign(next.session, campaign.id)).rejects.toEqual(
       new NotFoundError("Campaign not found"),
     );
-    expect(ContributorsService.getInvite(next.session, invite.id)).rejects.toEqual(
+    await expect(ContributorsService.getInvite(next.session, invite.id)).rejects.toEqual(
       new NotFoundError("Contributor invite not found"),
     );
-    expect(CampaignInvitesService.getInvite(next.session, seat.invite!.id)).rejects.toEqual(
+    await expect(CampaignInvitesService.getInvite(next.session, seat.invite!.id)).rejects.toEqual(
       new NotFoundError("Invite not found"),
     );
     expect(await Contributors.findOne(db, { id: invite.id })).toMatchObject({ status: "Revoked", userId: old.user.id });

@@ -201,7 +201,7 @@ describe("InventoryService", () => {
       [other.id, added.id],
       [character.id, NIL_UUID],
     ]) {
-      expect(CharacterInventoryService.getEntry(session, characterId, entryId)).rejects.toEqual(
+      await expect(CharacterInventoryService.getEntry(session, characterId, entryId)).rejects.toEqual(
         new NotFoundError("Inventory entry not found"),
       );
     }
@@ -252,7 +252,7 @@ describe("InventoryService", () => {
       expect(warning).toBe(
         "Cannot equip two-handed: Longsword is in Main Hand and Heavy Steel Shield is in Off Hand (Set 1)",
       );
-      expect(add(session, character.id, greatsword.id, equipped("Two Handed", 0))).rejects.toThrow(warning!);
+      await expect(add(session, character.id, greatsword.id, equipped("Two Handed", 0))).rejects.toThrow(warning!);
     });
 
     test("names the first of an entry's weapon sets whose hand can't take it, as the save refuses it", async () => {
@@ -283,14 +283,14 @@ describe("InventoryService", () => {
         await newItem({ name: "Greatsword" }, { [ITEM_TYPE]: "Weapon" }),
       ];
       await add(session, character.id, greatsword.id, equipped("Two Handed", 1));
-      expect(add(session, character.id, shield.id, equipped("Off Hand", 0, 1))).rejects.toThrow(
+      await expect(add(session, character.id, shield.id, equipped("Off Hand", 0, 1))).rejects.toThrow(
         "Cannot equip: Greatsword is two-handed in Set 2",
       );
       expect(await add(session, character.id, shield.id, equipped("Off Hand", 2, 0, 2))).toMatchObject({
         location: "Off Hand",
         groups: [0, 2],
       });
-      expect(add(session, character.id, otherShield.id, equipped("Off Hand", 2))).rejects.toThrow(
+      await expect(add(session, character.id, otherShield.id, equipped("Off Hand", 2))).rejects.toThrow(
         "Off Hand is occupied by Heavy Steel Shield (Set 3)",
       );
       const inventory = await CharacterInventoryService.getInventory(session, character.id);
@@ -305,7 +305,7 @@ describe("InventoryService", () => {
     test("needs a weapon set in a hand", async () => {
       const { session, character, newItem } = await setup();
       const sword = await newItem({ name: "Longsword" }, { [ITEM_TYPE]: "Weapon" });
-      expect(add(session, character.id, sword.id, equipped("Main Hand"))).rejects.toThrow(
+      await expect(add(session, character.id, sword.id, equipped("Main Hand"))).rejects.toThrow(
         "A weapon set is required when equipping to a hand slot",
       );
     });
@@ -384,22 +384,22 @@ describe("InventoryService", () => {
         [10, null],
         [null, 5],
       ] as [number | null, number | null][])
-        expect(add(session, character.id, item.id, { charges })).rejects.toMatchObject({ refusal: "invalid" });
+        await expect(add(session, character.id, item.id, { charges })).rejects.toMatchObject({ refusal: "invalid" });
 
       await add(session, character.id, item.id, { charges: [10, 10] });
-      expect(update(session, character.id, item.id, { charges: [10, 20] })).rejects.toMatchObject({
+      await expect(update(session, character.id, item.id, { charges: [10, 20] })).rejects.toMatchObject({
         refusal: "invalid",
       });
     });
 
     test("refuses a missing item and changes to an entry the character doesn't have", async () => {
       const { session, character } = await setup();
-      expect(add(session, character.id, NIL_UUID)).rejects.toMatchObject({
+      await expect(add(session, character.id, NIL_UUID)).rejects.toMatchObject({
         message: `Item ${NIL_UUID} does not belong to the character's ruleset`,
         refusal: "invalid",
       });
-      expect(update(session, character.id, NIL_UUID)).rejects.toThrow(NotFoundError);
-      expect(remove(session, character.id, NIL_UUID)).rejects.toThrow(NotFoundError);
+      await expect(update(session, character.id, NIL_UUID)).rejects.toThrow(NotFoundError);
+      await expect(remove(session, character.id, NIL_UUID)).rejects.toThrow(NotFoundError);
     });
 
     test("refuses a missing character, another user's, and changes to an archived one", async () => {
@@ -414,14 +414,14 @@ describe("InventoryService", () => {
       ];
       // One at a time: the test's transaction has a single connection.
       for (const call of [...calls(session, NIL_UUID), ...calls(other, character.id)])
-        expect(call()).rejects.toThrow(NotFoundError);
+        await expect(call()).rejects.toThrow(NotFoundError);
 
       // An archived one's changes are refused on its state (a 409), its list still read
       await CharactersService.archiveCharacter(session, character.id);
       const archived = new ConflictError("This character is archived");
-      expect(add(session, character.id, (await newItem()).id)).rejects.toEqual(archived);
-      expect(update(session, character.id, item.id, { quantity: 2 })).rejects.toEqual(archived);
-      expect(remove(session, character.id, item.id)).rejects.toEqual(archived);
+      await expect(add(session, character.id, (await newItem()).id)).rejects.toEqual(archived);
+      await expect(update(session, character.id, item.id, { quantity: 2 })).rejects.toEqual(archived);
+      await expect(remove(session, character.id, item.id)).rejects.toEqual(archived);
       expect(await CharacterInventoryService.getInventory(session, character.id)).toBeDefined();
     });
 
@@ -429,7 +429,9 @@ describe("InventoryService", () => {
       const { session, character, item } = await setup();
       const added = await add(session, character.id, item.id);
       await update(session, character.id, item.id, { quantity: 2 }, added.updatedAt);
-      expect(update(session, character.id, item.id, { quantity: 3 }, added.updatedAt)).rejects.toThrow(ConflictError);
+      await expect(update(session, character.id, item.id, { quantity: 3 }, added.updatedAt)).rejects.toThrow(
+        ConflictError,
+      );
     });
 
     test("takes an item the character's ruleset inherits from its parent, and not one of an unrelated ruleset", async () => {
@@ -448,7 +450,7 @@ describe("InventoryService", () => {
 
       // A character of the seeded ruleset: the item's ruleset is unrelated to it.
       const onSeed = await createCharacterAs(session);
-      expect(add(session, onSeed.id, inherited.id)).rejects.toMatchObject({
+      await expect(add(session, onSeed.id, inherited.id)).rejects.toMatchObject({
         message: `Item ${inherited.id} does not belong to the character's ruleset`,
         refusal: "invalid",
       });
@@ -464,7 +466,7 @@ describe("InventoryService", () => {
         fields: { [ITEM_TYPE]: "Weapon" },
       });
       const character = await createCharacterAs(session, { rulesetId: fork.id });
-      expect(add(session, character.id, plain.id, equipped("Torso"))).rejects.toThrow(
+      await expect(add(session, character.id, plain.id, equipped("Torso"))).rejects.toThrow(
         "Weapons can only be equipped in hand slots",
       );
       expect(await add(session, character.id, plain.id, equipped("Main Hand", 0))).toMatchObject({ itemId: copy.id });
@@ -473,7 +475,7 @@ describe("InventoryService", () => {
       const deleting = await createSeededTestRuleset(SEED_USER_ID);
       await EntitiesService.deleteEntity(session, deleting.id, "items", plain.id);
       const onDeleting = await createCharacterAs(session, { rulesetId: deleting.id });
-      expect(add(session, onDeleting.id, plain.id)).rejects.toMatchObject({
+      await expect(add(session, onDeleting.id, plain.id)).rejects.toMatchObject({
         message: `Item ${plain.id} does not belong to the character's ruleset`,
         refusal: "invalid",
       });
@@ -488,20 +490,20 @@ describe("InventoryService", () => {
         await newItem({}, { [ITEM_TYPE]: "Armor" }),
         await newItem({}, { [ITEM_TYPE]: "Shield" }),
       ];
-      expect(add(session, character.id, weapon.id, equipped("Trinket"))).rejects.toThrow(
+      await expect(add(session, character.id, weapon.id, equipped("Trinket"))).rejects.toThrow(
         "Weapons can only be equipped in hand slots",
       );
-      expect(add(session, character.id, armor.id, equipped("Head"))).rejects.toThrow(
+      await expect(add(session, character.id, armor.id, equipped("Head"))).rejects.toThrow(
         "Body armor can only be equipped in the Torso slot",
       );
-      expect(add(session, character.id, shield.id, equipped("Head"))).rejects.toThrow(
+      await expect(add(session, character.id, shield.id, equipped("Head"))).rejects.toThrow(
         "Shields can only be equipped in the Off Hand slot",
       );
       // A hand holds weapons and shields only, and a shield only the off hand
-      expect(add(session, character.id, armor.id, equipped("Main Hand", 0))).rejects.toThrow(
+      await expect(add(session, character.id, armor.id, equipped("Main Hand", 0))).rejects.toThrow(
         "Body armor can only be equipped in the Torso slot",
       );
-      expect(add(session, character.id, shield.id, equipped("Main Hand", 0))).rejects.toThrow(
+      await expect(add(session, character.id, shield.id, equipped("Main Hand", 0))).rejects.toThrow(
         "Shields can only be equipped in the Off Hand slot",
       );
 
@@ -517,10 +519,10 @@ describe("InventoryService", () => {
       const { session, character, item, newItem } = await setup();
       const shield = await newItem({}, { [ITEM_TYPE]: "Shield" });
       const message = "A weapon set is required when equipping to a hand slot";
-      expect(add(session, character.id, item.id, equipped("Main Hand"))).rejects.toThrow(message);
-      expect(add(session, character.id, shield.id, equipped("Off Hand"))).rejects.toThrow(message);
+      await expect(add(session, character.id, item.id, equipped("Main Hand"))).rejects.toThrow(message);
+      await expect(add(session, character.id, shield.id, equipped("Off Hand"))).rejects.toThrow(message);
       await add(session, character.id, item.id);
-      expect(update(session, character.id, item.id, equipped("Main Hand"))).rejects.toThrow(message);
+      await expect(update(session, character.id, item.id, equipped("Main Hand"))).rejects.toThrow(message);
     });
 
     test("fills each slot once per weapon set, a two-handed weapon taking both hands, and two rings", async () => {
@@ -531,18 +533,18 @@ describe("InventoryService", () => {
       const equip = (itemId: string, placement: Placement) => add(session, character.id, itemId, placement);
 
       await equip(helm, equipped("Head"));
-      expect(equip(otherHelm, equipped("Head"))).rejects.toMatchObject({ refusal: "invalid" });
+      await expect(equip(otherHelm, equipped("Head"))).rejects.toMatchObject({ refusal: "invalid" });
 
       await equip(sword, equipped("Main Hand", 0));
-      expect(equip(greatsword, equipped("Two Handed", 0))).rejects.toMatchObject({ refusal: "invalid" });
+      await expect(equip(greatsword, equipped("Two Handed", 0))).rejects.toMatchObject({ refusal: "invalid" });
       expect(await equip(greatsword, equipped("Two Handed", 1))).toMatchObject({
         location: "Two Handed",
         groups: [1],
       });
-      expect(equip(otherGreatsword, equipped("Two Handed", 1))).rejects.toThrow(
+      await expect(equip(otherGreatsword, equipped("Two Handed", 1))).rejects.toThrow(
         /^Two Handed is occupied by Test Item .* \(Set 2\)$/,
       );
-      expect(equip(dagger, equipped("Main Hand", 1))).rejects.toMatchObject({ refusal: "invalid" });
+      await expect(equip(dagger, equipped("Main Hand", 1))).rejects.toMatchObject({ refusal: "invalid" });
       expect(await equip(otherGreatsword, equipped("Two Handed", 2))).toMatchObject({ groups: [2] });
       // A weapon doesn't block its own slot.
       expect(await update(session, character.id, greatsword, equipped("Two Handed", 1))).toMatchObject({
@@ -554,8 +556,8 @@ describe("InventoryService", () => {
       const [first, second, third] = rings;
       await equip(first, equipped("Finger"));
       await equip(second, equipped("Finger"));
-      expect(equip(third, equipped("Finger"))).rejects.toMatchObject({ refusal: "invalid" });
-      expect(update(session, character.id, dagger, equipped("Off Hand", 0))).resolves.toMatchObject({
+      await expect(equip(third, equipped("Finger"))).rejects.toMatchObject({ refusal: "invalid" });
+      await expect(update(session, character.id, dagger, equipped("Off Hand", 0))).resolves.toMatchObject({
         location: "Off Hand",
       });
     });
@@ -573,19 +575,21 @@ describe("InventoryService", () => {
         add(session, character.id, itemId, { ...placement, quantity });
       const room = (message: string) => new RulesError("invalid", message);
 
-      expect(wear(amulet.id, equipped("Neck"), 2)).rejects.toEqual(room("Neck slot has room for 1 item, not 2"));
-      expect(wear(javelin.id, equipped("Main Hand", 0), 10)).rejects.toEqual(
+      await expect(wear(amulet.id, equipped("Neck"), 2)).rejects.toEqual(room("Neck slot has room for 1 item, not 2"));
+      await expect(wear(javelin.id, equipped("Main Hand", 0), 10)).rejects.toEqual(
         room("Main Hand slot has room for 1 item, not 10"),
       );
-      expect(wear(ring.id, equipped("Finger"), 3)).rejects.toEqual(room("Finger slot has room for 2 items, not 3"));
+      await expect(wear(ring.id, equipped("Finger"), 3)).rejects.toEqual(
+        room("Finger slot has room for 2 items, not 3"),
+      );
       // Two rings worn as one entry take both fingers: the fingers count rings, not entries
       expect(await wear(ring.id, equipped("Finger"), 2)).toMatchObject({ location: "Finger", quantity: 2 });
-      expect(wear(otherRing.id, equipped("Finger"), 1)).rejects.toEqual(room("Both finger slots are occupied"));
+      await expect(wear(otherRing.id, equipped("Finger"), 1)).rejects.toEqual(room("Both finger slots are occupied"));
       expect(await wear(rations.id, equipped("Other"), 5)).toMatchObject({ location: "Other", quantity: 5 });
       expect(await wear(amulet.id, { location: null }, 2)).toMatchObject({ location: null, quantity: 2 });
 
       // An edit keeps to its place's room too, the entry's own items aside
-      expect(update(session, character.id, amulet.id, { ...equipped("Neck"), quantity: 2 })).rejects.toEqual(
+      await expect(update(session, character.id, amulet.id, { ...equipped("Neck"), quantity: 2 })).rejects.toEqual(
         room("Neck slot has room for 1 item, not 2"),
       );
       expect(await update(session, character.id, amulet.id, { ...equipped("Neck"), quantity: 1 })).toMatchObject({
@@ -619,17 +623,17 @@ describe("InventoryService", () => {
 
       const tenInHand = await wornBefore();
       expect(await edit(tenInHand, "Main Hand", 10)).toMatchObject({ location: "Main Hand", quantity: 10 });
-      expect(edit(tenInHand, "Main Hand", 11)).rejects.toEqual(refused(11));
+      await expect(edit(tenInHand, "Main Hand", 11)).rejects.toEqual(refused(11));
       // Moved, to another hand or another weapon set, it's checked against the room there
-      expect(edit(tenInHand, "Off Hand", 10)).rejects.toEqual(
+      await expect(edit(tenInHand, "Off Hand", 10)).rejects.toEqual(
         new RulesError("invalid", "Off Hand slot has room for 1 item, not 10"),
       );
-      expect(edit(tenInHand, "Main Hand", 10, [0, 1])).rejects.toEqual(refused(10));
+      await expect(edit(tenInHand, "Main Hand", 10, [0, 1])).rejects.toEqual(refused(10));
       expect(await edit(tenInHand, null, 10)).toMatchObject({ location: null, quantity: 10 });
 
       const another = await wornBefore();
       expect(await edit(another, "Main Hand", 9)).toMatchObject({ location: "Main Hand", quantity: 9 });
-      expect(edit(another, "Main Hand", 10)).rejects.toEqual(refused(10));
+      await expect(edit(another, "Main Hand", 10)).rejects.toEqual(refused(10));
     });
 
     // A weapon is sized for its wielder: the table's Large (two-handed) needs both hands whatever the character's size.
@@ -654,14 +658,14 @@ describe("InventoryService", () => {
 
         const attempt = add(session, character.id, weapon.id, equipped(slot, 0));
         if (outcome === "allowed") expect(await attempt).toMatchObject({ location: slot });
-        else expect(attempt).rejects.toThrow(outcome);
+        else await expect(attempt).rejects.toThrow(outcome);
       },
     );
 
     test("needs both hands for a bow, whatever its size", async () => {
       const { session, character } = await setup();
       const shortbow = (await getSeedCtx()).itemMap["Shortbow"];
-      expect(add(session, character.id, shortbow, equipped("Main Hand", 0))).rejects.toThrow(
+      await expect(add(session, character.id, shortbow, equipped("Main Hand", 0))).rejects.toThrow(
         "This weapon requires two hands",
       );
       // Forced past the martial proficiency the character lacks.
@@ -676,7 +680,7 @@ describe("InventoryService", () => {
       const session = makeSession();
       const { itemMap } = await getSeedCtx();
       await remove(session, lyra.id, itemMap["Studded Leather"]);
-      expect(add(session, lyra.id, itemMap["Chain Mail"], equipped("Torso"))).rejects.toThrow(
+      await expect(add(session, lyra.id, itemMap["Chain Mail"], equipped("Torso"))).rejects.toThrow(
         "Character does not meet the requirements to equip this item",
       );
       for (const armor of ["Elven Chain", "Celestial Armor"]) {
@@ -693,10 +697,10 @@ describe("InventoryService", () => {
       expect(second.id).not.toBe(first.id);
       // The other dagger takes the main hand: the second can't go there, but moving the first within its hand is fine,
       // one dagger in it
-      expect(
+      await expect(
         CharacterInventoryService.updateItem(session, character.id, second.id, 1, "Main Hand", null, null, [0]),
       ).rejects.toThrow("Main Hand is occupied by Dagger (Set 1)");
-      expect(
+      await expect(
         CharacterInventoryService.updateItem(session, character.id, first.id, 2, "Main Hand", null, null, [0]),
       ).rejects.toEqual(new RulesError("invalid", "Main Hand slot has room for 1 item, not 2"));
       expect(
@@ -758,7 +762,7 @@ describe("InventoryService", () => {
       await strengthAtLeast(variant.id, "30");
       RulesetViews.invalidate(character.rulesetId);
 
-      expect(add(session, character.id, variant.id, equipped("Torso"))).rejects.toMatchObject({
+      await expect(add(session, character.id, variant.id, equipped("Torso"))).rejects.toMatchObject({
         refusal: "invalid",
       });
     });
@@ -777,7 +781,7 @@ describe("InventoryService", () => {
       });
       RulesetViews.invalidate(character.rulesetId);
 
-      expect(add(session, character.id, armor.id, equipped("Torso"))).rejects.toMatchObject({
+      await expect(add(session, character.id, armor.id, equipped("Torso"))).rejects.toMatchObject({
         refusal: "invalid",
       });
       expect(await add(session, character.id, armor.id, { ...equipped("Torso"), force: true })).toMatchObject({

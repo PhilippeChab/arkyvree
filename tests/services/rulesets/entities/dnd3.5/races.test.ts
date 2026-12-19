@@ -37,7 +37,7 @@ describe("EntitiesService: races", () => {
       const { user, session, ruleset } = await createTestUserAndRuleset();
       const race = await EntitiesService.createEntity(session, ruleset.id, "races", elf);
       await createTestCharacter(user.id, { rulesetId: ruleset.id, links: { race: race.id } });
-      expect(EntitiesService.deleteEntity(session, ruleset.id, "races", race.id)).rejects.toThrow(ConflictError);
+      await expect(EntitiesService.deleteEntity(session, ruleset.id, "races", race.id)).rejects.toThrow(ConflictError);
     });
 
     test("is refused when a character of a fork is of that race", async () => {
@@ -45,7 +45,7 @@ describe("EntitiesService: races", () => {
       const race = await EntitiesService.createEntity(session, parent.id, "races", elf);
       const fork = await createTestRuleset(user.id, { rulesetId: parent.id });
       await createTestCharacter(user.id, { rulesetId: fork.id, links: { race: race.id } });
-      expect(EntitiesService.deleteEntity(session, parent.id, "races", race.id)).rejects.toThrow(ConflictError);
+      await expect(EntitiesService.deleteEntity(session, parent.id, "races", race.id)).rejects.toThrow(ConflictError);
     });
 
     test("is refused when a character of a ruleset using it as an extension is of that race", async () => {
@@ -54,7 +54,9 @@ describe("EntitiesService: races", () => {
       const host = await createTestRuleset(user.id);
       await subscribeTestRuleset(host.id, [extension.id]);
       await createTestCharacter(user.id, { rulesetId: host.id, links: { race: race.id } });
-      expect(EntitiesService.deleteEntity(session, extension.id, "races", race.id)).rejects.toThrow(ConflictError);
+      await expect(EntitiesService.deleteEntity(session, extension.id, "races", race.id)).rejects.toThrow(
+        ConflictError,
+      );
     });
 
     test("is allowed in a fork whose parent's characters use the race", async () => {

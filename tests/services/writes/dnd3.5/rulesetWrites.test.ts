@@ -54,7 +54,7 @@ test("a write to a ruleset waits for another write to it at its own lock of the 
     () => EntitiesService.createEntity(session, parentId, "aptitudes", { name: "Refused Aptitude" }),
     (held) => void (waiting = held.waiting),
   );
-  expect(refused).rejects.toEqual(new ForbiddenError("Cannot edit a base ruleset"));
+  await expect(refused).rejects.toEqual(new ForbiddenError("Cannot edit a base ruleset"));
   expect(waiting).toMatch(RULESET_CONTENT_LOCK);
 });
 
@@ -81,7 +81,7 @@ test("a stranger's write to a private ruleset is refused before it reads the rul
   const refuse = async () =>
     (
       await measure(async () => {
-        expect(
+        await expect(
           EntitiesService.createEntity(stranger, fork.id, "aptitudes", { name: "Stranger Aptitude" }),
         ).rejects.toEqual(new NotFoundError("Ruleset not found"));
       })
@@ -100,7 +100,7 @@ test("a write that waits on another past its lock wait is refused as busy, and w
   try {
     await blocker.query("BEGIN");
     await Locks.lockRulesetContent(createTestDbFromClient(blocker), parentId);
-    expect(
+    await expect(
       EntitiesService.createEntity(session, fork.id, "aptitudes", { name: "Busy Aptitude" }),
     ).rejects.toMatchObject({ code: 409, message: BUSY_RULESET_MESSAGE });
   } finally {

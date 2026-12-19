@@ -43,7 +43,7 @@ describe("the SMTP server's settings", () => {
       ignoreTLS: true,
     });
     expect(await readOptions({ SMTP_TLS: "implicit", SMTP_PORT: "2465" })).toMatchObject({ secure: true });
-    expect(readOptions({ SMTP_TLS: "always" })).rejects.toEqual(
+    await expect(readOptions({ SMTP_TLS: "always" })).rejects.toEqual(
       new Error("SMTP_TLS is always: it's implicit, starttls, none"),
     );
   });

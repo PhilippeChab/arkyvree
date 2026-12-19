@@ -142,11 +142,11 @@ describe("ModifiersService", () => {
   test("refuses an unknown target", async () => {
     const { session, rulesetId, feat } = await setup();
     const invalid = { ...strengthBonus, target: "invalid.path.that.does.not.exist" };
-    expect(ModifiersService.createModifier(session, rulesetId, "feats", feat.id, invalid)).rejects.toMatchObject({
+    await expect(ModifiersService.createModifier(session, rulesetId, "feats", feat.id, invalid)).rejects.toMatchObject({
       refusal: "invalid",
     });
     const created = await ModifiersService.createModifier(session, rulesetId, "feats", feat.id, strengthBonus);
-    expect(
+    await expect(
       ModifiersService.updateModifier(session, rulesetId, "feats", feat.id, created.id, invalid),
     ).rejects.toMatchObject({ refusal: "invalid" });
   });
@@ -168,12 +168,12 @@ describe("ModifiersService", () => {
       ["spells.magicmissile.wizard.known", "spell"],
       ["languages.elven.known", "language"],
     ]) {
-      expect(save(target, condition)).rejects.toMatchObject({
+      await expect(save(target, condition)).rejects.toMatchObject({
         refusal: "invalid",
         message: `A grant sets ${target} to true, not to a template: to grant the ${entity} on a condition, set it true and require the condition on the modifier`,
       });
     }
-    expect(save("feats.weaponfocus.*.possessed", "true")).rejects.toMatchObject({
+    await expect(save("feats.weaponfocus.*.possessed", "true")).rejects.toMatchObject({
       refusal: "invalid",
       message:
         "feats.weaponfocus.*.possessed reaches several feats: a grant names the one feat it gives, a modifier for each",
@@ -187,7 +187,7 @@ describe("ModifiersService", () => {
       await RequirementsService.createRequirement(session, fork.id, "modifiers", granted.id, requirement),
     ).toMatchObject({ target: requirement.target, entityId: granted.id });
     const edit = { operator: "set", target: granted.target, value: condition };
-    expect(
+    await expect(
       ModifiersService.updateModifier(session, fork.id, "feats", granted.sourceId, granted.id, edit),
     ).rejects.toMatchObject({ refusal: "invalid", message: expect.stringContaining("not to a template") });
   });
@@ -210,7 +210,7 @@ describe("ModifiersService", () => {
       404,
     );
     await expectRefusedWith(ModifiersService.createModifier(session, rulesetId, "feats", NIL_UUID, strengthBonus), 404);
-    expect(ModifiersService.createModifier(other, rulesetId, "feats", feat.id, strengthBonus)).rejects.toThrow(
+    await expect(ModifiersService.createModifier(other, rulesetId, "feats", feat.id, strengthBonus)).rejects.toThrow(
       NotFoundError,
     );
     for (const change of [
@@ -223,7 +223,7 @@ describe("ModifiersService", () => {
     ]) {
       await expectRefusedWith(change(session, feat.id, NIL_UUID), 404);
       await expectRefusedWith(change(session, item.id), 404);
-      expect(change(other)).rejects.toThrow(NotFoundError);
+      await expect(change(other)).rejects.toThrow(NotFoundError);
     }
   });
 

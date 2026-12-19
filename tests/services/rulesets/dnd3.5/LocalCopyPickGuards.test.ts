@@ -65,7 +65,9 @@ test("a race picked before the fork copied it blocks deleting the copy, but not 
     fields: { [RACE_SIZE]: human.fields[RACE_SIZE], [RACE_BASE_SPEED]: human.fields[RACE_BASE_SPEED] },
   });
 
-  expect(EntitiesService.deleteEntity(session, fork.id, "races", local.id)).rejects.toThrow("in use by characters");
+  await expect(EntitiesService.deleteEntity(session, fork.id, "races", local.id)).rejects.toThrow(
+    "in use by characters",
+  );
   expect(
     await withRulesetScope(
       db,
@@ -102,7 +104,9 @@ test("a language picked before the fork copied it blocks deleting the copy", asy
     fields: { [LANGUAGE_TYPE]: language.fields[LANGUAGE_TYPE] },
   });
 
-  expect(EntitiesService.deleteEntity(session, fork.id, "languages", local.id)).rejects.toThrow("in use by characters");
+  await expect(EntitiesService.deleteEntity(session, fork.id, "languages", local.id)).rejects.toThrow(
+    "in use by characters",
+  );
 });
 
 test("an item picked before the fork copied it blocks deleting the copy", async () => {
@@ -120,5 +124,7 @@ test("an item picked before the fork copied it blocks deleting the copy", async 
     },
   });
 
-  expect(EntitiesService.deleteEntity(session, fork.id, "items", local.id)).rejects.toThrow("in use by characters");
+  await expect(EntitiesService.deleteEntity(session, fork.id, "items", local.id)).rejects.toThrow(
+    "in use by characters",
+  );
 });

@@ -35,10 +35,10 @@ describe("EntitiesService: aptitudes", () => {
       ruleset,
       aptitudeIds: [generalId],
     } = await createTestUserAndRuleset(["General"]);
-    expect(
+    await expect(
       EntitiesService.updateEntity(session, ruleset.id, "aptitudes", generalId, { name: "General Feats" }),
     ).rejects.toMatchObject({ refusal: "unprocessable" });
-    expect(EntitiesService.deleteEntity(session, ruleset.id, "aptitudes", generalId)).rejects.toMatchObject({
+    await expect(EntitiesService.deleteEntity(session, ruleset.id, "aptitudes", generalId)).rejects.toMatchObject({
       refusal: "unprocessable",
     });
     const described = await EntitiesService.updateEntity(session, ruleset.id, "aptitudes", generalId, {
@@ -51,7 +51,7 @@ describe("EntitiesService: aptitudes", () => {
       name: "GENERAL",
     });
     expect(recased.name).toBe("GENERAL");
-    expect(EntitiesService.deleteEntity(session, ruleset.id, "aptitudes", generalId)).rejects.toMatchObject({
+    await expect(EntitiesService.deleteEntity(session, ruleset.id, "aptitudes", generalId)).rejects.toMatchObject({
       refusal: "unprocessable",
     });
   });
@@ -126,10 +126,10 @@ describe("EntitiesService: aptitudes", () => {
       spells: { [spellAptitude.id]: [spell.id] },
     });
 
-    expect(EntitiesService.deleteEntity(session, ruleset.id, "aptitudes", featAptitude.id)).rejects.toThrow(
+    await expect(EntitiesService.deleteEntity(session, ruleset.id, "aptitudes", featAptitude.id)).rejects.toThrow(
       ConflictError,
     );
-    expect(EntitiesService.deleteEntity(session, ruleset.id, "aptitudes", spellAptitude.id)).rejects.toThrow(
+    await expect(EntitiesService.deleteEntity(session, ruleset.id, "aptitudes", spellAptitude.id)).rejects.toThrow(
       ConflictError,
     );
   });

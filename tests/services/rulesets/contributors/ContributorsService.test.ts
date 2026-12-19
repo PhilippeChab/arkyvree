@@ -64,29 +64,29 @@ describe("ContributorsService", () => {
         (await ContributorsService.inviteContributor(admin, ruleset.id, invitee.emailAddress, "Editor")).role,
       ).toBe("Editor");
       const { user: other } = await createTestUser("other");
-      expect(ContributorsService.inviteContributor(admin, ruleset.id, other.emailAddress, "Admin")).rejects.toEqual(
-        new ForbiddenError("Only the owner can manage Admin contributors"),
-      );
+      await expect(
+        ContributorsService.inviteContributor(admin, ruleset.id, other.emailAddress, "Admin"),
+      ).rejects.toEqual(new ForbiddenError("Only the owner can manage Admin contributors"));
     });
 
     test("refuses strangers, the owner's own email, a second invite and an archived ruleset", async () => {
       const { owner, ownerSession, ruleset } = await setup();
       const { session: stranger } = await createTestUser("stranger");
       // A private ruleset isn't revealed to a stranger
-      expect(ContributorsService.inviteContributor(stranger, ruleset.id, "test@example.com", "Editor")).rejects.toEqual(
-        new NotFoundError("Ruleset not found"),
-      );
-      expect(
+      await expect(
+        ContributorsService.inviteContributor(stranger, ruleset.id, "test@example.com", "Editor"),
+      ).rejects.toEqual(new NotFoundError("Ruleset not found"));
+      await expect(
         ContributorsService.inviteContributor(ownerSession, ruleset.id, owner.emailAddress, "Editor"),
       ).rejects.toEqual(new UnprocessableEntityError("Cannot invite the ruleset owner as a contributor"));
 
       const { user } = await addContributor(ownerSession, ruleset.id, "Editor", true);
-      expect(
+      await expect(
         ContributorsService.inviteContributor(ownerSession, ruleset.id, user.emailAddress, "Viewer"),
       ).rejects.toEqual(new ConflictError("User already has a pending invite"));
 
       await Rulesets.archive(db, { id: ruleset.id });
-      expect(
+      await expect(
         ContributorsService.inviteContributor(ownerSession, ruleset.id, "late@example.com", "Editor"),
       ).rejects.toEqual(new ConflictError("This ruleset is archived"));
     });
@@ -97,7 +97,7 @@ describe("ContributorsService", () => {
       const { ownerSession, ruleset } = await setup();
       const { session, invite } = await addContributor(ownerSession, ruleset.id, "Editor", true);
       expect((await ContributorsService.acceptInvite(session, invite.id)).status).toBe("Active");
-      expect(ContributorsService.acceptInvite(session, invite.id)).rejects.toEqual(
+      await expect(ContributorsService.acceptInvite(session, invite.id)).rejects.toEqual(
         new ConflictError("Invite is no longer pending"),
       );
     });
@@ -106,12 +106,12 @@ describe("ContributorsService", () => {
       const { ownerSession, ruleset } = await setup();
       const { session, invite } = await addContributor(ownerSession, ruleset.id, "Editor", true);
       const { session: stranger } = await createTestUser("stranger");
-      expect(ContributorsService.acceptInvite(stranger, invite.id)).rejects.toEqual(
+      await expect(ContributorsService.acceptInvite(stranger, invite.id)).rejects.toEqual(
         new NotFoundError("Contributor invite not found"),
       );
 
       await Rulesets.archive(db, { id: ruleset.id });
-      expect(ContributorsService.acceptInvite(session, invite.id)).rejects.toEqual(
+      await expect(ContributorsService.acceptInvite(session, invite.id)).rejects.toEqual(
         new ConflictError("This ruleset is archived"),
       );
     });
@@ -162,7 +162,7 @@ describe("ContributorsService", () => {
       const { ownerSession, ruleset } = await setup();
       const { invite } = await addContributor(ownerSession, ruleset.id, "Editor", true);
       const { session: stranger } = await createTestUser("stranger");
-      expect(ContributorsService.getInvite(stranger, invite.id)).rejects.toEqual(
+      await expect(ContributorsService.getInvite(stranger, invite.id)).rejects.toEqual(
         new NotFoundError("Contributor invite not found"),
       );
     });
@@ -179,7 +179,7 @@ describe("ContributorsService", () => {
       expect((await list(viewer)).items).toHaveLength(1);
       // A private ruleset isn't revealed to a stranger: its list answers as an unknown ruleset's
       const { session: stranger } = await createTestUser("stranger");
-      expect(list(stranger)).rejects.toEqual(new NotFoundError("Ruleset not found"));
+      await expect(list(stranger)).rejects.toEqual(new NotFoundError("Ruleset not found"));
     });
 
     test("answers, for each row, whether the reader removes it and the roles it may give it, as the policy decides", async () => {
@@ -223,18 +223,18 @@ describe("ContributorsService", () => {
     test("refuses a pending invite, an archived ruleset, and an Admin promoting to Admin", async () => {
       const { ownerSession, ruleset } = await setup();
       const pending = await addContributor(ownerSession, ruleset.id, "Editor", true);
-      expect(
+      await expect(
         ContributorsService.updateContributorRole(ownerSession, ruleset.id, pending.invite.id, "Viewer"),
       ).rejects.toEqual(new ConflictError("Can only update role of active contributors"));
 
       const { session: admin } = await addContributor(ownerSession, ruleset.id, "Admin");
       const editor = await addContributor(ownerSession, ruleset.id, "Editor");
-      expect(ContributorsService.updateContributorRole(admin, ruleset.id, editor.invite.id, "Admin")).rejects.toEqual(
-        new ForbiddenError("Only the owner can manage Admin contributors"),
-      );
+      await expect(
+        ContributorsService.updateContributorRole(admin, ruleset.id, editor.invite.id, "Admin"),
+      ).rejects.toEqual(new ForbiddenError("Only the owner can manage Admin contributors"));
 
       await Rulesets.archive(db, { id: ruleset.id });
-      expect(
+      await expect(
         ContributorsService.updateContributorRole(ownerSession, ruleset.id, editor.invite.id, "Viewer"),
       ).rejects.toEqual(new ConflictError("This ruleset is archived"));
     });
@@ -255,7 +255,7 @@ describe("ContributorsService", () => {
       const { ownerSession, ruleset } = await setup();
       const { session: admin } = await addContributor(ownerSession, ruleset.id, "Admin");
       const other = await addContributor(ownerSession, ruleset.id, "Admin");
-      expect(ContributorsService.revokeContributor(admin, ruleset.id, other.invite.id)).rejects.toEqual(
+      await expect(ContributorsService.revokeContributor(admin, ruleset.id, other.invite.id)).rejects.toEqual(
         new ForbiddenError("Only the owner can manage Admin contributors"),
       );
     });
@@ -268,11 +268,11 @@ describe("ContributorsService", () => {
       expect((await ContributorsService.leaveRuleset(session, ruleset.id)).status).toBe("Revoked");
 
       const { session: stranger } = await createTestUser("stranger");
-      expect(ContributorsService.leaveRuleset(stranger, ruleset.id)).rejects.toEqual(
+      await expect(ContributorsService.leaveRuleset(stranger, ruleset.id)).rejects.toEqual(
         new NotFoundError("Ruleset not found"),
       );
       // Its owner contributes as no one, as its policy decides (`canLeave`)
-      expect(ContributorsService.leaveRuleset(ownerSession, ruleset.id)).rejects.toEqual(
+      await expect(ContributorsService.leaveRuleset(ownerSession, ruleset.id)).rejects.toEqual(
         new NotFoundError("You are not a contributor of this ruleset"),
       );
     });

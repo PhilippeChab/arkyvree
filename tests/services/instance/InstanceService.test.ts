@@ -39,9 +39,9 @@ describe("the instance's settings", () => {
 
   test("anyone else is refused", async () => {
     const { session } = await createTestUser("member");
-    expect(InstanceService.getSettings(session)).rejects.toEqual(NOT_ADMIN);
-    expect(InstanceService.updateSettings(session, "Open")).rejects.toEqual(NOT_ADMIN);
-    expect(InstanceService.getAccounts(session, {}, { limit: 10, page: 1 })).rejects.toEqual(NOT_ADMIN);
+    await expect(InstanceService.getSettings(session)).rejects.toEqual(NOT_ADMIN);
+    await expect(InstanceService.updateSettings(session, "Open")).rejects.toEqual(NOT_ADMIN);
+    await expect(InstanceService.getAccounts(session, {}, { limit: 10, page: 1 })).rejects.toEqual(NOT_ADMIN);
   });
 });
 
@@ -71,24 +71,24 @@ describe("the instance's accounts", () => {
     expect((await InstanceService.setAccountAdmin(admin, user.id, true)).isAdmin).toBe(true);
     expect(await InstanceService.getSettings(session)).toEqual({ signUpPolicy: "Open" });
     expect((await InstanceService.setAccountAdmin(admin, user.id, false)).isAdmin).toBe(false);
-    expect(InstanceService.getSettings(session)).rejects.toEqual(NOT_ADMIN);
+    await expect(InstanceService.getSettings(session)).rejects.toEqual(NOT_ADMIN);
   });
 
   test("the last admin stays one, but may step down once there's another", async () => {
-    expect(InstanceService.setAccountAdmin(admin, SEED_USER_ID, false)).rejects.toEqual(
+    await expect(InstanceService.setAccountAdmin(admin, SEED_USER_ID, false)).rejects.toEqual(
       new ConflictError("This Arkyvree needs an admin: make another account an admin first"),
     );
     // An unverified admin can't sign in: it counts for none
     const { user: unverified } = await createTestUser("unverified");
     await InstanceService.setAccountAdmin(admin, unverified.id, true);
-    expect(InstanceService.setAccountAdmin(admin, SEED_USER_ID, false)).rejects.toThrow(ConflictError);
+    await expect(InstanceService.setAccountAdmin(admin, SEED_USER_ID, false)).rejects.toThrow(ConflictError);
     const { user } = await createVerifiedUser("second");
     await InstanceService.setAccountAdmin(admin, user.id, true);
     expect((await InstanceService.setAccountAdmin(admin, SEED_USER_ID, false)).isAdmin).toBe(false);
   });
 
   test("an admin can't deactivate their own account", async () => {
-    expect(InstanceService.setAccountDeactivated(admin, SEED_USER_ID, true)).rejects.toEqual(
+    await expect(InstanceService.setAccountDeactivated(admin, SEED_USER_ID, true)).rejects.toEqual(
       new ConflictError("You can't deactivate your own account"),
     );
   });
@@ -96,16 +96,16 @@ describe("the instance's accounts", () => {
   test("anyone else changes no account", async () => {
     const { session } = await createTestUser("member");
     const { user } = await createTestUser("target");
-    expect(InstanceService.setAccountAdmin(session, user.id, true)).rejects.toEqual(NOT_ADMIN);
-    expect(InstanceService.setAccountDeactivated(session, user.id, true)).rejects.toEqual(NOT_ADMIN);
-    expect(InstanceService.markAccountVerified(session, user.id)).rejects.toEqual(NOT_ADMIN);
+    await expect(InstanceService.setAccountAdmin(session, user.id, true)).rejects.toEqual(NOT_ADMIN);
+    await expect(InstanceService.setAccountDeactivated(session, user.id, true)).rejects.toEqual(NOT_ADMIN);
+    await expect(InstanceService.markAccountVerified(session, user.id)).rejects.toEqual(NOT_ADMIN);
     expect(await Users.findOne(db, { id: user.id })).toMatchObject({ deactivatedAt: null, isAdmin: false });
   });
 
   test("an admin marks an account's email verified, its codes ended, and it signs in", async () => {
     const email = `unverified-${uniqueId()}@example.com`;
     const { user } = await AuthenticationService.signUp(email, "password1234");
-    expect(AuthenticationService.signIn(email, "password1234")).rejects.toEqual(new EmailNotVerifiedError());
+    await expect(AuthenticationService.signIn(email, "password1234")).rejects.toEqual(new EmailNotVerifiedError());
     const marked = await InstanceService.markAccountVerified(admin, user.id);
     expect(marked.emailVerifiedAt).not.toBeNull();
     expect(await EmailVerifications.findOne(db, { userId: user.id })).toBeUndefined();
@@ -128,8 +128,8 @@ describe("a deactivated account", () => {
     expect(await Sessions.findOne(db, { id: session.id })).toBeUndefined();
     expect(await ApiKeys.findMany(db, { userId: user.id })).toEqual([]);
     await expectStatus(keyed.v1.notifications.$get({ query: {} }), 401);
-    expect(AuthenticationService.signIn(user.emailAddress, "password1234")).rejects.toEqual(DEACTIVATED);
-    expect(signInAsGoogleAccount({ email: user.emailAddress, sub })).rejects.toEqual(DEACTIVATED);
+    await expect(AuthenticationService.signIn(user.emailAddress, "password1234")).rejects.toEqual(DEACTIVATED);
+    await expect(signInAsGoogleAccount({ email: user.emailAddress, sub })).rejects.toEqual(DEACTIVATED);
     // Its data stays
     expect(await Users.findOne(db, { id: user.id })).toMatchObject({ emailAddress: user.emailAddress });
 
@@ -154,7 +154,7 @@ describe("a deactivated account", () => {
     // Deactivated without its sign-out, as no admin's write leaves it: each sign-in refuses it on its own
     await Users.update(db, { deactivatedAt: new Date().toISOString() }, { id: user.id });
 
-    expect(findRequestSession(session.id)).rejects.toEqual(new UnauthorizedError("Invalid session"));
+    await expect(findRequestSession(session.id)).rejects.toEqual(new UnauthorizedError("Invalid session"));
     await expectStatus(keyed.v1.notifications.$get({ query: {} }), 401);
     expect(await OAuthTokens.findOneWithUser(db, { accessDigest: hashApiKeyToken(accessToken) })).toBeUndefined();
   });
@@ -165,7 +165,7 @@ describe("the instance's last admin", () => {
     const { user: lastAdmin, session } = await createVerifiedUser("last");
     await db.update(usersInAccount).set({ isAdmin: false });
     await Users.update(db, { isAdmin: true }, { id: lastAdmin.id });
-    expect(AccountService.deleteAccount(session, "password1234")).rejects.toEqual(
+    await expect(AccountService.deleteAccount(session, "password1234")).rejects.toEqual(
       new ConflictError("You're this Arkyvree's only admin: make someone else admin before deleting your account."),
     );
     expect(await Users.findOne(db, { id: lastAdmin.id })).toBeDefined();
@@ -173,7 +173,7 @@ describe("the instance's last admin", () => {
     // An unverified admin can't sign in: it counts for none
     const { user: unverified } = await createTestUser("unverified");
     await Users.update(db, { isAdmin: true }, { id: unverified.id });
-    expect(AccountService.deleteAccount(session, "password1234")).rejects.toThrow(ConflictError);
+    await expect(AccountService.deleteAccount(session, "password1234")).rejects.toThrow(ConflictError);
 
     const { user: other } = await createVerifiedUser("other");
     await Users.update(db, { isAdmin: true }, { id: other.id });
@@ -185,15 +185,15 @@ describe("a request in flight", () => {
   test("an account that isn't an admin's is refused before any account is looked up or locked", async () => {
     const { session } = await createTestUser("member");
     // An unknown account answers as a known one would: 403, never 404
-    expect(InstanceService.setAccountAdmin(session, NIL_UUID, true)).rejects.toEqual(NOT_ADMIN);
-    expect(InstanceService.setAccountDeactivated(session, NIL_UUID, true)).rejects.toEqual(NOT_ADMIN);
-    expect(InstanceService.markAccountVerified(session, NIL_UUID)).rejects.toEqual(NOT_ADMIN);
+    await expect(InstanceService.setAccountAdmin(session, NIL_UUID, true)).rejects.toEqual(NOT_ADMIN);
+    await expect(InstanceService.setAccountDeactivated(session, NIL_UUID, true)).rejects.toEqual(NOT_ADMIN);
+    await expect(InstanceService.markAccountVerified(session, NIL_UUID)).rejects.toEqual(NOT_ADMIN);
   });
 
   test("a deactivated account's own write is refused as its session is: it makes no key to come back with", async () => {
     const { user } = await createVerifiedUser("in-flight");
     await Users.update(db, { deactivatedAt: new Date().toISOString() }, { id: user.id });
-    expect(ApiKeysService.createKey({ userId: user.id }, "Late key", null, false)).rejects.toEqual(
+    await expect(ApiKeysService.createKey({ userId: user.id }, "Late key", null, false)).rejects.toEqual(
       new UnauthorizedError("Invalid session"),
     );
     expect(await ApiKeys.findMany(db, { userId: user.id })).toEqual([]);

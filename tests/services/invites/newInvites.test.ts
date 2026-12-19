@@ -31,9 +31,9 @@ test("an instance closed to new accounts refuses an invite to an address no acco
   const invite = await createInviter();
   await InstanceSettings.update(db, { signUpPolicy: "Closed" });
   const refusal = new UnprocessableEntityError(CLOSED_INVITE_MESSAGE);
-  expect(invite.toCampaign(`nobody-${uniqueId()}@example.com`)).rejects.toEqual(refusal);
-  expect(invite.toRuleset(`nobody-${uniqueId()}@example.com`)).rejects.toEqual(refusal);
-  expect(invite.toCharacter(`nobody-${uniqueId()}@example.com`)).rejects.toEqual(refusal);
+  await expect(invite.toCampaign(`nobody-${uniqueId()}@example.com`)).rejects.toEqual(refusal);
+  await expect(invite.toRuleset(`nobody-${uniqueId()}@example.com`)).rejects.toEqual(refusal);
+  await expect(invite.toCharacter(`nobody-${uniqueId()}@example.com`)).rejects.toEqual(refusal);
 });
 
 test("an instance closed to new accounts invites an address an account holds, as ever", async () => {

@@ -167,10 +167,12 @@ describe("EntitiesService: a class's progression", () => {
       links: { grants },
     });
 
-    expect(save(session, fork.id, klass.id, { owned: [at(5, [...grantsAt(5), evasion])] })).rejects.toMatchObject({
-      message: "Evasion (Monk) isn't Stackable: Monk can grant it at one level, not at levels 2 and 5",
-      refusal: "conflict",
-    });
+    await expect(save(session, fork.id, klass.id, { owned: [at(5, [...grantsAt(5), evasion])] })).rejects.toMatchObject(
+      {
+        message: "Evasion (Monk) isn't Stackable: Monk can grant it at one level, not at levels 2 and 5",
+        refusal: "conflict",
+      },
+    );
     // Ki Strike stacks: a fifth level of it as Evasion moves there
     await save(session, fork.id, klass.id, {
       owned: [
@@ -367,7 +369,7 @@ describe("EntitiesService: a class's progression", () => {
 
     const change = { owned: [{ ownedId: first, fields: { [CLASS_LEVEL_BAB]: 1, [CLASS_LEVEL_SKILL_POINTS]: 6 } }] };
     const stale = "2000-01-01T00:00:00Z";
-    expect(
+    await expect(
       EntitiesService.updateProgression(session, fork.id, "classes", own.id, {
         ...change,
         ownedTokens: [{ id: first, updatedAt: stale }],
@@ -459,10 +461,10 @@ describe("EntitiesService: a class's progression", () => {
     await Entities.delete(db, { entityType: "class-levels", id: level.classLevel.id });
     await Entities.delete(db, { entityType: "classes", id: other.klass.id });
 
-    expect(
+    await expect(
       EntitiesService.updateProgression(session, fork.id, "classes", level.klass.id, change(level.classLevel.id)),
     ).rejects.toMatchObject({ message: "Class level no longer exists; refresh the class", name: "NotFoundError" });
-    expect(
+    await expect(
       EntitiesService.updateProgression(session, fork.id, "classes", other.klass.id, change(other.classLevel.id)),
     ).rejects.toMatchObject({ message: "Class no longer exists; refresh the class", name: "NotFoundError" });
   });
@@ -518,7 +520,7 @@ describe("EntitiesService: a class's progression", () => {
     ).toBeUndefined();
 
     const fighter = await forkWithClass("Fighter");
-    expect(
+    await expect(
       EntitiesService.getProgressionPlan(fighter.session, fighter.fork.id, "classes", fighter.klass.id, {
         spells: { perDay: [{ ownedId: fighter.levelId(1), counts: [1] }] },
       }),
@@ -550,7 +552,7 @@ describe("EntitiesService: a class's progression", () => {
       "Pious Templar gives spells in several lists, which these totals add up: edit each level's modifiers";
     expect(await refusalOf(templar)).toBe(several);
     const [level] = await EntitiesService.getOwnedEntities(session, fork.id, "classes", templar.id);
-    expect(
+    await expect(
       EntitiesService.updateProgression(session, fork.id, "classes", templar.id, {
         spells: { perDay: [{ ownedId: level.id, counts: [null, 1] }] },
       }),

@@ -64,16 +64,18 @@ describe("CampaignCharactersService", () => {
       await Characters.archive(db, { id: archived.id });
       const othersArchived = await createTestCharacter(other.id);
       await Characters.archive(db, { id: othersArchived.id });
-      expect(link(user.id, campaign.id, NIL_UUID)).rejects.toMatchObject({
+      await expect(link(user.id, campaign.id, NIL_UUID)).rejects.toMatchObject({
         code: 404,
         message: "Character not found",
       });
       // An archived one is its policy's to refuse: its owner's a character the campaign can't take, a 422, anyone
       // else's the 404 an unknown character gets
-      expect(link(user.id, campaign.id, archived.id)).rejects.toEqual(
+      await expect(link(user.id, campaign.id, archived.id)).rejects.toEqual(
         new UnprocessableEntityError("This character is archived"),
       );
-      expect(link(user.id, campaign.id, othersArchived.id)).rejects.toEqual(new NotFoundError("Character not found"));
+      await expect(link(user.id, campaign.id, othersArchived.id)).rejects.toEqual(
+        new NotFoundError("Character not found"),
+      );
 
       // An archived campaign takes no link, a 409 on its state, asked after the character the link names: an unknown
       // one is still a 404, another user's its policy's 404, an archived one its 422, and a live one of the session's
@@ -81,12 +83,17 @@ describe("CampaignCharactersService", () => {
       await Campaigns.archive(db, { id: campaign.id });
       const othersCharacter = await createTestCharacter(other.id);
       const live = await createTestCharacter(user.id);
-      expect(link(user.id, campaign.id, NIL_UUID)).rejects.toMatchObject({ code: 404, message: "Character not found" });
-      expect(link(user.id, campaign.id, othersCharacter.id)).rejects.toEqual(new NotFoundError("Character not found"));
-      expect(link(user.id, campaign.id, archived.id)).rejects.toEqual(
+      await expect(link(user.id, campaign.id, NIL_UUID)).rejects.toMatchObject({
+        code: 404,
+        message: "Character not found",
+      });
+      await expect(link(user.id, campaign.id, othersCharacter.id)).rejects.toEqual(
+        new NotFoundError("Character not found"),
+      );
+      await expect(link(user.id, campaign.id, archived.id)).rejects.toEqual(
         new UnprocessableEntityError("This character is archived"),
       );
-      expect(link(user.id, campaign.id, live.id)).rejects.toMatchObject({
+      await expect(link(user.id, campaign.id, live.id)).rejects.toMatchObject({
         code: 409,
         message: "This campaign is archived",
       });
@@ -130,13 +137,13 @@ describe("CampaignCharactersService", () => {
 
       // Linked here, the campaign's own link, a 409 on its state; linked to another campaign, a character this one
       // can't take, a 422; a member who doesn't own it, the 404 an unknown character gets
-      expect(link(user.id, campaign.id, character.id)).rejects.toEqual(
+      await expect(link(user.id, campaign.id, character.id)).rejects.toEqual(
         new ConflictError("Character already linked to this campaign"),
       );
-      expect(link(user.id, other.id, character.id)).rejects.toEqual(
+      await expect(link(user.id, other.id, character.id)).rejects.toEqual(
         new UnprocessableEntityError("Character is already linked to a campaign"),
       );
-      expect(link(stranger.id, other.id, character.id)).rejects.toEqual(new NotFoundError("Character not found"));
+      await expect(link(stranger.id, other.id, character.id)).rejects.toEqual(new NotFoundError("Character not found"));
     });
 
     test("refuses a bonded character", async () => {
@@ -150,7 +157,7 @@ describe("CampaignCharactersService", () => {
         kind: "familiar",
         parentCharacterId: master.id,
       });
-      expect(link(user.id, campaign.id, familiar.id)).rejects.toEqual(new NotFoundError("Character not found"));
+      await expect(link(user.id, campaign.id, familiar.id)).rejects.toEqual(new NotFoundError("Character not found"));
     });
   });
 
@@ -164,10 +171,10 @@ describe("CampaignCharactersService", () => {
 
       const { user: outsider } = await createTestUser();
       expect(await update(user.id)).toMatchObject({ characterId: character.id, visibility: "Private" });
-      expect(update(outsider.id)).rejects.toEqual(new NotFoundError("Campaign not found"));
-      expect(update(gm.id)).rejects.toEqual(new ForbiddenError("You do not own this character in this campaign"));
+      await expect(update(outsider.id)).rejects.toEqual(new NotFoundError("Campaign not found"));
+      await expect(update(gm.id)).rejects.toEqual(new ForbiddenError("You do not own this character in this campaign"));
       await Campaigns.archive(db, { id: campaign.id });
-      expect(update(user.id)).rejects.toThrow("This campaign is archived");
+      await expect(update(user.id)).rejects.toThrow("This campaign is archived");
     });
   });
 
@@ -343,8 +350,8 @@ describe("CampaignCharactersService", () => {
       const { rulesetId } = await getSeedCtx();
       const { user } = await createTestUser();
       const [campaign] = await Campaigns.create(db, { name: "Empty Campaign", rulesetId });
-      expect(list(user.id, campaign.id)).rejects.toThrow("Campaign not found");
-      expect(list(user.id, NIL_UUID)).rejects.toThrow("Campaign not found");
+      await expect(list(user.id, campaign.id)).rejects.toThrow("Campaign not found");
+      await expect(list(user.id, NIL_UUID)).rejects.toThrow("Campaign not found");
     });
   });
 
@@ -394,7 +401,9 @@ describe("CampaignCharactersService", () => {
       expect(partial.blocks).toHaveLength(1);
 
       const privateOne = await joinWithCharacter(campaign.id, "Private");
-      expect(get(privateOne.character.id)).rejects.toEqual(new NotFoundError("Character not found in this campaign"));
+      await expect(get(privateOne.character.id)).rejects.toEqual(
+        new NotFoundError("Character not found in this campaign"),
+      );
     });
 
     test("gives an active character contributor the full, editable sheet", async () => {
@@ -419,14 +428,14 @@ describe("CampaignCharactersService", () => {
       await link(user.id, campaign.id, linked.id);
       const { user: stranger } = await createTestUser();
 
-      expect(CampaignCharactersService.getCharacter(makeSession(stranger.id), campaign.id, linked.id)).rejects.toThrow(
-        "Campaign not found",
-      );
+      await expect(
+        CampaignCharactersService.getCharacter(makeSession(stranger.id), campaign.id, linked.id),
+      ).rejects.toThrow("Campaign not found");
       const unlinked = await createTestCharacter(user.id);
-      expect(CampaignCharactersService.getCharacter(makeSession(user.id), campaign.id, unlinked.id)).rejects.toEqual(
-        new NotFoundError("Character not found in this campaign"),
-      );
-      expect(CampaignCharactersService.getCharacter(makeSession(user.id), NIL_UUID, linked.id)).rejects.toThrow(
+      await expect(
+        CampaignCharactersService.getCharacter(makeSession(user.id), campaign.id, unlinked.id),
+      ).rejects.toEqual(new NotFoundError("Character not found in this campaign"));
+      await expect(CampaignCharactersService.getCharacter(makeSession(user.id), NIL_UUID, linked.id)).rejects.toThrow(
         "Campaign not found",
       );
     });
@@ -542,8 +551,8 @@ describe("CampaignCharactersService", () => {
       const character = await createTestCharacter(user.id);
       await Campaigns.archive(db, { id: campaign.id });
 
-      expect(linkable(user.id, campaign.id)).rejects.toThrow("This campaign is archived");
-      expect(link(user.id, campaign.id, character.id)).rejects.toThrow("This campaign is archived");
+      await expect(linkable(user.id, campaign.id)).rejects.toThrow("This campaign is archived");
+      await expect(link(user.id, campaign.id, character.id)).rejects.toThrow("This campaign is archived");
     });
   });
 });

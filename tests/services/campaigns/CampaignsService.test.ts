@@ -52,9 +52,9 @@ describe("CampaignsService", () => {
       const ruleset = await createSeededTestRuleset(owner.id);
 
       // A private ruleset isn't revealed to an outsider
-      expect(CampaignsService.createCampaign(session, { name: "Unauthorized", rulesetId: ruleset.id })).rejects.toThrow(
-        NotFoundError,
-      );
+      await expect(
+        CampaignsService.createCampaign(session, { name: "Unauthorized", rulesetId: ruleset.id }),
+      ).rejects.toThrow(NotFoundError);
       expect(await Campaigns.count(db, { userId: outsider.id })).toBe(0);
 
       const { campaign } = await CampaignsService.createCampaign(ownerSession, {
@@ -71,14 +71,14 @@ describe("CampaignsService", () => {
     test("refuses archived rulesets and extensions", async () => {
       const { user, session } = await createTestUser();
       const archived = await createSeededTestRuleset(user.id, { status: "Archived" });
-      expect(CampaignsService.createCampaign(session, { name: "Archived", rulesetId: archived.id })).rejects.toThrow(
-        "active playable ruleset",
-      );
+      await expect(
+        CampaignsService.createCampaign(session, { name: "Archived", rulesetId: archived.id }),
+      ).rejects.toThrow("active playable ruleset");
       const extension = await createSeededTestRuleset(user.id, { status: "Published" });
       await Rulesets.update(db, { kind: "extension" }, { id: extension.id });
-      expect(CampaignsService.createCampaign(session, { name: "Extension", rulesetId: extension.id })).rejects.toThrow(
-        "active playable ruleset",
-      );
+      await expect(
+        CampaignsService.createCampaign(session, { name: "Extension", rulesetId: extension.id }),
+      ).rejects.toThrow("active playable ruleset");
     });
   });
 
@@ -177,7 +177,7 @@ describe("CampaignsService", () => {
         canLeave: false,
         canLinkCharacters: false,
       });
-      expect(CampaignsService.getCampaign(gm, NIL_UUID)).rejects.toThrow(NotFoundError);
+      await expect(CampaignsService.getCampaign(gm, NIL_UUID)).rejects.toThrow(NotFoundError);
     });
   });
 
@@ -195,11 +195,15 @@ describe("CampaignsService", () => {
 
     test("is for the Game Master only, and answers a non-member as a missing campaign", async () => {
       const { campaign, player, stranger } = await setup();
-      expect(CampaignsService.updateCampaign(player, campaign.id, { name: "Hacked" })).rejects.toThrow(ForbiddenError);
-      expect(CampaignsService.updateCampaign(stranger, campaign.id, { name: "Hacked" })).rejects.toThrow(
+      await expect(CampaignsService.updateCampaign(player, campaign.id, { name: "Hacked" })).rejects.toThrow(
+        ForbiddenError,
+      );
+      await expect(CampaignsService.updateCampaign(stranger, campaign.id, { name: "Hacked" })).rejects.toThrow(
         "Campaign not found",
       );
-      expect(CampaignsService.updateCampaign(stranger, NIL_UUID, { name: "Missing" })).rejects.toThrow(NotFoundError);
+      await expect(CampaignsService.updateCampaign(stranger, NIL_UUID, { name: "Missing" })).rejects.toThrow(
+        NotFoundError,
+      );
     });
   });
 
@@ -218,20 +222,20 @@ describe("CampaignsService", () => {
 
     test("is for the Game Master only, and answers a non-member as a missing campaign", async () => {
       const { gm, campaign, player, stranger } = await setup();
-      expect(CampaignsService.archiveCampaign(player, campaign.id)).rejects.toThrow(ForbiddenError);
-      expect(CampaignsService.archiveCampaign(stranger, campaign.id)).rejects.toThrow("Campaign not found");
+      await expect(CampaignsService.archiveCampaign(player, campaign.id)).rejects.toThrow(ForbiddenError);
+      await expect(CampaignsService.archiveCampaign(stranger, campaign.id)).rejects.toThrow("Campaign not found");
 
       await CampaignsService.archiveCampaign(gm, campaign.id);
-      expect(CampaignsService.unarchiveCampaign(player, campaign.id)).rejects.toThrow(ForbiddenError);
-      expect(CampaignsService.unarchiveCampaign(stranger, campaign.id)).rejects.toThrow("Campaign not found");
+      await expect(CampaignsService.unarchiveCampaign(player, campaign.id)).rejects.toThrow(ForbiddenError);
+      await expect(CampaignsService.unarchiveCampaign(stranger, campaign.id)).rejects.toThrow("Campaign not found");
 
-      expect(CampaignsService.archiveCampaign(gm, NIL_UUID)).rejects.toThrow(NotFoundError);
-      expect(CampaignsService.unarchiveCampaign(gm, NIL_UUID)).rejects.toThrow(NotFoundError);
+      await expect(CampaignsService.archiveCampaign(gm, NIL_UUID)).rejects.toThrow(NotFoundError);
+      await expect(CampaignsService.unarchiveCampaign(gm, NIL_UUID)).rejects.toThrow(NotFoundError);
     });
 
     test("refuses archiving or editing an archived campaign, and unarchiving a live one, as its policy decides", async () => {
       const { gm, campaign } = await setup();
-      expect(CampaignsService.unarchiveCampaign(gm, campaign.id)).rejects.toEqual(
+      await expect(CampaignsService.unarchiveCampaign(gm, campaign.id)).rejects.toEqual(
         new ConflictError("Campaign is not archived"),
       );
       await CampaignsService.archiveCampaign(gm, campaign.id);
@@ -239,7 +243,7 @@ describe("CampaignsService", () => {
         () => CampaignsService.archiveCampaign(gm, campaign.id),
         () => CampaignsService.updateCampaign(gm, campaign.id, { name: "Renamed" }),
       ])
-        expect(write()).rejects.toEqual(new ConflictError("This campaign is archived"));
+        await expect(write()).rejects.toEqual(new ConflictError("This campaign is archived"));
     });
   });
 
@@ -254,9 +258,9 @@ describe("CampaignsService", () => {
 
     test("refuses a campaign that isn't archived, and anyone but the Game Master", async () => {
       const { gm, campaign, player } = await setup();
-      expect(CampaignsService.hardDeleteCampaign(gm, campaign.id)).rejects.toThrow(ConflictError);
+      await expect(CampaignsService.hardDeleteCampaign(gm, campaign.id)).rejects.toThrow(ConflictError);
       await CampaignsService.archiveCampaign(gm, campaign.id);
-      expect(CampaignsService.hardDeleteCampaign(player, campaign.id)).rejects.toThrow(ForbiddenError);
+      await expect(CampaignsService.hardDeleteCampaign(player, campaign.id)).rejects.toThrow(ForbiddenError);
       expect(await Campaigns.findOne(db, { id: campaign.id }, Visibility.All)).toBeDefined();
     });
   });

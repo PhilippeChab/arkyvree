@@ -71,7 +71,7 @@ describe("who may make an account", () => {
 
     // The next one meets the setting
     const next = credentials();
-    expect(AuthenticationService.signUp(next.emailAddress, next.password)).rejects.toEqual(
+    await expect(AuthenticationService.signUp(next.emailAddress, next.password)).rejects.toEqual(
       new ForbiddenError(CLOSED_MESSAGE),
     );
   });
@@ -124,13 +124,13 @@ describe("who may make an account", () => {
   test("a closed instance takes nobody, by email or by Google, before any code is sent", async () => {
     await setPolicy("Closed");
     const account = credentials();
-    expect(AuthenticationService.signUp(account.emailAddress, account.password)).rejects.toEqual(
+    await expect(AuthenticationService.signUp(account.emailAddress, account.password)).rejects.toEqual(
       new ForbiddenError(CLOSED_MESSAGE),
     );
     expect(await Users.findOne(db, { emailAddress: account.emailAddress })).toBeUndefined();
 
     const google = googleAccount();
-    expect(signInAsGoogleAccount(google)).rejects.toEqual(new ForbiddenError(CLOSED_MESSAGE));
+    await expect(signInAsGoogleAccount(google)).rejects.toEqual(new ForbiddenError(CLOSED_MESSAGE));
     expect(await Users.findOne(db, { emailAddress: google.email })).toBeUndefined();
   });
 
@@ -150,10 +150,10 @@ describe("who may make an account", () => {
     test("refuses an address no invite was sent to, by email or by Google", async () => {
       await setPolicy("Invite Only");
       const account = credentials();
-      expect(AuthenticationService.signUp(account.emailAddress, account.password)).rejects.toEqual(
+      await expect(AuthenticationService.signUp(account.emailAddress, account.password)).rejects.toEqual(
         new ForbiddenError(INVITE_ONLY_MESSAGE),
       );
-      expect(signInAsGoogleAccount(googleAccount())).rejects.toEqual(new ForbiddenError(INVITE_ONLY_MESSAGE));
+      await expect(signInAsGoogleAccount(googleAccount())).rejects.toEqual(new ForbiddenError(INVITE_ONLY_MESSAGE));
     });
 
     test("takes an address invited to a campaign", async () => {
@@ -219,7 +219,7 @@ describe("who may make an account", () => {
       await setPolicy("Invite Only");
       const refusal = new ForbiddenError(INVITE_ONLY_MESSAGE);
       for (const account of [byCampaign, byRuleset, byCharacter])
-        expect(AuthenticationService.signUp(account.emailAddress, account.password)).rejects.toEqual(refusal);
+        await expect(AuthenticationService.signUp(account.emailAddress, account.password)).rejects.toEqual(refusal);
     });
 
     test("refuses an address whose invite was answered or revoked", async () => {
@@ -234,7 +234,7 @@ describe("who may make an account", () => {
       });
       await Contributors.update(db, { status: "Revoked" }, { id: invite.id });
       await setPolicy("Invite Only");
-      expect(AuthenticationService.signUp(account.emailAddress, account.password)).rejects.toEqual(
+      await expect(AuthenticationService.signUp(account.emailAddress, account.password)).rejects.toEqual(
         new ForbiddenError(INVITE_ONLY_MESSAGE),
       );
     });

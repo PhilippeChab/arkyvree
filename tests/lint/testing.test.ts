@@ -38,7 +38,7 @@ describe("test rules", () => {
     ]);
   });
 
-  test("an awaited bun:test expect, a .resolves / .rejects chain too, loses its await with --fix; Playwright's keeps it", async () => {
+  test("a bun:test .resolves / .rejects chain takes an await, and no other matcher, with --fix; Playwright's keeps it", async () => {
     const files = {
       "tests/services/a.test.ts": lines(
         'import { expect as check, test } from "bun:test";',
@@ -47,9 +47,10 @@ describe("test rules", () => {
         "  await check(1).toBe(1);",
         "  await check(2).not.toEqual(3);",
         "  await (check(4).toBe(4));",
-        "  await check(Promise.resolve(5)).resolves.toBe(5);",
-        '  await check(Promise.reject(new Error("x")))',
+        "  check(Promise.resolve(5)).resolves.toBe(5);",
+        '  check(Promise.reject(new Error("x")))',
         '    .rejects.toThrow("x");',
+        "  await check(Promise.resolve(6)).resolves.not.toBe(7);",
         "});",
       ),
       "tests/e2e/journeys/b.e2e.ts": lines(
@@ -62,8 +63,10 @@ describe("test rules", () => {
         "});",
       ),
     };
-    expect(await lintRepo(files, ["sync-expects"])).toEqual(Array(5).fill("sync-expects tests/services/a.test.ts"));
-    const out = await fixRepo(files, ["sync-expects"]);
+    expect(await lintRepo(files, ["awaited-expects"])).toEqual(
+      Array(5).fill("awaited-expects tests/services/a.test.ts"),
+    );
+    const out = await fixRepo(files, ["awaited-expects"]);
     expect(out["tests/services/a.test.ts"]).toBe(
       lines(
         'import { expect as check, test } from "bun:test";',
@@ -72,9 +75,10 @@ describe("test rules", () => {
         "  check(1).toBe(1);",
         "  check(2).not.toEqual(3);",
         "  (check(4).toBe(4));",
-        "  check(Promise.resolve(5)).resolves.toBe(5);",
-        '  check(Promise.reject(new Error("x")))',
+        "  await check(Promise.resolve(5)).resolves.toBe(5);",
+        '  await check(Promise.reject(new Error("x")))',
         '    .rejects.toThrow("x");',
+        "  await check(Promise.resolve(6)).resolves.not.toBe(7);",
         "});",
       ),
     );
