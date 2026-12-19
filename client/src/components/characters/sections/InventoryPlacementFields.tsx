@@ -19,8 +19,8 @@ interface InventoryPlacementFieldsProps {
   /** The item's placement; the slot fields wait for an item. */
   profile: PlacementProfile | null;
   /**
-   * The groups a held item can be in (3.5's weapon sets), as shown, from 1: the character's, and a new one
-   * (`groupChoices`).
+   * The groups a held item can be in (3.5's weapon sets), as shown, from 1: every one up to the character's highest,
+   * and a new one (`groupChoices`).
    */
   setChoices: number[];
   /** What the fields say: their inventory block's words. */
@@ -28,8 +28,8 @@ interface InventoryPlacementFieldsProps {
 }
 
 /**
- * The groups a held item is in (3.5's weapon sets), one or more, as chips ("Set 1", "Set 2"): the character's, or a new
- * one.
+ * The groups a held item is in (3.5's weapon sets), one or more, as chips ("Set 1", "Set 2"): those `groupChoices`
+ * offers.
  */
 function GroupsField({ choices, form, words }: GroupsFieldProps) {
   const {

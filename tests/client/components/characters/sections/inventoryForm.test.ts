@@ -41,11 +41,19 @@ describe("An inventory placement", () => {
 });
 
 describe("The groups a held item is offered", () => {
-  test("are the groups the inventory and the form hold, as shown from 1, then a new one past them", () => {
+  test("are every group up to the highest the inventory or the form holds, as shown from 1, then a new one", () => {
     const entries = [{ groups: [0] }, { groups: [] }, { groups: [0, 2] }];
-    expect(groupChoices(entries, [1])).toEqual([1, 3, 4]);
-    expect(groupChoices(entries, [5])).toEqual([1, 3, 5, 6]);
+    expect(groupChoices(entries, [1])).toEqual([1, 2, 3, 4]);
+    expect(groupChoices(entries, [5])).toEqual([1, 2, 3, 4, 5, 6]);
     expect(groupChoices([], [])).toEqual([1]);
+  });
+
+  test("offer Set 1 to an item moved out of it while everything is in Set 2", () => {
+    expect(groupChoices([{ groups: [1] }, { groups: [1] }], [2])).toEqual([1, 2, 3]);
+  });
+
+  test("stop filling in empty groups at Set 10, past which only those in use and a new one are offered", () => {
+    expect(groupChoices([{ groups: [999] }], [1])).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 1000, 1001]);
   });
 });
 

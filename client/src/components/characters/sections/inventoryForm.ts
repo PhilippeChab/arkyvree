@@ -20,6 +20,9 @@ export interface InventoryFormData {
  */
 export type PlacementProfile = RulesetItemDetail["placement"];
 
+/** The highest group the form offers when nothing is in it, so a group the API saved far out (Set 1000) adds no others. */
+const MAX_EMPTY_GROUP = 10;
+
 export const EMPTY_INVENTORY_FORM: InventoryFormData = {
   selectedItem: null,
   quantity: 1,
@@ -30,13 +33,16 @@ export const EMPTY_INVENTORY_FORM: InventoryFormData = {
 };
 
 /**
- * The groups (3.5's weapon sets) the form offers a held item, as shown, from 1: those the character's inventory holds
- * something in and those the form holds, in order, then a new one past them all.
+ * The groups (3.5's weapon sets) the form offers a held item, as shown, from 1, in order: every one up to the highest
+ * the character's inventory holds something in or the form holds (to `MAX_EMPTY_GROUP` for those nothing is in), then a
+ * new one past it. One nothing is in stays offered, as the sheet shows it: Set 1, its unarmed strike alone, while every
+ * weapon is in Set 2.
  */
 export function groupChoices(entries: Pick<InventoryEntry, "groups">[], picked: number[]) {
-  const sets = new Set([...entries.flatMap((entry) => entry.groups.map(shownGroup)), ...picked]);
-  const ordered = [...sets].sort((a, b) => a - b);
-  return [...ordered, (ordered.at(-1) ?? 0) + 1];
+  const used = [...entries.flatMap((entry) => entry.groups.map(shownGroup)), ...picked];
+  const highest = Math.max(0, ...used);
+  const filled = Array.from({ length: Math.min(highest, MAX_EMPTY_GROUP) }, (_, index) => index + 1);
+  return [...new Set([...filled, ...used, highest + 1])].sort((a, b) => a - b);
 }
 
 /**
