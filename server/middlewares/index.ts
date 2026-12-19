@@ -29,6 +29,7 @@ export {
   findRequestSession,
   findSignedIn,
   getSessionCookie,
+  ownSessionWrites,
   SESSION_COOKIE_NAME,
   default as sessionMiddleware,
   setSessionCookie,

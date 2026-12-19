@@ -11,8 +11,12 @@ describe("A user as storage held it", () => {
       pendingEmailAddress: null,
       onboardingCompletedAt: null,
       isAdmin: false,
+      signedInBy: null,
     });
     expect(readAuthUser({ id: "u1", emailAddress: "a@b.c", isAdmin: true })?.isAdmin).toBe(true);
+    const signedInBy = { id: "u2", emailAddress: "admin@b.c", username: null };
+    expect(readAuthUser({ id: "u1", emailAddress: "a@b.c", signedInBy })?.signedInBy).toEqual(signedInBy);
+    expect(readAuthUser({ id: "u1", emailAddress: "a@b.c", signedInBy: "u2" })?.signedInBy).toBeNull();
     expect(readAuthUser({ id: "u1", emailAddress: "a@b.c", isAdmin: "yes" })?.isAdmin).toBe(false);
   });
 

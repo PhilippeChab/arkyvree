@@ -1,6 +1,12 @@
 import { db } from "@/server/database/index.ts";
 import { emailService, EmailTemplate } from "@/server/emails/index.ts";
-import { BadRequestError, EmailNotVerifiedError, InternalError, UnauthorizedError } from "@/server/errors/index.ts";
+import {
+  BadRequestError,
+  ConflictError,
+  EmailNotVerifiedError,
+  InternalError,
+  UnauthorizedError,
+} from "@/server/errors/index.ts";
 import { hashPassword, verifyPassword } from "@/server/password.ts";
 import {
   Activities,
@@ -12,7 +18,7 @@ import {
 } from "@/server/repositories/index.ts";
 import { withAccountWrite, withNewAccount } from "@/server/services/writes/index.ts";
 import { TARGET_TYPES } from "@/shared/activityTargets.ts";
-import type { Session, SessionRow } from "@/shared/relations.ts";
+import type { Session, SessionRow, User } from "@/shared/relations.ts";
 
 import {
   assertNotTaken,
@@ -20,6 +26,7 @@ import {
   signInAsGoogleAccount,
   signOutEverywhere,
   toSafeUser,
+  toSignedInUser,
   withAccountByAddress,
   withTakenRefusal,
 } from "./accounts.ts";
@@ -52,11 +59,12 @@ class AuthenticationService {
     return { success: true };
   }
 
-  async getCurrentUser(session: Session) {
+  /** The signed-in user, with the admin who signed in as them (`signedInBy`, Sign In As), if one did. */
+  async getCurrentUser(session: Session, signedInBy?: User) {
     const user = await Users.findOne(db, { id: session.userId });
     if (!user) throw new InternalError("User not found");
 
-    return toSafeUser(user);
+    return toSignedInUser(user, signedInBy);
   }
 
   /**
@@ -125,6 +133,19 @@ class AuthenticationService {
     });
   }
 
+  /**
+   * Ends an admin's session as another account (Sign In As, `session`) and answers the admin's own (`signedInBy`'s),
+   * which it was opened from, to sign back in to.
+   */
+  async signBackIn(session: SessionRow, signedInBy: User | undefined) {
+    const ownSessionId = session.signedInBySessionId;
+    if (!ownSessionId || !signedInBy) throw new ConflictError("You're already signed in as yourself");
+
+    await withAccountWrite(session.userId, async (tx) => await Sessions.archive(tx, { id: session.id }));
+    console.info(`[admin] ${signedInBy.id} signed out of ${session.userId}`);
+    return { sessionId: ownSessionId, user: toSignedInUser(signedInBy) };
+  }
+
   async signIn(emailAddress: string, password: string) {
     const user = await Users.findOne(db, { emailAddress });
     if (!user) {
@@ -163,11 +184,19 @@ class AuthenticationService {
     return await signInAsGoogleAccount(payload, inviteToken);
   }
 
+  /**
+   * Signs the session out. An admin's session as another account (Sign In As) signs out the admin's own too, which
+   * it was opened from, and leaves no sign-out among its owner's activities.
+   */
   async signOut(session: SessionRow) {
     return await withAccountWrite(session.userId, async (tx) => {
       const rows = await Sessions.archive(tx, { id: session.id });
       const archivedSession = rows[0];
       if (!archivedSession) throw new InternalError("Session not found");
+      if (session.signedInBySessionId) {
+        await Sessions.archive(tx, { id: session.signedInBySessionId });
+        return;
+      }
 
       await Activities.create(tx, {
         userId: archivedSession.userId,

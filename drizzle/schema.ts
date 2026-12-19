@@ -2039,14 +2039,23 @@ export const sessionsInAccount = account.table(
       .notNull(),
     userId: uuid("user_id").notNull(),
     expiresAt: timestamp("expires_at", { mode: "string", withTimezone: true }).notNull(),
+    signedInBySessionId: uuid("signed_in_by_session_id"),
   },
   (table) => [
     index("sessions_user_id").using("btree", table.userId.asc().nullsLast()),
     index("sessions_expires_at_idx").using("btree", table.expiresAt.asc().nullsLast()),
+    index("sessions_signed_in_by_session_id_idx")
+      .using("btree", table.signedInBySessionId.asc().nullsLast())
+      .where(sql`(signed_in_by_session_id IS NOT NULL)`),
     foreignKey({
       columns: [table.userId],
       foreignColumns: [usersInAccount.id],
       name: "sessions_user_id_fkey",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.signedInBySessionId],
+      foreignColumns: [table.id],
+      name: "sessions_signed_in_by_session_id_fkey",
     }).onDelete("cascade"),
   ],
 );

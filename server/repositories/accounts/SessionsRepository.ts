@@ -24,9 +24,12 @@ class SessionsRepository extends BaseRepository<typeof sessionsInAccount> {
       .returning();
   }
 
-  async create(db: Db, values: { expiresAt?: string; userId: string }) {
+  async create(db: Db, values: { expiresAt?: string; signedInBySessionId?: string; userId: string }) {
     const expiresAt = values.expiresAt ?? new Date(Date.now() + SESSION_TTL_MS).toISOString();
-    return await db.insert(this.table).values({ userId: values.userId, expiresAt }).returning();
+    return await db
+      .insert(this.table)
+      .values({ userId: values.userId, expiresAt, signedInBySessionId: values.signedInBySessionId })
+      .returning();
   }
 
   async delete(db: Db, where: { id: string } | { expiredOrArchivedBefore: string }) {

@@ -176,6 +176,17 @@ export function toSafeUser(user: InferSelectModel<typeof usersInAccount>) {
   return { ...safeUser, hasPassword: !!passwordDigest };
 }
 
+/**
+ * The signed-in user as `/auth/me` answers them (`toSafeUser`), with the admin who signed in as them (`signedInBy`,
+ * Sign In As), if one did: who the app says it's acting for.
+ */
+export function toSignedInUser(
+  user: InferSelectModel<typeof usersInAccount>,
+  signedInBy?: Pick<InferSelectModel<typeof usersInAccount>, "emailAddress" | "id" | "username">,
+) {
+  return { ...toSafeUser(user), signedInBy: signedInBy ? toPublicUser(signedInBy) : null };
+}
+
 /** Refuses an email address or a username an account holds, an unfixed archived row too (`findTakenUser`). */
 export async function assertNotTaken(tx: Db, identifier: AccountIdentifier) {
   if (await findTakenUser(tx, identifier)) throw toTakenError("username" in identifier ? "username" : "emailAddress");

@@ -4,7 +4,7 @@ import { persist } from "zustand/middleware";
 import { AUTH_STORAGE_KEY } from "@/shared/auth.ts";
 import { isRecord } from "@/shared/isRecord.ts";
 
-import { type AuthUser, readAuthUser, toAuthUser } from "./authUser.ts";
+import { type AuthUser, type AuthUserResponse, readAuthUser, toAuthUser } from "./authUser.ts";
 
 /** Who is signed in, and the emails waiting for a code. The requests that change it are `useAuthRequests`'. */
 interface AuthState {
@@ -15,7 +15,7 @@ interface AuthState {
   /** The user signed out (rather than the server ending the session): their private pages send them to sign in afresh */
   signedOutByUser: boolean;
   /** The server signed the user in: the store keeps them, and no email waits for its code any more. */
-  startSession: (user: AuthUser) => void;
+  startSession: (user: AuthUserResponse) => void;
   /** Merge fields into the signed-in user, e.g. after a profile update. */
   updateUser: (patch: Partial<AuthUser>) => void;
   user: AuthUser | null;
@@ -34,8 +34,10 @@ export const useAuthStore = create<AuthState>()(
     (set) => ({
       ...SIGNED_OUT,
 
+      // An admin's session as another account that ended (Sign In As) sends them to sign in afresh too: their way back
+      // is their own pages, never the account's
       clearSession: ({ byUser = false } = {}) => {
-        set({ ...SIGNED_OUT, signedOutByUser: byUser });
+        set((state) => ({ ...SIGNED_OUT, signedOutByUser: byUser || !!state.user?.signedInBy }));
       },
 
       startSession: (user) => {

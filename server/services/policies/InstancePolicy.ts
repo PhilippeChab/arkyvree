@@ -104,4 +104,17 @@ export default class InstancePolicy extends BasePolicy<InstanceAccount | undefin
 
     return true;
   }
+
+  /**
+   * Signing in as the account (Sign In As): an admin's, to see the app as its owner does, never as their own account,
+   * another admin's (whose rights would be theirs to use) or a deactivated one's (which signs in nowhere).
+   */
+  canSignInAs() {
+    this.canAdminister();
+    if (this.entity?.id === this.session.userId) throw new ConflictError("You're already signed in as yourself");
+    if (this.entity?.isAdmin) throw new ConflictError("You can't sign in as another admin");
+    if (this.entity?.deactivatedAt) throw new ConflictError("This account is deactivated: reactivate it first");
+
+    return true;
+  }
 }
