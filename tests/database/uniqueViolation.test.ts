@@ -50,7 +50,7 @@ describe("withUniqueRefusal", () => {
       return index === "users_email" ? taken : undefined;
     };
 
-    expect(
+    await expect(
       withTransaction((tx) => withUniqueRefusal(() => Users.create(tx, { emailAddress }), refusalOf)),
     ).rejects.toBe(taken);
     const unnamed = await failureOf((tx) =>
@@ -61,7 +61,7 @@ describe("withUniqueRefusal", () => {
     );
     expect(readUniqueViolation(unnamed)).toBe("users_email");
     const unrelated = new Error("not the database's");
-    expect(withUniqueRefusal(() => Promise.reject(unrelated), refusalOf)).rejects.toBe(unrelated);
+    await expect(withUniqueRefusal(() => Promise.reject(unrelated), refusalOf)).rejects.toBe(unrelated);
     expect(asked).toEqual(["users_email"]);
     expect(await withUniqueRefusal(() => Promise.resolve("written"), refusalOf)).toBe("written");
   });

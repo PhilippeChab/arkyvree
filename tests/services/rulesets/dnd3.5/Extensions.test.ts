@@ -528,7 +528,7 @@ describe("subscribing to an extension", () => {
         async () => subscribe(extension.id, session, (await createTestRuleset(user.id)).id),
       ],
     ];
-    expect(subscribe(draft.id)).rejects.toThrow("A ruleset can't subscribe to itself");
+    await expect(subscribe(draft.id)).rejects.toThrow("A ruleset can't subscribe to itself");
     for (const [what, refuse] of refusals) {
       const outcome = await refuse().then(
         () => "subscribed",
@@ -540,28 +540,28 @@ describe("subscribing to an extension", () => {
     const archived = await forkBase(session);
     await RulesetsService.publishRuleset(session, archived.id);
     await RulesetsService.archiveRuleset(session, archived.id);
-    expect(subscribe(extension.id, session, archived.id)).rejects.toThrow(ConflictError);
+    await expect(subscribe(extension.id, session, archived.id)).rejects.toThrow(ConflictError);
     // The extensions it names are other records, asked before its state: an unknown one is a 404, a draft a 422
-    expect(subscribe(NIL_UUID, session, archived.id)).rejects.toMatchObject({
+    await expect(subscribe(NIL_UUID, session, archived.id)).rejects.toMatchObject({
       code: 404,
       message: "Extension not found",
     });
     const unpublished = await createExtension(user.id, { status: "Draft" });
-    expect(subscribe(unpublished.id, session, archived.id)).rejects.toMatchObject({
+    await expect(subscribe(unpublished.id, session, archived.id)).rejects.toMatchObject({
       code: 422,
       message: "Extension must be published",
     });
-    expect(subscribe(extension.id, other)).rejects.toThrow(ForbiddenError);
+    await expect(subscribe(extension.id, other)).rejects.toThrow(ForbiddenError);
     // Who before the extensions it names: another user learns nothing of an unknown one
-    expect(subscribe(NIL_UUID, other)).rejects.toEqual(
+    await expect(subscribe(NIL_UUID, other)).rejects.toEqual(
       new ForbiddenError("Cannot subscribe to extensions on another user's ruleset"),
     );
     // Unsubscribing an archived fork from one it doesn't subscribe to: the extension's 404 before its state
-    expect(RulesetExtensionsService.unsubscribeExtension(session, archived.id, extension.id)).rejects.toEqual(
+    await expect(RulesetExtensionsService.unsubscribeExtension(session, archived.id, extension.id)).rejects.toEqual(
       new NotFoundError("Not subscribed to this extension"),
     );
     await RulesetExtensionsService.subscribeExtension(session, draft.id, [extension.id]);
-    expect(subscribe(extension.id)).rejects.toMatchObject({
+    await expect(subscribe(extension.id)).rejects.toMatchObject({
       code: 409,
       message: "Already subscribed to this extension",
     });
@@ -575,12 +575,12 @@ describe("subscribing to an extension", () => {
     const homebrew = await forkBase(other);
     await RulesetsService.publishRuleset(other, homebrew.id, { kind: "extension" });
     await RulesetExtensionsService.subscribeExtension(session, (await forkBase(session)).id, [homebrew.id]);
-    expect(RulesetExtensionsService.subscribeExtension(other, homebrew.id, [extension.id])).rejects.toThrow(
+    await expect(RulesetExtensionsService.subscribeExtension(other, homebrew.id, [extension.id])).rejects.toThrow(
       "Extensions cannot subscribe to other extensions",
     );
     // Stored as a playable ruleset, as an edit left one before it was refused, it's still subscribed to as an extension
     await Rulesets.update(db, { kind: "ruleset" }, { id: homebrew.id });
-    expect(RulesetExtensionsService.subscribeExtension(other, homebrew.id, [extension.id])).rejects.toThrow(
+    await expect(RulesetExtensionsService.subscribeExtension(other, homebrew.id, [extension.id])).rejects.toThrow(
       "Cannot subscribe to extensions while this ruleset is being used as an extension",
     );
   });
@@ -595,14 +595,14 @@ describe("subscribing to an extension", () => {
     const edit = { name: homebrew.name, description: "", kind: "ruleset" } as const;
     const refusal = "Cannot change the kind of an extension other rulesets subscribe to";
 
-    expect(RulesetsService.updateRuleset(author, homebrew.id, edit)).rejects.toThrow(refusal);
+    await expect(RulesetsService.updateRuleset(author, homebrew.id, edit)).rejects.toThrow(refusal);
     expect((await RulesetsService.getRuleset(author, homebrew.id)).permissions.kinds).toEqual(["extension"]);
 
     // Archived and restored, it's a draft again, whose edit and publish could change it too
     await RulesetsService.archiveRuleset(author, homebrew.id);
     await RulesetsService.unarchiveRuleset(author, homebrew.id);
-    expect(RulesetsService.updateRuleset(author, homebrew.id, edit)).rejects.toThrow(refusal);
-    expect(RulesetsService.publishRuleset(author, homebrew.id, { kind: "ruleset" })).rejects.toThrow(refusal);
+    await expect(RulesetsService.updateRuleset(author, homebrew.id, edit)).rejects.toThrow(refusal);
+    await expect(RulesetsService.publishRuleset(author, homebrew.id, { kind: "ruleset" })).rejects.toThrow(refusal);
     expect((await RulesetsService.getRuleset(author, homebrew.id)).kind).toBe("extension");
 
     // Published as what it is, and free to change once nothing subscribes to it
@@ -622,7 +622,7 @@ describe("subscribing to an extension", () => {
     await RulesetsService.archiveRuleset(author, homebrew.id);
 
     expect((await sourcesOf(subscriber.id)).extensionIds).toEqual([homebrew.id]);
-    expect(
+    await expect(
       RulesetExtensionsService.subscribeExtension(session, (await forkBase(session)).id, [homebrew.id]),
     ).rejects.toThrow(UnprocessableEntityError);
   });
@@ -633,7 +633,7 @@ describe("subscribing to an extension", () => {
       const extension = await createExtension(user.id);
       await Entities.create<Feat>(db, DND35_BASE_RULES, "feats", { name: "Clash", rulesetId: extension.id });
       await Entities.create<Feat>(db, DND35_BASE_RULES, "feats", { name: "Clash", rulesetId: draft.id });
-      expect(RulesetExtensionsService.subscribeExtension(session, draft.id, [extension.id])).rejects.toThrow(
+      await expect(RulesetExtensionsService.subscribeExtension(session, draft.id, [extension.id])).rejects.toThrow(
         'Cannot subscribe: feats "Clash" already exists in this ruleset or another subscribed extension',
       );
 
@@ -944,7 +944,7 @@ describe("unsubscribing from an extension", () => {
     });
     await addLists(db, "spells", spell.id, [{ toId: warriorOnly.id, tier: 1 }]);
 
-    expect(RulesetExtensionsService.unsubscribeExtension(session, draft.id, warrior.id)).rejects.toThrow(
+    await expect(RulesetExtensionsService.unsubscribeExtension(session, draft.id, warrior.id)).rejects.toThrow(
       `${warriorOnly.name}, a list no other book of this ruleset has`,
     );
     expect((await sourcesOf(draft.id)).extensionIds).toEqual([warrior.id]);
@@ -990,7 +990,7 @@ describe("unsubscribing from an extension", () => {
     }))!;
     await addGrants(db, classLevel.id, "feats", [{ toId: monkeyGrip.id, viaId: general.id }]);
 
-    expect(RulesetExtensionsService.unsubscribeExtension(session, draft.id, warrior.id)).rejects.toThrow(
+    await expect(RulesetExtensionsService.unsubscribeExtension(session, draft.id, warrior.id)).rejects.toThrow(
       /, which uses Monkey Grip/,
     );
   });
@@ -1016,7 +1016,7 @@ describe("unsubscribing from an extension", () => {
     });
     await addClassSkills(db, klass.id, [skill.id]);
 
-    expect(RulesetExtensionsService.unsubscribeExtension(session, draft.id, extension.id)).rejects.toThrow(
+    await expect(RulesetExtensionsService.unsubscribeExtension(session, draft.id, extension.id)).rejects.toThrow(
       `${klass.name}, which uses ${skill.name}`,
     );
   });
@@ -1200,7 +1200,7 @@ describe("unsubscribing from an extension", () => {
 
     const direct = await pickFeat(user.id, draft.id, monkeyGrip.id, monkeyGrip.listedIn[0].toId);
     await Characters.archive(db, { id: direct.id });
-    expect(RulesetExtensionsService.unsubscribeExtension(session, draft.id, extension.id)).rejects.toThrow(
+    await expect(RulesetExtensionsService.unsubscribeExtension(session, draft.id, extension.id)).rejects.toThrow(
       ConflictError,
     );
     await Characters.delete(db, { id: direct.id });
@@ -1210,7 +1210,7 @@ describe("unsubscribing from an extension", () => {
       description: "Mine",
     });
     await pickFeat(user.id, draft.id, copy.id, trooper.listedIn[0].toId);
-    expect(RulesetExtensionsService.unsubscribeExtension(session, draft.id, extension.id)).rejects.toThrow(
+    await expect(RulesetExtensionsService.unsubscribeExtension(session, draft.id, extension.id)).rejects.toThrow(
       ConflictError,
     );
   });
@@ -1255,7 +1255,7 @@ describe("unsubscribing from an extension", () => {
       })) ?? (await Entities.findOne<Aptitude>(db, { entityType: "aptitudes", name: list, rulesetId: warrior.id }))!;
     const level = await levelPicking(user.id, draft.id, type, await warriorEntity(type, name), aptitude.id);
 
-    expect(RulesetExtensionsService.unsubscribeExtension(session, draft.id, warrior.id)).rejects.toThrow(
+    await expect(RulesetExtensionsService.unsubscribeExtension(session, draft.id, warrior.id)).rejects.toThrow(
       "Cannot unsubscribe from extensions on a ruleset in use by characters",
     );
     expect(await picksOf(type, level.id)).toMatchObject([{ viaId: aptitude.id }]);
@@ -1432,7 +1432,7 @@ describe("unsubscribing from an extension", () => {
 
     for (const classLevelId of [added.id, own.id]) {
       const level = await addCharacterLevel(character.id, classLevelId);
-      expect(RulesetExtensionsService.unsubscribeExtension(session, draft.id, extension.id)).rejects.toThrow(
+      await expect(RulesetExtensionsService.unsubscribeExtension(session, draft.id, extension.id)).rejects.toThrow(
         ConflictError,
       );
       await CharacterAdvancements.delete(db, { id: level.id });
@@ -1444,17 +1444,17 @@ describe("unsubscribing from an extension", () => {
   test("refuses an extension the fork doesn't use, another user, and an archived fork", async () => {
     const { session, extension, draft } = await setupFork();
     const { session: other } = await createTestUser();
-    expect(RulesetExtensionsService.unsubscribeExtension(session, draft.id, extension.id)).rejects.toThrow(
+    await expect(RulesetExtensionsService.unsubscribeExtension(session, draft.id, extension.id)).rejects.toThrow(
       NotFoundError,
     );
     await RulesetExtensionsService.subscribeExtension(session, draft.id, [extension.id]);
-    expect(RulesetExtensionsService.unsubscribeExtension(other, draft.id, extension.id)).rejects.toThrow(
+    await expect(RulesetExtensionsService.unsubscribeExtension(other, draft.id, extension.id)).rejects.toThrow(
       ForbiddenError,
     );
 
     await RulesetsService.publishRuleset(session, draft.id);
     await RulesetsService.archiveRuleset(session, draft.id);
-    expect(RulesetExtensionsService.unsubscribeExtension(session, draft.id, extension.id)).rejects.toThrow(
+    await expect(RulesetExtensionsService.unsubscribeExtension(session, draft.id, extension.id)).rejects.toThrow(
       ConflictError,
     );
   });
@@ -1655,7 +1655,7 @@ describe("an extension's content in a fork", () => {
       description: "Mine",
     });
     // The copy holds the name in the fork: the database refuses a second one.
-    expect(create("Monkey Grip")).rejects.toThrow();
+    await expect(create("Monkey Grip")).rejects.toThrow();
     expect(await create(`Unique Feat ${uniqueId()}`)).toMatchObject({ rulesetId: draft.id });
   });
 

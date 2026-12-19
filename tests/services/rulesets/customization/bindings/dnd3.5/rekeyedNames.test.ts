@@ -231,7 +231,7 @@ describe("a rule saved while a name's key left its accented letters out", () => 
       value: "true",
     });
     // A "Cote" saved while its key told it apart from "Côte"'s ("cte" then), which a save refuses now
-    expect(feat("Cote")).rejects.toEqual(
+    await expect(feat("Cote")).rejects.toEqual(
       new ConflictError(
         '"Cote" and "Côte" read as one name to the rules: they differ only in case, accents, spaces or signs',
       ),

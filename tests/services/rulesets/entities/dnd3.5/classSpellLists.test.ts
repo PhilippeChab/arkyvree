@@ -172,7 +172,7 @@ describe("EntitiesService: a class's spell lists", () => {
 
     const [bless, magicMissile] = [spellId("Bless"), spellId("Magic Missile")];
     // All or none: a refused spell makes no list
-    expect(
+    await expect(
       EntitiesService.addListedEntities(session, fork.id, "classes", witch.id, undefined, [bless, NIL_UUID], 1),
     ).rejects.toEqual(new RulesError("invalid", `Spell ${NIL_UUID} does not belong to this ruleset`));
     expect(await listsOf()).toEqual([]);
@@ -236,11 +236,11 @@ describe("EntitiesService: a class's spell lists", () => {
     }[];
     expect(perDay.find((level) => level.position === 1)?.spellsPerDay).toEqual({ 0: 3, 1: 2 });
 
-    expect(EntitiesService.createOwnList(session, fork.id, "classes", fighter)).rejects.toEqual(
+    await expect(EntitiesService.createOwnList(session, fork.id, "classes", fighter)).rejects.toEqual(
       new RulesError("conflict", "Fighter Spells already exists"),
     );
     // The wizard casts from its own list already
-    expect(EntitiesService.createOwnList(session, fork.id, "classes", wizard)).rejects.toEqual(
+    await expect(EntitiesService.createOwnList(session, fork.id, "classes", wizard)).rejects.toEqual(
       new RulesError("conflict", "Wizard Spells already exists"),
     );
   });
@@ -385,7 +385,7 @@ describe("EntitiesService: a class's spell lists", () => {
     const { fork, session, wizard, wizardList, spellId } = await setup();
     const [bless, fireball] = [spellId("Bless"), spellId("Fireball")];
 
-    expect(
+    await expect(
       EntitiesService.addListedEntities(session, fork.id, "classes", wizard, wizardList, [bless, fireball], 1),
     ).rejects.toEqual(new RulesError("conflict", "Fireball is already on Wizard Spells"));
     expect(await namesOn(fork.id, wizardList, 1)).not.toContain("Bless");
@@ -398,32 +398,34 @@ describe("EntitiesService: a class's spell lists", () => {
     const add = (ids: string[], tier: number | undefined) =>
       EntitiesService.addListedEntities(session, fork.id, "classes", wizard, wizardList, ids, tier);
 
-    expect(add([bless], 10)).rejects.toMatchObject({ refusal: "invalid", issues: [{ category: "tier" }] });
-    expect(add([bless], undefined)).rejects.toMatchObject({ refusal: "invalid", issues: [{ category: "tier" }] });
-    expect(add([NIL_UUID], 1)).rejects.toEqual(
+    await expect(add([bless], 10)).rejects.toMatchObject({ refusal: "invalid", issues: [{ category: "tier" }] });
+    await expect(add([bless], undefined)).rejects.toMatchObject({ refusal: "invalid", issues: [{ category: "tier" }] });
+    await expect(add([NIL_UUID], 1)).rejects.toEqual(
       new RulesError("invalid", `Spell ${NIL_UUID} does not belong to this ruleset`),
     );
-    expect(add([bless, bless], 1)).rejects.toEqual(new RulesError("invalid", `Spell ${bless} is given more than once`));
+    await expect(add([bless, bless], 1)).rejects.toEqual(
+      new RulesError("invalid", `Spell ${bless} is given more than once`),
+    );
   });
 
   test("refuses a list the class doesn't count on, a spell that isn't on it, and a kind without lists", async () => {
     const { fork, session, wizard, fighter, wizardList, clericList, spellId } = await setup();
     const [bless, magicMissile] = [spellId("Bless"), spellId("Magic Missile")];
 
-    expect(
+    await expect(
       EntitiesService.addListedEntities(session, fork.id, "classes", wizard, clericList, [magicMissile], 1),
     ).rejects.toEqual(new RulesError("not-found", "Spell list not found for Wizard"));
-    expect(
+    await expect(
       EntitiesService.addListedEntities(session, fork.id, "classes", fighter, wizardList, [bless], 1),
     ).rejects.toEqual(new RulesError("not-found", "Spell list not found for Fighter"));
-    expect(EntitiesService.removeListedEntity(session, fork.id, "classes", wizard, wizardList, bless)).rejects.toEqual(
-      new RulesError("not-found", "Bless is not on Wizard Spells"),
-    );
+    await expect(
+      EntitiesService.removeListedEntity(session, fork.id, "classes", wizard, wizardList, bless),
+    ).rejects.toEqual(new RulesError("not-found", "Bless is not on Wizard Spells"));
     await expectRefusedWith(
       EntitiesService.removeListedEntity(session, fork.id, "classes", wizard, wizardList, NIL_UUID),
       404,
     );
-    expect(
+    await expect(
       EntitiesService.addListedEntities(session, fork.id, "races", wizard, wizardList, [bless], 1),
     ).rejects.toEqual(new RulesError("not-found", "No lists for races"));
   });
@@ -433,12 +435,12 @@ describe("EntitiesService: a class's spell lists", () => {
     const { session: stranger } = await createTestUserAndRuleset();
     const bless = spellId("Bless");
     // A private ruleset isn't revealed to a stranger
-    expect(
+    await expect(
       EntitiesService.addListedEntities(stranger, fork.id, "classes", wizard, wizardList, [bless], 1),
     ).rejects.toThrow(NotFoundError);
-    expect(
+    await expect(
       EntitiesService.removeListedEntity(stranger, fork.id, "classes", wizard, wizardList, spellId("Fireball")),
     ).rejects.toThrow(NotFoundError);
-    expect(EntitiesService.createOwnList(stranger, fork.id, "classes", wizard)).rejects.toThrow(NotFoundError);
+    await expect(EntitiesService.createOwnList(stranger, fork.id, "classes", wizard)).rejects.toThrow(NotFoundError);
   });
 });

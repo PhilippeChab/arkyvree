@@ -895,7 +895,7 @@ describe("what a fifth independent review found", () => {
     });
 
     expect(listed).toEqual([]);
-    expect(turned).rejects.toEqual(new RulesError("not-found", "Requirement not found for this entity"));
+    await expect(turned).rejects.toEqual(new RulesError("not-found", "Requirement not found for this entity"));
     expect(
       (await Requirements.findMany(db, { entityIds: [holder.id], entityType: "feats" })).map((r) => r.level),
     ).toEqual(["1", "1.1"]);
@@ -943,10 +943,10 @@ describe("what a fifth independent review found", () => {
     await EntitiesService.deleteEntity(session, fork.id, "feats", second.id);
     const asked = { ...condition, level: "1.1", target: "feats.dodge.possessed" };
 
-    expect(RequirementsService.updateRequirement(session, fork.id, "feats", holder.id, kept.id, asked)).rejects.toThrow(
-      "A requirement at this level already exists",
-    );
-    expect(RequirementsService.createRequirement(session, fork.id, "feats", holder.id, asked)).rejects.toThrow(
+    await expect(
+      RequirementsService.updateRequirement(session, fork.id, "feats", holder.id, kept.id, asked),
+    ).rejects.toThrow("A requirement at this level already exists");
+    await expect(RequirementsService.createRequirement(session, fork.id, "feats", holder.id, asked)).rejects.toThrow(
       "A requirement at this level already exists",
     );
   });

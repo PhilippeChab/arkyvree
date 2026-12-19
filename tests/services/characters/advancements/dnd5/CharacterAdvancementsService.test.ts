@@ -599,7 +599,7 @@ describe("A feat taken once", () => {
       picksOf(ctx, { feats: { "Ability Score Improvement": ["Grappler (Dexterity)"] } }),
     );
     // Its save refuses the other version unforced, on its requirement
-    expect(CharacterAdvancementsService.addAdvancements(session, character.id, plan)).rejects.toThrow(
+    await expect(CharacterAdvancementsService.addAdvancements(session, character.id, plan)).rejects.toThrow(
       /Unmet prerequisite on Grappler \(Dexterity\)/,
     );
     // Which the other version alone brings: none before it, its own once forced

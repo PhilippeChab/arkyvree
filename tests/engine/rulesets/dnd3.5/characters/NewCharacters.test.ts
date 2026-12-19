@@ -109,8 +109,11 @@ describe("A new 3.5 character's creation", () => {
       ["strength", { ...fields, strength: 18 }],
     ];
     for (const [field, sent] of refused)
-      expect(planOf(sent)).rejects.toMatchObject({ refusal: "invalid", issues: [{ category: `fields.${field}` }] });
-    expect(planOf({})).rejects.toMatchObject({
+      await expect(planOf(sent)).rejects.toMatchObject({
+        refusal: "invalid",
+        issues: [{ category: `fields.${field}` }],
+      });
+    await expect(planOf({})).rejects.toMatchObject({
       issues: [
         { category: `fields.${CHARACTER_ALIGNMENT}`, message: "Alignment is required" },
         { category: `fields.${CHARACTER_XP}`, message: "Experience Points is required" },
@@ -118,7 +121,7 @@ describe("A new 3.5 character's creation", () => {
       ],
     });
     // A missing field and a key that's no field, refused together
-    expect(
+    await expect(
       planOf({ [CHARACTER_ALIGNMENT]: "Lawful Good", [CHARACTER_GENDER]: "Female", strength: 18 }),
     ).rejects.toMatchObject({
       issues: [

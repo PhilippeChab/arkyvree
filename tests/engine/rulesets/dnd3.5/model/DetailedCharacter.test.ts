@@ -489,8 +489,10 @@ describe("DetailedCharacter", () => {
   describe("building", () => {
     test("fails without its ruleset or its race", async () => {
       const bjorn = await findSeededCharacter("Bjorn Ironhand");
-      expect(buildAs(DetailedCharacter, { ...bjorn, rulesetId: NIL_UUID })).rejects.toThrow("Ruleset not found");
-      expect(buildAs(DetailedCharacter, { ...bjorn, links: { race: NIL_UUID } })).rejects.toThrow("Race not found");
+      await expect(buildAs(DetailedCharacter, { ...bjorn, rulesetId: NIL_UUID })).rejects.toThrow("Ruleset not found");
+      await expect(buildAs(DetailedCharacter, { ...bjorn, links: { race: NIL_UUID } })).rejects.toThrow(
+        "Race not found",
+      );
     });
 
     test("builds in the scope its caller holds: it reads no ruleset and composes no view, for the same sheet", async () => {

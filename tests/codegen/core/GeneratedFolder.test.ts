@@ -33,7 +33,7 @@ describe("A generation", () => {
             return ["a reference failed"];
           }),
         ).toEqual(["a reference failed"]);
-        expect(
+        await expect(
           GeneratedFolder.generateAtomically(folder, (copy) => {
             halfWrite(copy);
             throw new Error("the generator broke");
@@ -96,7 +96,7 @@ describe("A generation", () => {
         mkdirSync(folder);
         writeFileSync(join(folder, "index.ts"), code("before"));
         // The copy gone, the second rename of the swap fails
-        expect(
+        await expect(
           GeneratedFolder.generateAtomically(folder, (copy) => {
             rmSync(copy, { recursive: true });
             return [];
@@ -119,16 +119,20 @@ describe("A generation", () => {
       try {
         mkdirSync(folder);
         writeFileSync(join(folder, "index.ts"), code("before"));
+        // The second one starts while the first holds the folder's lock: its refusal is expected at once, and awaited
+        // once the first is done
+        let refused: Promise<void> | undefined;
         expect(
           await GeneratedFolder.generateAtomically(folder, (copy) => {
             writeFileSync(join(copy, "index.ts"), code("first"));
-            expect(GeneratedFolder.generateAtomically(folder, () => [])).rejects.toThrow(
+            refused = expect(GeneratedFolder.generateAtomically(folder, () => [])).rejects.toThrow(
               "Another generation is running on this folder",
             );
             writeFileSync(join(copy, "items.ts"), code("first"));
             return [];
           }),
         ).toEqual([]);
+        await refused;
         expect(filesOf(folder)).toEqual(["index.ts", "items.ts"]);
         expect(readFileSync(join(folder, "index.ts"), "utf8")).toBe(code("first"));
         expect(readdirSync(parent)).toEqual(["generated"]);

@@ -24,8 +24,12 @@ test("an address invited before it had an account isn't invited again once it ha
 
   // The address's account, unverified: its invites are the address's still, which a second would duplicate
   const duplicate = new ConflictError("This email already has a pending invite");
-  expect(ContributorsService.inviteContributor(ownerSession, ruleset.id, email, "Editor")).rejects.toEqual(duplicate);
-  expect(CharacterContributorsService.inviteContributor(ownerSession, character.id, email)).rejects.toEqual(duplicate);
+  await expect(ContributorsService.inviteContributor(ownerSession, ruleset.id, email, "Editor")).rejects.toEqual(
+    duplicate,
+  );
+  await expect(CharacterContributorsService.inviteContributor(ownerSession, character.id, email)).rejects.toEqual(
+    duplicate,
+  );
   await AuthenticationService.verifyEmail(email, await findVerificationCode(user.id));
   expect((await Contributors.findOne(db, { rulesetId: ruleset.id, userId: user.id, status: "Pending" }))?.email).toBe(
     email,
@@ -79,7 +83,7 @@ test("unlinking a Google account unlinks the session's own, never another user's
   const sub = `google-${uniqueId()}`;
   await OauthAccounts.create(db, { userId: linked.id, provider: "google", providerAccountId: sub });
 
-  expect(LinkedAccountsService.unlinkOauthAccount(makeSession(unlinked.id), "google")).rejects.toEqual(
+  await expect(LinkedAccountsService.unlinkOauthAccount(makeSession(unlinked.id), "google")).rejects.toEqual(
     new BadRequestError("OAuth provider not linked"),
   );
   expect((await OauthAccounts.findOne(db, { provider: "google", providerAccountId: sub }))?.userId).toBe(linked.id);
@@ -96,6 +100,6 @@ test("an invite whose user a sign-in's claim gave another invite meanwhile is re
   const refused = withTransaction((tx) =>
     withInviteRefusal(() => Contributors.create(tx, { ...invite, role: "Viewer" })),
   );
-  expect(refused).rejects.toMatchObject({ code: 409, message: "User already has a pending invite" });
+  await expect(refused).rejects.toMatchObject({ code: 409, message: "User already has a pending invite" });
   expect(await Contributors.findOne(db, { rulesetId: ruleset.id, userId: user.id, status: "Pending" })).toBeDefined();
 });

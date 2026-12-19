@@ -81,7 +81,7 @@ Read [docs/frontend.md](./docs/frontend.md) before writing or changing anything 
 See [docs/testing.md](./docs/testing.md) for test layout, transaction rollback semantics, E2E project mapping, selector gotchas, and the full list of `tests/support/` helpers.
 
 - **No skips or mocks** (`arkyvree/test-conventions`): no `.skip`, `.only`, `.todo`, `.fixme`, `.if`/`skipIf`, `mock`, or `spyOn`; compare errors whole with `.toEqual(new XError("…"))` (or `thrownBy`), never `toThrow(new XError(…))` or `toMatchObject(error)`.
-- **Sync `bun:test` matchers** (`arkyvree/sync-expects`): never `await` a `bun:test` `expect` (`.resolves`/`.rejects` included). Playwright web-first assertions in `tests/e2e/` keep `await`.
+- **Awaited async matchers** (`arkyvree/awaited-expects`): `await` every `bun:test` `expect(…)` through `.resolves`/`.rejects` (since Bun 1.5 they return a promise), and no other `bun:test` matcher, which is synchronous. Playwright web-first assertions in `tests/e2e/` keep `await`.
 - **Test placement** (`arkyvree/test-placement`): mirror module paths; put ruleset-specific tests in a `<ruleset>/` subfolder.
 - **E2E**: setup via API (`tests/e2e/support/`), select by role/accessible name (never `data-testid`), import `test` from `tests/e2e/fixtures.ts` and `expect` from `@playwright/test`. Remember heading-sized `Typography` declares its `component` (`arkyvree/headings`).
 - **Async subprocesses**: use `Bun.spawn` (awaited `exited`), never `Bun.spawnSync`, to avoid hanging `bun test --parallel`.

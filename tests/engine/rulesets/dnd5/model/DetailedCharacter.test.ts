@@ -295,7 +295,7 @@ describe("A D&D 5th Edition character's sheet, as the SRD 5.2.1 works it out", (
       [armor, "Armor", []],
       [shield, "Off Hand", [0]],
     ] as const) {
-      expect(
+      await expect(
         CharacterInventoryService.addItem(session, wizard.id, item, 1, location, null, null, [...sets]),
       ).rejects.toThrow("Character does not meet the requirements to equip this item");
       await CharacterInventoryService.addItem(session, wizard.id, item, 1, location, null, null, [...sets], true);

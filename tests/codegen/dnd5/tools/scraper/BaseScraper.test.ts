@@ -38,7 +38,7 @@ describe("The D&D 5th Edition scraper", () => {
   });
 
   test("refuses a book it doesn't read, naming the one it does", async () => {
-    expect(new BookOf("players-handbook", new SavedFiles({ Feats: feats })).read("Feats")).rejects.toThrow(
+    await expect(new BookOf("players-handbook", new SavedFiles({ Feats: feats })).read("Feats")).rejects.toThrow(
       'Unknown book "players-handbook". Known books: srd',
     );
   });

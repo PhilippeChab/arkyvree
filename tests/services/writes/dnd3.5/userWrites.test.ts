@@ -132,7 +132,7 @@ afterAll(async () => {
 
 test("a character's creation that waits for its owner's account's deletion is refused, and makes no character", async () => {
   const user = await users.commit("deleted");
-  expect(users.runDuringDeletion(user.id, () => createCharacterAs(makeSession(user.id)))).rejects.toEqual(
+  await expect(users.runDuringDeletion(user.id, () => createCharacterAs(makeSession(user.id)))).rejects.toEqual(
     new UnauthorizedError("Invalid session"),
   );
   expect(await Characters.count(db, { userId: user.id, visibility: Visibility.All })).toBe(0);
@@ -143,7 +143,7 @@ test("a fork that waits for its owner's account's deletion is refused, and makes
   const { rulesetId } = await getSeedCtx();
   const name = `Refused ${uniqueId()}`;
   const fork = () => RulesetsService.forkRuleset(makeSession(user.id), rulesetId, { name, private: true });
-  expect(users.runDuringDeletion(user.id, fork)).rejects.toEqual(new UnauthorizedError("Invalid session"));
+  await expect(users.runDuringDeletion(user.id, fork)).rejects.toEqual(new UnauthorizedError("Invalid session"));
   expect(await Rulesets.findOne(db, { name })).toBeUndefined();
 });
 
@@ -209,11 +209,11 @@ test("an acceptance that waits for its invitee's account's deletion is refused, 
   const accepted = users.runDuringDeletion(invitee.id, () =>
     ContributorsService.acceptInvite(makeSession(invitee.id), invite.id),
   );
-  expect(accepted).rejects.toEqual(new UnauthorizedError("Invalid session"));
+  await expect(accepted).rejects.toEqual(new UnauthorizedError("Invalid session"));
   const characterAccepted = users.runDuringDeletion(characterInvitee.id, () =>
     CharacterContributorsService.acceptInvite(makeSession(characterInvitee.id), characterInvite.id),
   );
-  expect(characterAccepted).rejects.toEqual(new UnauthorizedError("Invalid session"));
+  await expect(characterAccepted).rejects.toEqual(new UnauthorizedError("Invalid session"));
   expect((await Contributors.findOne(db, { id: invite.id }))?.status).toBe("Pending");
   expect((await CharacterContributors.findOne(db, { id: characterInvite.id }))?.status).toBe("Pending");
 });

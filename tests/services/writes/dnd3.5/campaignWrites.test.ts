@@ -97,7 +97,10 @@ test("two Game Masters' removals of each other take turns: the second, once the 
     () => CampaignPlayersService.removePlayer(makeSession(), campaign.id, mine.id),
     ({ blockerDb }) => Players.delete(blockerDb, { id: other[0].id }),
   );
-  expect(removal).rejects.toMatchObject({ code: 409, message: "Cannot remove the last Game Master from a campaign" });
+  await expect(removal).rejects.toMatchObject({
+    code: 409,
+    message: "Cannot remove the last Game Master from a campaign",
+  });
 });
 
 test("a character's link holds the character's row alone: a second link of it waits for the first", async () => {
@@ -119,7 +122,9 @@ test("a campaign's write that waits past its lock wait is refused as busy, and w
   try {
     await blocker.query("BEGIN");
     await Locks.lockCampaigns(createTestDbFromClient(blocker), { ids: [campaign.id] }, "no key update");
-    expect(CampaignsService.updateCampaign(makeSession(), campaign.id, { name: "Refused" })).rejects.toMatchObject({
+    await expect(
+      CampaignsService.updateCampaign(makeSession(), campaign.id, { name: "Refused" }),
+    ).rejects.toMatchObject({
       code: 409,
       message: BUSY_CAMPAIGN_MESSAGE,
       name: "BusyError",
@@ -150,7 +155,7 @@ test("a campaign's creation that waits for its creator's account's deletion is r
   const creation = users.runDuringDeletion(user.id, () =>
     CampaignsService.createCampaign(makeSession(user.id), { name, rulesetId }),
   );
-  expect(creation).rejects.toEqual(new UnauthorizedError("Invalid session"));
+  await expect(creation).rejects.toEqual(new UnauthorizedError("Invalid session"));
   expect(await Campaigns.count(db, { userId: user.id })).toBe(0);
 });
 
@@ -160,7 +165,7 @@ test("an account's deletion that waits for another deletion of it is refused as 
   const deletion = users.runDuringDeletion(user.id, () =>
     AccountService.deleteAccount(makeSession(user.id), "password1234"),
   );
-  expect(deletion).rejects.toEqual(new UnauthorizedError("Invalid session"));
+  await expect(deletion).rejects.toEqual(new UnauthorizedError("Invalid session"));
 });
 
 test("an account's deletion waits for a write to a campaign its address has an unclaimed invite in", async () => {

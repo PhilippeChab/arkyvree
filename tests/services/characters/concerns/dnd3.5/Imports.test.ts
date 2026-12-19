@@ -74,9 +74,9 @@ describe("Imports", () => {
     const { session } = await createTestUser();
     const text = await readPcgenFile("brannoc");
     // A private ruleset isn't revealed to a stranger; a public draft they read, they may not import into
-    expect(CharactersService.importCharacter(session, ruleset.id, text)).rejects.toThrow(NotFoundError);
+    await expect(CharactersService.importCharacter(session, ruleset.id, text)).rejects.toThrow(NotFoundError);
     const draft = await createTestRuleset(owner.id, { private: false });
-    expect(CharactersService.importCharacter(session, draft.id, text)).rejects.toThrow(ForbiddenError);
+    await expect(CharactersService.importCharacter(session, draft.id, text)).rejects.toThrow(ForbiddenError);
   });
 
   test("answers what a file is before a ruleset is picked: its program, version, format and rules", async () => {

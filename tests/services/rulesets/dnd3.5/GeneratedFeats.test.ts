@@ -450,7 +450,7 @@ describe("an inherited skill's Skill Focus", () => {
               name: "Mountaineering",
             });
       if (operation === "delete") {
-        expect(mutation).rejects.toThrow("Skill Focus feat in use");
+        await expect(mutation).rejects.toThrow("Skill Focus feat in use");
         expect(await Entities.findOne<Feat>(db, { entityType: "feats", id: copy?.id ?? feat.id })).toBeDefined();
       } else {
         // A rename keeps the feat: the fork's copy of it takes the new name, and the pick reads that copy
@@ -526,7 +526,7 @@ describe("generated feats", () => {
     const feat = await withRulesetScope(db, fork.id, async ({ rulesetData }) =>
       Dnd35View.of(rulesetData).feats.find((row) => row.name.startsWith(`${family}: `))!,
     );
-    expect(
+    await expect(
       EntitiesService.updateEntity(session, fork.id, "feats", feat.id, { name: "Renamed generated feat" }),
     ).rejects.toThrow("A generated feat keeps its name");
     expect(await EntitySnapshots.findOne(db, { rulesetId: fork.id, sourceEntityId: feat.id })).toBeUndefined();
@@ -536,9 +536,9 @@ describe("generated feats", () => {
       description: "Customized description",
     });
     expect(local.description).toBe("Customized description");
-    expect(EntitiesService.updateEntity(session, fork.id, "feats", local.id, { name: "Another name" })).rejects.toThrow(
-      "A generated feat keeps its name",
-    );
+    await expect(
+      EntitiesService.updateEntity(session, fork.id, "feats", local.id, { name: "Another name" }),
+    ).rejects.toThrow("A generated feat keeps its name");
     expect(await Entities.findOne<Feat>(db, { entityType: "feats", id: feat.id })).toMatchObject({
       name: feat.name,
       description: feat.description,
@@ -559,7 +559,7 @@ describe("generated feats", () => {
       skill(climb.links.keyAbility!, "New Skill", { [SKILL_IMPACTED_BY_WEIGHT]: false }),
     );
     const generated = await findFeat(fork.id, "Skill Focus: New Skill");
-    expect(
+    await expect(
       EntitiesService.updateEntity(session, fork.id, "feats", generated.id, { name: "Specialist" }),
     ).rejects.toThrow("A generated feat keeps its name");
 

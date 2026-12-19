@@ -58,7 +58,7 @@ test("a Google account's link from the settings that another link commits first 
     (blockerDb) => OauthAccounts.create(blockerDb, { userId: linked.id, provider: "google", providerAccountId: sub }),
     () => linkGoogleAccountTo(session, sub),
   );
-  expect(link).rejects.toEqual(new ConflictError("This Google account is already linked to an account"));
+  await expect(link).rejects.toEqual(new ConflictError("This Google account is already linked to an account"));
 });
 
 test("two first sign-ins of a new Google account at once make it once: the second signs in to the first's", async () => {

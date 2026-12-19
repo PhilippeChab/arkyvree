@@ -245,7 +245,7 @@ describe("CharactersService with bonded creatures", () => {
   test("refuses a familiar's race for a new character, and a familiar's class for a level", async () => {
     const ctx = await getSeedCtx();
     const { session } = await createTestUser();
-    expect(
+    await expect(
       CharactersService.createCharacter(session, {
         rulesetId: ctx.rulesetId,
         picks: { race: ctx.raceMap.familiar["Cat"] },
@@ -262,7 +262,7 @@ describe("CharactersService with bonded creatures", () => {
       }),
     ).rejects.toMatchObject({ refusal: "invalid" });
     const wizardId = await createSeedCharacter(ctx, "wizard");
-    expect(addOneLevel(owner, wizardId, ctx.classMap.familiar["Familiar"], 1, 4, null)).rejects.toThrow(
+    await expect(addOneLevel(owner, wizardId, ctx.classMap.familiar["Familiar"], 1, 4, null)).rejects.toThrow(
       "Level 1: Class is not valid for a player character",
     );
   });
@@ -281,7 +281,9 @@ describe("CharactersService with bonded creatures", () => {
     await addCharacterContributor(masterId, user, SEED_USER_ID);
     expect(await CharactersService.getCharacter(owner, bonded.id)).toMatchObject({ id: bonded.id, kind: "familiar" });
     expect((await CharactersService.getCharacter(contributor, bonded.id)).id).toBe(bonded.id);
-    expect(CharactersService.getCharacter((await createTestUser()).session, bonded.id)).rejects.toThrow(NotFoundError);
+    await expect(CharactersService.getCharacter((await createTestUser()).session, bonded.id)).rejects.toThrow(
+      NotFoundError,
+    );
 
     await CharactersService.archiveCharacter(owner, masterId);
     expect((await CharactersService.getCharacter(owner, bonded.id)).id).toBe(bonded.id);
@@ -294,7 +296,7 @@ describe("CharactersService with bonded creatures", () => {
     await CharactersService.updateCharacter(owner, bonded.id, { name: "Whiskers" });
     await CharactersService.updateCharacter(contributor, bonded.id, { name: "Mittens" });
     expect((await Characters.findOne(db, { id: bonded.id }))?.name).toBe("Mittens");
-    expect(
+    await expect(
       CharactersService.updateCharacter((await createTestUser()).session, bonded.id, { name: "Nope" }),
     ).rejects.toThrow(NotFoundError);
     await CharactersService.enqueuePdf(owner, bonded.id);
@@ -304,10 +306,10 @@ describe("CharactersService with bonded creatures", () => {
 
     await CharactersService.archiveCharacter(owner, masterId);
     // Its edit refused on its master's state, a 409; its PDF, as an archived character's, the 404 an unknown one gets
-    expect(CharactersService.updateCharacter(owner, bonded.id, { name: "Ghost" })).rejects.toEqual(
+    await expect(CharactersService.updateCharacter(owner, bonded.id, { name: "Ghost" })).rejects.toEqual(
       new ConflictError("This character is archived"),
     );
-    expect(CharactersService.enqueuePdf(owner, bonded.id)).rejects.toThrow(NotFoundError);
+    await expect(CharactersService.enqueuePdf(owner, bonded.id)).rejects.toThrow(NotFoundError);
   });
 
   test("shares a master with their familiar", async () => {
@@ -344,7 +346,7 @@ describe("CharactersService with bonded creatures", () => {
     ["list the modifiers of", (id: string) => CharacterModifiersService.getModifiers(owner, id)],
   ])("won't %s a familiar on its own", async (_, call) => {
     const { bonded } = await createWizardWithFamiliar();
-    expect(call(bonded.id)).rejects.toThrow(NotFoundError);
+    await expect(call(bonded.id)).rejects.toThrow(NotFoundError);
   });
 
   test("shows a campaign character's familiar, unless the character is partly hidden from the other players", async () => {

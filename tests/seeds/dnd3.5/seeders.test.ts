@@ -213,16 +213,16 @@ describe("Seeding", () => {
     test("refuses two whose names share a slug, or one whose name has none, seeding none of them", async () => {
       const seeder = await freshSeeder();
       const seed = (...names: string[]) => seeder.seedAbilities(names.map((name) => ({ name, description: "" })));
-      expect(seed("Force Points", "Strength", "Force-Points")).rejects.toThrow(
+      await expect(seed("Force Points", "Strength", "Force-Points")).rejects.toThrow(
         "The abilities Force Points and Force-Points share the slug forcepoints",
       );
-      expect(seed("½ ★")).rejects.toThrow("The ability ½ ★ has no slug");
+      await expect(seed("½ ★")).rejects.toThrow("The ability ½ ★ has no slug");
       expect(seeder.ctx.abilityMap).toEqual({});
     });
 
     test("refuses one whose slug an ability the ruleset has already takes", async () => {
       const seeder = await freshSeeder({ named: true });
-      expect(seeder.seedAbilities([{ name: "STRENGTH", description: "" }])).rejects.toThrow(
+      await expect(seeder.seedAbilities([{ name: "STRENGTH", description: "" }])).rejects.toThrow(
         "The abilities Strength and STRENGTH share the slug strength",
       );
     });
@@ -301,7 +301,7 @@ describe("Seeding", () => {
 
     test("refuses an aptitude that isn't seeded", async () => {
       const seeder = await freshSeeder();
-      expect(seeder.seedFeats([{ name: "Test Feat", description: "", aptitudes: ["Nope"] }])).rejects.toThrow(
+      await expect(seeder.seedFeats([{ name: "Test Feat", description: "", aptitudes: ["Nope"] }])).rejects.toThrow(
         `Test Feat's aptitude: "Nope" isn't seeded`,
       );
     });
@@ -473,10 +473,10 @@ describe("Seeding", () => {
     test("refuses a class skill or a granted feat that isn't seeded", async () => {
       const seeder = await freshSeeder({ named: true });
       await seeder.seedAptitudes(["Test Class Feature"]);
-      expect(seeder.seedClass(klass("Test Skilled", { classSkills: ["Nope"] }))).rejects.toThrow(
+      await expect(seeder.seedClass(klass("Test Skilled", { classSkills: ["Nope"] }))).rejects.toThrow(
         `Test Skilled's class skill: "Nope" isn't seeded`,
       );
-      expect(
+      await expect(
         seeder.seedClass(
           klass("Test Featured", {
             levels: 2,
@@ -542,20 +542,20 @@ describe("Seeding", () => {
     });
   });
 
-  test("refuses an item made from one it doesn't seed, from one that isn't a template or a template of another type, and a template made from any", () => {
+  test("refuses an item made from one it doesn't seed, from one that isn't a template or a template of another type, and a template made from any", async () => {
     const seed = async (...items: Dnd35ItemSeed[]) => await (await freshSeeder()).seedItems("items", items);
     const blade = item("Test Blade", { fields: { [ITEM_TYPE]: "Weapon", [ITEM_IS_TEMPLATE]: true } });
-    expect(seed(item("Test Lost", { links: { madeFrom: "Test Nothing" } }))).rejects.toThrow(
+    await expect(seed(item("Test Lost", { links: { madeFrom: "Test Nothing" } }))).rejects.toThrow(
       `Test Lost's madeFrom: "Test Nothing" isn't seeded`,
     );
-    expect(seed(item("Test Rope"), item("Test Knot", { links: { madeFrom: "Test Rope" } }))).rejects.toThrow(
+    await expect(seed(item("Test Rope"), item("Test Knot", { links: { madeFrom: "Test Rope" } }))).rejects.toThrow(
       `Test Knot's madeFrom: "Test Rope" isn't a template`,
     );
-    expect(seed(blade, item("Test Gear", { links: { madeFrom: "Test Blade" } }))).rejects.toThrow(
+    await expect(seed(blade, item("Test Gear", { links: { madeFrom: "Test Blade" } }))).rejects.toThrow(
       `Test Gear: item type Gear can't be based on the Weapon template "Test Blade"`,
     );
     const copy = item("Test Copy", { fields: { [ITEM_TYPE]: "Weapon", [ITEM_IS_TEMPLATE]: true } });
-    expect(seed(blade, { ...copy, links: { madeFrom: "Test Blade" } })).rejects.toThrow(
+    await expect(seed(blade, { ...copy, links: { madeFrom: "Test Blade" } })).rejects.toThrow(
       "Test Copy: a template item can't be made from another (its madeFrom)",
     );
   });
@@ -563,16 +563,16 @@ describe("Seeding", () => {
   test("refuses a name its ruleset doesn't seed: a save's or a skill's ability, a class's, a spell's save", async () => {
     const seeder = await freshSeeder();
     const nothing = "Test Nothing";
-    expect(seeder.seedSaves([{ name: "Test Save", description: "", links: { keyAbility: nothing } }])).rejects.toThrow(
-      `Test Save's key ability: "${nothing}" isn't seeded`,
-    );
-    expect(
+    await expect(
+      seeder.seedSaves([{ name: "Test Save", description: "", links: { keyAbility: nothing } }]),
+    ).rejects.toThrow(`Test Save's key ability: "${nothing}" isn't seeded`);
+    await expect(
       seeder.seedSkills([{ name: "Test Skill", description: "", links: { keyAbility: nothing } }]),
     ).rejects.toThrow(`Test Skill's key ability: "${nothing}" isn't seeded`);
-    expect(seeder.seedClass(klass("Test Class", { links: { bonusSpellAbility: nothing } }))).rejects.toThrow(
+    await expect(seeder.seedClass(klass("Test Class", { links: { bonusSpellAbility: nothing } }))).rejects.toThrow(
       `Test Class's bonusSpellAbility: "${nothing}" isn't seeded`,
     );
-    expect(seeder.seedSpells([spell("Test Bolt", 1, { links: { resistedBy: nothing } })])).rejects.toThrow(
+    await expect(seeder.seedSpells([spell("Test Bolt", 1, { links: { resistedBy: nothing } })])).rejects.toThrow(
       `Test Bolt's save: "${nothing}" isn't seeded`,
     );
   });

@@ -218,10 +218,10 @@ describe("RulesetPacksService", () => {
       name: "Secret Pack Ruleset",
       private: true,
     });
-    expect(RulesetPacksService.getPack(strangerSession, privateFork.id)).rejects.toEqual(
+    await expect(RulesetPacksService.getPack(strangerSession, privateFork.id)).rejects.toEqual(
       new NotFoundError("Ruleset not found"),
     );
-    expect(RulesetPacksService.getPack(ownerSession, seed.rulesetId)).rejects.toEqual(
+    await expect(RulesetPacksService.getPack(ownerSession, seed.rulesetId)).rejects.toEqual(
       new UnprocessableEntityError("Only user-created forked rulesets can be exported as packs"),
     );
 
@@ -229,7 +229,7 @@ describe("RulesetPacksService", () => {
     const otherBaseRules = BASE_RULES_OPTIONS.find((rules) => rules !== DND35_BASE_RULES)!;
 
     // Mismatched base rules against explicit 3.5 base ruleset
-    expect(
+    await expect(
       RulesetPacksService.validatePack(ownerSession, {
         baseRulesetId: seed.rulesetId,
         pack: { ...basePack, baseRules: otherBaseRules },
@@ -252,7 +252,7 @@ describe("RulesetPacksService", () => {
       owned: [],
       requirements: [],
     };
-    expect(
+    await expect(
       RulesetPacksService.validatePack(ownerSession, {
         pack: { ...basePack, entities: [dupEntity, dupEntity] },
       }),
@@ -260,7 +260,7 @@ describe("RulesetPacksService", () => {
 
     // Duplicate packKey across distinct entity names
     const sharedKey = crypto.randomUUID();
-    expect(
+    await expect(
       RulesetPacksService.validatePack(ownerSession, {
         pack: {
           ...basePack,
@@ -273,7 +273,7 @@ describe("RulesetPacksService", () => {
     ).rejects.toEqual(new UnprocessableEntityError(`Pack contains duplicate key "${sharedKey}" on feats`));
 
     // Duplicate ruleset name on import
-    expect(
+    await expect(
       RulesetPacksService.importPack(ownerSession, {
         name: "Secret Pack Ruleset",
         pack: basePack,
@@ -754,7 +754,9 @@ describe("RulesetPacksService", () => {
       ...copyPack,
       entities: [{ ...backupEntity, name: "Guard Amulet" }],
     };
-    expect(RulesetPacksService.validatePackUpdate(ownerSession, copy.id, { pack: trueCollisionPack })).rejects.toEqual(
+    await expect(
+      RulesetPacksService.validatePackUpdate(ownerSession, copy.id, { pack: trueCollisionPack }),
+    ).rejects.toEqual(
       new ConflictError(
         'Cannot name items "Guard Amulet" because an in-use entity with that name must stay in this ruleset',
       ),
@@ -784,13 +786,13 @@ describe("RulesetPacksService", () => {
     });
     expect(editorUpdate.warnings.some((w) => w.includes("Skipped subscribing new extension"))).toBe(true);
     expect(await RulesetExtensions.findMany(db, { rulesetId: copy.id })).toEqual([]);
-    expect(RulesetPacksService.validatePackUpdate(viewerSession, copy.id, { pack: copyPack })).rejects.toEqual(
+    await expect(RulesetPacksService.validatePackUpdate(viewerSession, copy.id, { pack: copyPack })).rejects.toEqual(
       new ForbiddenError("Cannot edit another user's ruleset"),
     );
 
     // 4. Archived ruleset refuses pack updates with 409 ConflictError
     await RulesetsService.archiveRuleset(ownerSession, copy.id);
-    expect(RulesetPacksService.validatePackUpdate(ownerSession, copy.id, { pack: copyPack })).rejects.toEqual(
+    await expect(RulesetPacksService.validatePackUpdate(ownerSession, copy.id, { pack: copyPack })).rejects.toEqual(
       new ConflictError("This ruleset is archived"),
     );
   });

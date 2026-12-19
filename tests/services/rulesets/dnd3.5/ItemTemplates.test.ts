@@ -301,7 +301,7 @@ describe("Item templates", () => {
     });
 
     const lacking = { ...instance, name: "No Longsword", links: { madeFrom: NIL_UUID } };
-    expect(EntitiesService.createEntity(session, ruleset.id, "items", lacking)).rejects.toMatchObject({
+    await expect(EntitiesService.createEntity(session, ruleset.id, "items", lacking)).rejects.toMatchObject({
       message: `Item ${NIL_UUID} does not belong to this ruleset`,
       refusal: "invalid",
     });
@@ -367,7 +367,7 @@ describe("Item templates", () => {
     test("when an inherited one is edited, before any copy is made", async () => {
       const { session, ruleset, template } = await setup();
       const mace = await template("Heavy Mace");
-      expect(
+      await expect(
         EntitiesService.updateEntity(session, ruleset.id, "items", mace.id, {
           name: mace.name,
           links: { madeFrom: mace.id },
@@ -503,7 +503,7 @@ describe("Item templates", () => {
       await instance("Club");
       const club = await template("Club");
       const edit = { name: club.name, fields: { [ITEM_TYPE]: "Armor" } };
-      expect(EntitiesService.updateEntity(session, ruleset.id, "items", club.id, edit)).rejects.toThrow(
+      await expect(EntitiesService.updateEntity(session, ruleset.id, "items", club.id, edit)).rejects.toThrow(
         `Can't change the Weapon template "Club" to Armor while items are made from it: "My Club"`,
       );
       await expectRefusedWith(EntitiesService.updateEntity(session, ruleset.id, "items", club.id, edit), 422);
@@ -513,7 +513,7 @@ describe("Item templates", () => {
     test("refused for the items its source chain makes from it, counting them", async () => {
       const { session, ruleset, template } = await setup();
       const sword = await template("Longsword");
-      expect(
+      await expect(
         EntitiesService.updateEntity(session, ruleset.id, "items", sword.id, {
           name: sword.name,
           fields: { [ITEM_TYPE]: "Shield" },
@@ -574,14 +574,14 @@ describe("Item templates", () => {
       await createSecretBlade(sword.id, [ruleset.id]);
       const edit = { name: local.name, fields: { [ITEM_TYPE]: "Armor" } };
       const refusal = `Can't change the Weapon template "Bastard Sword" to Armor while items are made from it`;
-      expect(EntitiesService.updateEntity(session, ruleset.id, "items", local.id, edit)).rejects.toMatchObject({
+      await expect(EntitiesService.updateEntity(session, ruleset.id, "items", local.id, edit)).rejects.toMatchObject({
         message: `${refusal}: 1 in rulesets built on this one`,
         refusal: "unprocessable",
       });
 
       const blade = { name: "Public Blade", fields: { [ITEM_TYPE]: "Weapon" }, links: { madeFrom: local.id } };
       await EntitiesService.createEntity(session, ruleset.id, "items", blade);
-      expect(EntitiesService.updateEntity(session, ruleset.id, "items", local.id, edit)).rejects.toMatchObject({
+      await expect(EntitiesService.updateEntity(session, ruleset.id, "items", local.id, edit)).rejects.toMatchObject({
         message: `${refusal}: "Public Blade", and 1 in rulesets built on this one`,
       });
       expect(storedRecordOf(await Entities.findOne<Item>(db, { entityType: "items", id: local.id }))).toMatchObject({
@@ -632,7 +632,7 @@ describe("Item templates", () => {
       ["an item without a type", null],
     ])("refused as %s when created", async (_what, type) => {
       const { session, ruleset } = await setup();
-      expect(
+      await expect(
         EntitiesService.createEntity(session, ruleset.id, "items", {
           name: "Odd Template",
           fields: { [ITEM_TYPE]: type, [ITEM_IS_TEMPLATE]: true },

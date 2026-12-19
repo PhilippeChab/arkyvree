@@ -46,7 +46,7 @@ describe("EntitiesService: classes", () => {
       (await EntitiesService.createEntity(session, ruleset.id, "classes", { name: "Mage" })).fields[CLASS_HD],
     ).toBe(8);
     // A hit die the rules have no die for is refused, by its column
-    expect(
+    await expect(
       EntitiesService.createEntity(session, ruleset.id, "classes", { name: "Commoner", fields: { [CLASS_HD]: 0 } }),
     ).rejects.toMatchObject({
       issues: [{ category: `fields.${CLASS_HD}`, message: "Hit Die must be one of: 4, 6, 8, 10, 12" }],
@@ -187,6 +187,6 @@ describe("EntitiesService: classes", () => {
     const character = await createTestCharacter(user.id, { rulesetId: ruleset.id });
     await addCharacterLevel(character.id, level.id);
 
-    expect(EntitiesService.deleteEntity(session, ruleset.id, "classes", klass.id)).rejects.toThrow(ConflictError);
+    await expect(EntitiesService.deleteEntity(session, ruleset.id, "classes", klass.id)).rejects.toThrow(ConflictError);
   });
 });

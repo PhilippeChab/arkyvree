@@ -265,9 +265,11 @@ describe("reverting a fork's copy", () => {
     const character = await createTestCharacter(user.id, { rulesetId: fork.id });
     await addCharacterLevel(character.id, added.id);
 
-    expect(RulesetChangesService.revertOverride(session, fork.id, "classes", source.id)).rejects.toThrow(ConflictError);
+    await expect(RulesetChangesService.revertOverride(session, fork.id, "classes", source.id)).rejects.toThrow(
+      ConflictError,
+    );
     // In its rules' words: the levels the class added, and the class
-    expect(RulesetChangesService.revertOverride(session, fork.id, "classes", source.id)).rejects.toEqual(
+    await expect(RulesetChangesService.revertOverride(session, fork.id, "classes", source.id)).rejects.toEqual(
       new ConflictError("Cannot restore: characters took levels its parent's class doesn't have"),
     );
     expect(await Entities.findOne<Klass>(db, { entityType: "classes", id: copy.id })).toMatchObject({ id: copy.id });

@@ -104,14 +104,14 @@ describe("AttachmentsService", () => {
       const { session: owner } = await createTestUser();
       const { session: other } = await createTestUser();
 
-      expect(AttachmentsService.createDirectUpload(other, uploadParams(owner.userId))).rejects.toEqual(
+      await expect(AttachmentsService.createDirectUpload(other, uploadParams(owner.userId))).rejects.toEqual(
         new ForbiddenError("Not authorized to attach to this record"),
       );
     });
 
     test("rejects unknown record types", async () => {
       const { session } = await createTestUser();
-      expect(
+      await expect(
         AttachmentsService.createDirectUpload(session, {
           ...uploadParams(session.userId),
           recordType: "Mystery",
@@ -121,7 +121,7 @@ describe("AttachmentsService", () => {
 
     test("rejects uploads exceeding the per-type maxBytes", async () => {
       const { session } = await createTestUser();
-      expect(
+      await expect(
         AttachmentsService.createDirectUpload(session, {
           ...uploadParams(session.userId),
           byteSize: 10 * 1024 * 1024, // 10 MB > 5 MB cap for User
@@ -131,7 +131,7 @@ describe("AttachmentsService", () => {
 
     test("rejects uploads with disallowed contentType", async () => {
       const { session } = await createTestUser();
-      expect(
+      await expect(
         AttachmentsService.createDirectUpload(session, {
           ...uploadParams(session.userId),
           contentType: "application/pdf",
@@ -159,7 +159,7 @@ describe("AttachmentsService", () => {
       const { session: other } = await createTestUser();
       const character = await createTestCharacter(owner.userId);
 
-      expect(
+      await expect(
         AttachmentsService.createDirectUpload(other, {
           recordType: "Character",
           recordId: character.id,
@@ -173,7 +173,7 @@ describe("AttachmentsService", () => {
 
     test("Character: an unknown one is not found", async () => {
       const { session } = await createTestUser();
-      expect(
+      await expect(
         AttachmentsService.createDirectUpload(session, {
           recordType: "Character",
           recordId: NIL_UUID,
@@ -239,7 +239,7 @@ describe("AttachmentsService", () => {
       const key = presignCalls[0].key;
       stats.set(key, null);
 
-      expect(AttachmentsService.attach(session, direct.signedId)).rejects.toThrow(/Upload not found/);
+      await expect(AttachmentsService.attach(session, direct.signedId)).rejects.toThrow(/Upload not found/);
     });
 
     test("rejects attach when uploaded size does not match declared byteSize", async () => {
@@ -252,7 +252,9 @@ describe("AttachmentsService", () => {
       const key = presignCalls[0].key;
       stats.set(key, { size: 9999, etag: "wrong" });
 
-      expect(AttachmentsService.attach(session, direct.signedId)).rejects.toThrow(/does not match declared byteSize/);
+      await expect(AttachmentsService.attach(session, direct.signedId)).rejects.toThrow(
+        /does not match declared byteSize/,
+      );
     });
 
     test("rejects attach and deletes the stored object when uploaded bytes are not an allowed image", async () => {
@@ -272,7 +274,7 @@ describe("AttachmentsService", () => {
       const [data] = direct.signedId.split(".");
       const tampered = `${data}.AAAA`;
 
-      expect(AttachmentsService.attach(session, tampered)).rejects.toThrow(BadRequestError);
+      await expect(AttachmentsService.attach(session, tampered)).rejects.toThrow(BadRequestError);
     });
 
     test("rejects when caller no longer owns the target", async () => {
@@ -280,7 +282,7 @@ describe("AttachmentsService", () => {
       const { session: other } = await createTestUser();
       const direct = await AttachmentsService.createDirectUpload(owner, uploadParams(owner.userId));
 
-      expect(AttachmentsService.attach(other, direct.signedId)).rejects.toEqual(
+      await expect(AttachmentsService.attach(other, direct.signedId)).rejects.toEqual(
         new ForbiddenError("Not authorized to attach to this record"),
       );
     });
@@ -297,7 +299,7 @@ describe("AttachmentsService", () => {
         iat: Date.now() - 25 * 60 * 60 * 1000, // 25h ago
       });
 
-      expect(AttachmentsService.attach(session, expired)).rejects.toThrow(/expired/);
+      await expect(AttachmentsService.attach(session, expired)).rejects.toThrow(/expired/);
 
       // The direct-upload's own (fresh) signedId still works.
       const fresh = await AttachmentsService.attach(session, direct.signedId);
@@ -316,8 +318,8 @@ describe("AttachmentsService", () => {
       expect(result).toBeNull();
     });
 
-    test("refuses a record type that takes no attachments", () => {
-      expect(
+    test("refuses a record type that takes no attachments", async () => {
+      await expect(
         AttachmentsService.getAttachment({ recordType: "Campaign", recordId: NIL_UUID, name: "avatar" }),
       ).rejects.toThrow(BadRequestError);
     });
@@ -379,7 +381,7 @@ describe("AttachmentsService", () => {
 
     test("throws NotFoundError for an unknown attachment id", async () => {
       const { session } = await createTestUser();
-      expect(AttachmentsService.detach(session, NIL_UUID)).rejects.toThrow(NotFoundError);
+      await expect(AttachmentsService.detach(session, NIL_UUID)).rejects.toThrow(NotFoundError);
     });
 
     test("rejects detach when caller does not own the target", async () => {
@@ -388,7 +390,7 @@ describe("AttachmentsService", () => {
       const direct = await AttachmentsService.createDirectUpload(owner, uploadParams(owner.userId));
       const { attachment } = await AttachmentsService.attach(owner, direct.signedId);
 
-      expect(AttachmentsService.detach(other, attachment.id)).rejects.toEqual(
+      await expect(AttachmentsService.detach(other, attachment.id)).rejects.toEqual(
         new ForbiddenError("Not authorized to attach to this record"),
       );
     });

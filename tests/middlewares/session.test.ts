@@ -44,10 +44,10 @@ describe("findRequestSession", () => {
   });
 
   test("refuses no session, an unknown one and an expired one", async () => {
-    expect(findRequestSession(undefined)).rejects.toThrow(UnauthorizedError);
-    expect(findRequestSession(crypto.randomUUID())).rejects.toThrow(UnauthorizedError);
+    await expect(findRequestSession(undefined)).rejects.toThrow(UnauthorizedError);
+    await expect(findRequestSession(crypto.randomUUID())).rejects.toThrow(UnauthorizedError);
     const { session } = await createUserWithSession({ sessionExpiresAt: PAST });
-    expect(findRequestSession(session.id)).rejects.toThrow("Session expired");
+    await expect(findRequestSession(session.id)).rejects.toThrow("Session expired");
   });
 });
 

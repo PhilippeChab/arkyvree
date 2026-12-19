@@ -60,7 +60,7 @@ describe("A Pathfinder ruleset", () => {
   test("refuses a 3.5 feat pool for its feat, naming it", async () => {
     const general = await (await findOtherCoreRules()).idOf("aptitudes", "General");
     const fork = await forkCore();
-    expect(
+    await expect(
       EntitiesService.createEntity(session, fork.id, "feats", {
         name: `Homebrew ${uniqueId()}`,
         links: { listedIn: [{ toId: general }] },
@@ -73,7 +73,7 @@ describe("A Pathfinder ruleset", () => {
     const character = await createPf1Character(session, { abilities: { Strength: 15 } });
     for (const force of [false, true]) {
       const level = addLevel(session, character.id, "Fighter", 1, { hp: 10, feats: { General: [powerAttack] } }, force);
-      expect(level).rejects.toMatchObject({
+      await expect(level).rejects.toMatchObject({
         refusal: "invalid",
         message: `Feat ${powerAttack} does not belong to the character's ruleset`,
       });

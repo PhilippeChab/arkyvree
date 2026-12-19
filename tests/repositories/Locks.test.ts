@@ -28,7 +28,7 @@ test("a write takes its locks users first, then rulesets, campaigns, characters,
     await Locks.lockCharacters(tx, { ids: [] }, "share");
     await Locks.lockUser(tx, user.id, "share");
   });
-  expect(late).rejects.toEqual(
+  await expect(late).rejects.toEqual(
     new Error("Locks go users, rulesets, campaigns, characters, then other rows: a user's came too late"),
   );
 });

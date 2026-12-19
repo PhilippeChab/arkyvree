@@ -75,9 +75,9 @@ describe("EntitiesService: a class's skills", () => {
     expect(await skillIdsOf(ruleset.id, fighter.id)).toEqual([climb.id]);
     await EntityLinks.delete(db, { fromId: fighter.id, role: "classSkill", toId: climb.id });
 
-    expect(EntitiesService.removeEntityLink(session, ruleset.id, "classes", fighter.id, climb.id)).rejects.toThrow(
-      ConflictError,
-    );
+    await expect(
+      EntitiesService.removeEntityLink(session, ruleset.id, "classes", fighter.id, climb.id),
+    ).rejects.toThrow(ConflictError);
     const { items } = await Activities.findPage(db, { userId: user.id }, { limit: 10, page: 1 });
     expect(items.map((activity) => activity.type)).toEqual(["addClassSkill"]);
   });
@@ -86,10 +86,10 @@ describe("EntitiesService: a class's skills", () => {
     const { ruleset, fighter, climb } = await setup();
     const { session: other } = await createTestUserAndRuleset();
     // A private ruleset isn't revealed to a stranger
-    expect(EntitiesService.addEntityLink(other, ruleset.id, "classes", fighter.id, climb.id)).rejects.toThrow(
+    await expect(EntitiesService.addEntityLink(other, ruleset.id, "classes", fighter.id, climb.id)).rejects.toThrow(
       NotFoundError,
     );
-    expect(EntitiesService.removeEntityLink(other, ruleset.id, "classes", fighter.id, climb.id)).rejects.toThrow(
+    await expect(EntitiesService.removeEntityLink(other, ruleset.id, "classes", fighter.id, climb.id)).rejects.toThrow(
       NotFoundError,
     );
   });
@@ -106,14 +106,14 @@ describe("EntitiesService: a class's skills", () => {
       404,
     );
     // The skill an add sends is its body's: refused as invalid, by name
-    expect(
+    await expect(
       EntitiesService.addEntityLink(session, ruleset.id, "classes", fighter.id, other.climb.id),
     ).rejects.toMatchObject({
       message: `Skill ${other.climb.id} does not belong to this ruleset`,
       refusal: "invalid",
     });
     // A skill the class doesn't have, named in the rules' words
-    expect(
+    await expect(
       EntitiesService.removeEntityLink(session, ruleset.id, "classes", fighter.id, climb.id),
     ).rejects.toMatchObject({
       message: "Skill is not assigned to this class",
@@ -135,9 +135,9 @@ describe("EntitiesService: a class's skills", () => {
     const character = await createTestCharacter(user.id, { rulesetId: ruleset.id });
     await addCharacterLevel(character.id, classLevel.id);
 
-    expect(EntitiesService.removeEntityLink(session, ruleset.id, "classes", fighter.id, climb.id)).rejects.toThrow(
-      ConflictError,
-    );
+    await expect(
+      EntitiesService.removeEntityLink(session, ruleset.id, "classes", fighter.id, climb.id),
+    ).rejects.toThrow(ConflictError);
   });
 
   test("in a fork, reads the inherited class's skills and changes them on the fork's copy of the class", async () => {

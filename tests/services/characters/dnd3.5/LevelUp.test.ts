@@ -616,9 +616,9 @@ describe("finalizing several levels at once", () => {
     ];
     for (const [error, attempt] of refusals) {
       // One at a time: the test's transaction has a single connection.
-      expect(attempt()).rejects.toThrow(error);
+      await expect(attempt()).rejects.toThrow(error);
     }
-    expect(finalizeBatch(ctx, NIL_UUID, fighterLevels(1), {})).rejects.toThrow(NotFoundError);
+    await expect(finalizeBatch(ctx, NIL_UUID, fighterLevels(1), {})).rejects.toThrow(NotFoundError);
   });
 });
 
@@ -630,7 +630,7 @@ describe("a pool's room", () => {
     const plan = { skills: { Climb: 16 }, feats: { General: GENERAL_THREE, "Fighter Bonus Feat": ["Dodge"] } };
     for (const force of [false, true]) {
       const characterId = await createSeedCharacter(ctx);
-      expect(finalizeBatch(ctx, characterId, fighterLevels(1), plan, force)).rejects.toThrow(
+      await expect(finalizeBatch(ctx, characterId, fighterLevels(1), plan, force)).rejects.toThrow(
         "General: 3 picked, room for 2",
       );
     }
@@ -641,7 +641,7 @@ describe("a pool's room", () => {
     const characterId = await createSeedCharacter(ctx, "wizard");
     const schools = ["Prohibit Illusion", "Prohibit Necromancy", "Prohibit Enchantment"];
     const plan = { ...WIZARD_1, feats: { ...WIZARD_1.feats, "Prohibited School": schools } };
-    expect(levelUp(session, ctx, characterId, "Wizard", 1, plan, true)).rejects.toThrow(
+    await expect(levelUp(session, ctx, characterId, "Wizard", 1, plan, true)).rejects.toThrow(
       "Prohibited School: 3 picked, room for 2",
     );
   });
@@ -649,7 +649,8 @@ describe("a pool's room", () => {
   test("refuses an edit's picks a pool has no room for, forced or not", async () => {
     const { resave } = await setupFighter();
     const plan = { feats: { General: GENERAL_THREE, "Fighter Bonus Feat": ["Improved Initiative"] } };
-    for (const force of [false, true]) expect(resave(plan, force)).rejects.toThrow("General: 3 picked, room for 2");
+    for (const force of [false, true])
+      await expect(resave(plan, force)).rejects.toThrow("General: 3 picked, room for 2");
   });
 
   test("fits a preview's picks to their pools: a pool past its room drops its latest", async () => {
@@ -750,12 +751,12 @@ describe("a pick a level takes twice", () => {
     for (const force of [false, true]) {
       const fighterId = await createSeedCharacter(ctx);
       const plan = { skills: FIGHTER_1_SKILLS, feats: powerAttackTwice };
-      expect(finalizeBatch(ctx, fighterId, fighterLevels(1), plan, force)).rejects.toMatchObject({
+      await expect(finalizeBatch(ctx, fighterId, fighterLevels(1), plan, force)).rejects.toMatchObject({
         message: 'Non-stackable feat "Power Attack" cannot be picked more than once',
         refusal: "invalid",
       });
       const sorcererId = await createSeedCharacter(ctx, "sorcerer");
-      expect(levelUp(session, ctx, sorcererId, "Sorcerer", 1, lightTwice, force)).rejects.toMatchObject({
+      await expect(levelUp(session, ctx, sorcererId, "Sorcerer", 1, lightTwice, force)).rejects.toMatchObject({
         message: 'Spell "Light" cannot be picked more than once at a level',
         refusal: "invalid",
       });
@@ -770,7 +771,7 @@ describe("a pick a level takes twice", () => {
       General: ["Power Attack", "Power Attack"],
       "Fighter Bonus Feat": ["Improved Initiative"],
     };
-    expect(resave({ feats: powerAttackTwice }, true)).rejects.toThrow(
+    await expect(resave({ feats: powerAttackTwice }, true)).rejects.toThrow(
       'Non-stackable feat "Power Attack" cannot be picked more than once',
     );
   });
@@ -820,7 +821,7 @@ describe("previewing a level-up", () => {
     // Only a character's first level gets ×4.
     const second = await preview(ctx, characterId, [["Fighter", 2]]);
     expect(stepAnswerOf(second, "skills", "spend").perAdvancement).toEqual([4]);
-    expect(preview(ctx, NIL_UUID, fighter(1))).rejects.toThrow(NotFoundError);
+    await expect(preview(ctx, NIL_UUID, fighter(1))).rejects.toThrow(NotFoundError);
   });
 
   test("shows the base attributes, raised only by the increases chosen at the levels that take one", async () => {
@@ -1045,11 +1046,11 @@ describe("a spell known once in its class list", () => {
       const savedId = await createSeedCharacter(ctx, "sorcerer", { fields: { [CHARACTER_XP]: 1000 } });
       await levelUp(session, ctx, savedId, "Sorcerer", 1, SORCERER_1);
       const lightAgain = { ...SORCERER_2, spells: { "Sorcerer Spells": ["Light"] } };
-      expect(levelUp(session, ctx, savedId, "Sorcerer", 2, lightAgain, force)).rejects.toMatchObject(KNOWN_LIGHT);
+      await expect(levelUp(session, ctx, savedId, "Sorcerer", 2, lightAgain, force)).rejects.toMatchObject(KNOWN_LIGHT);
 
       const plannedId = await createSeedCharacter(ctx, "sorcerer", { fields: { [CHARACTER_XP]: 1000 } });
       const plan = { ...SORCERER_1_TO_2, spells: { "Sorcerer Spells": lightTwice } };
-      expect(finalizeBatch(ctx, plannedId, levelsOf("Sorcerer", [4, 4]), plan, force)).rejects.toMatchObject(
+      await expect(finalizeBatch(ctx, plannedId, levelsOf("Sorcerer", [4, 4]), plan, force)).rejects.toMatchObject(
         KNOWN_LIGHT,
       );
     }
@@ -1067,7 +1068,7 @@ describe("a spell known once in its class list", () => {
       operator: "set",
     });
     for (const force of [false, true]) {
-      expect(levelUp(session, ctx, characterId, "Wizard", 1, WIZARD_1, force)).rejects.toMatchObject({
+      await expect(levelUp(session, ctx, characterId, "Wizard", 1, WIZARD_1, force)).rejects.toMatchObject({
         message: 'Spell "Magic Missile" is already known in Wizard Spells',
         refusal: "invalid",
       });
@@ -1141,7 +1142,9 @@ describe("a spell known once in its class list", () => {
     const sorcererLight = { spells: { "Sorcerer Spells": ["Light"] } };
     const lightLevel = { hp: 4, ...sorcererLight };
     for (const force of [false, true])
-      expect(levelUp(session, ctx, characterId, "Sorcerer", 1, lightLevel, force)).rejects.toMatchObject(KNOWN_LIGHT);
+      await expect(levelUp(session, ctx, characterId, "Sorcerer", 1, lightLevel, force)).rejects.toMatchObject(
+        KNOWN_LIGHT,
+      );
     const previewed = await preview(ctx, characterId, [["Sorcerer", 1]], undefined, sorcererLight);
     expect(pickSteps(previewed).spells.fitted[ctx.aptMap["Sorcerer Spells"]]).toEqual([]);
   });
@@ -1163,7 +1166,7 @@ describe("a spell known once in its class list", () => {
     // Its step keeps its own Light, and drops a spell the first level knows, as its save refuses it
     const answer = await editAnswer(characterId, second.id, { spells: { [sorcererSpells]: [light, detectMagic] } });
     expect(pickSteps(answer).spells.fitted[sorcererSpells]).toEqual([light]);
-    expect(resaveAsRead(characterId, second.id, { [sorcererSpells]: [detectMagic] })).rejects.toMatchObject({
+    await expect(resaveAsRead(characterId, second.id, { [sorcererSpells]: [detectMagic] })).rejects.toMatchObject({
       message: 'Spell "Detect Magic" is already known in Sorcerer Spells',
       refusal: "invalid",
     });
@@ -1185,7 +1188,9 @@ describe("a feat that doesn't stack, held once", () => {
     const previewed = await preview(ctx, elf, [["Wizard", 1]], undefined, { feats: plan.feats });
     expect(pickSteps(previewed).feats.fitted[ctx.aptMap["General"]]).toEqual([]);
     for (const force of [false, true])
-      expect(levelUp(session, ctx, elf, "Wizard", 1, plan, force)).rejects.toMatchObject(alreadyHeld(proficiency));
+      await expect(levelUp(session, ctx, elf, "Wizard", 1, plan, force)).rejects.toMatchObject(
+        alreadyHeld(proficiency),
+      );
   });
 
   test("refuses a feat another level picked, forced or not, as the picker leaves it out and the preview drops it", async () => {
@@ -1198,7 +1203,7 @@ describe("a feat that doesn't stack, held once", () => {
     const previewed = await preview(ctx, characterId, [["Fighter", 2]], undefined, { feats: plan.feats });
     expect(pickSteps(previewed).feats.fitted[ctx.aptMap["Fighter Bonus Feat"]]).toEqual([]);
     for (const force of [false, true]) {
-      expect(levelUp(session, ctx, characterId, "Fighter", 2, plan, force)).rejects.toMatchObject(
+      await expect(levelUp(session, ctx, characterId, "Fighter", 2, plan, force)).rejects.toMatchObject(
         alreadyHeld("Power Attack"),
       );
     }
@@ -1238,7 +1243,7 @@ describe("a feat that doesn't stack, held once", () => {
       [bonus]: [ctx.featMap["Improved Initiative"]],
     });
     const ironWill = { General: ["Power Attack", "Iron Will"], "Fighter Bonus Feat": ["Improved Initiative"] };
-    expect(resave({ feats: ironWill }, true)).rejects.toMatchObject(alreadyHeld("Iron Will"));
+    await expect(resave({ feats: ironWill }, true)).rejects.toMatchObject(alreadyHeld("Iron Will"));
 
     // Track, picked at a fighter's first level before a ranger's granted it
     const trackerId = await createSeedCharacter(ctx, "fighter", { fields: { [CHARACTER_XP]: 1000 } });
@@ -1287,7 +1292,9 @@ describe("a pick the level's other picks give", () => {
         first,
       );
       for (const force of [false, true])
-        expect(levelUp(session, ctx, characterId, "Cleric", 1, plan, force)).rejects.toMatchObject(alreadyHeld(FOCUS));
+        await expect(levelUp(session, ctx, characterId, "Cleric", 1, plan, force)).rejects.toMatchObject(
+          alreadyHeld(FOCUS),
+        );
     }
     const level = await levelUp(
       session,
@@ -1338,7 +1345,7 @@ describe("a pick the level's other picks give", () => {
       expect(pickSteps(previewed).spells.fitted[sorcererSpells]).toEqual(kept.map((name) => ctx.spellMap[name]));
       const plan = { ...SORCERER_1, spells: { "Sorcerer Spells": picks.filter((name) => name !== "Resistance") } };
       for (const force of [false, true])
-        expect(levelUp(session, ctx, characterId, "Sorcerer", 1, plan, force)).rejects.toMatchObject(KNOWN_LIGHT);
+        await expect(levelUp(session, ctx, characterId, "Sorcerer", 1, plan, force)).rejects.toMatchObject(KNOWN_LIGHT);
     }
     const level = await levelUp(session, ctx, characterId, "Sorcerer", 1, {
       ...SORCERER_1,
@@ -1362,7 +1369,7 @@ describe("a pick the level's other picks give", () => {
     const previewed = await preview(ctx, characterId, [["Sorcerer", 1]], undefined, plan);
     expect(pickSteps(previewed).feats.fitted[ctx.aptMap["General"]]).toEqual([ctx.featMap["Toughness"]]);
     for (const force of [false, true]) {
-      expect(levelUp(session, ctx, characterId, "Sorcerer", 1, plan, force)).rejects.toMatchObject(
+      await expect(levelUp(session, ctx, characterId, "Sorcerer", 1, plan, force)).rejects.toMatchObject(
         alreadyHeld("Iron Will"),
       );
     }
@@ -1388,7 +1395,7 @@ describe("a pick the level's other picks give", () => {
       ["Cleric", 1, 8],
     ];
     for (const force of [false, true])
-      expect(finalizeBatch(ctx, characterId, batch, plan, force)).rejects.toMatchObject(alreadyHeld(FOCUS));
+      await expect(finalizeBatch(ctx, characterId, batch, plan, force)).rejects.toMatchObject(alreadyHeld(FOCUS));
   });
 
   test("keeps the pick whose name comes first of two that each give the other, whatever their order", async () => {
@@ -1417,7 +1424,7 @@ describe("a pick the level's other picks give", () => {
       const previewed = await preview(forkCtx, characterId, [["Fighter", 1]], undefined, { feats: plan.feats });
       expect(pickSteps(previewed).feats.fitted[general]).toEqual([fortitude.id]);
       for (const force of [false, true]) {
-        expect(levelUp(session, forkCtx, characterId, "Fighter", 1, plan, force)).rejects.toMatchObject(
+        await expect(levelUp(session, forkCtx, characterId, "Fighter", 1, plan, force)).rejects.toMatchObject(
           alreadyHeld("Iron Will"),
         );
       }
@@ -1445,7 +1452,7 @@ describe("a pick the level's other picks give", () => {
     for (const force of [false, true]) {
       const plan = levelEditPlan({ hp: 8 }, { skills, feats: focused.feats });
       const edit = CharacterAdvancementsService.updateSavedAdvancement(session, characterId, level.id, plan, force);
-      expect(edit).rejects.toMatchObject(alreadyHeld(FOCUS));
+      await expect(edit).rejects.toMatchObject(alreadyHeld(FOCUS));
     }
   });
 
@@ -1487,7 +1494,7 @@ describe("a pick the level's other picks give", () => {
         levelEditPlan({ hp: 4 }, lightPicks),
         force,
       );
-      expect(edit).rejects.toMatchObject(KNOWN_LIGHT);
+      await expect(edit).rejects.toMatchObject(KNOWN_LIGHT);
     }
   });
 });
@@ -1549,7 +1556,9 @@ describe("a pick sent by the id of what the fork copied", () => {
     const previewed = await preview(ctx, characterId, [["Fighter", 2]], undefined, { feats: again.feats });
     expect(pickSteps(previewed).feats.fitted[ctx.aptMap["Fighter Bonus Feat"]]).toEqual([]);
     for (const force of [false, true])
-      expect(levelUp(session, ctx, characterId, "Fighter", 2, again, force)).rejects.toMatchObject(alreadyHeld(name));
+      await expect(levelUp(session, ctx, characterId, "Fighter", 2, again, force)).rejects.toMatchObject(
+        alreadyHeld(name),
+      );
 
     // Its edit, once saved with another feat
     const second = await levelUp(session, ctx, characterId, "Fighter", 2, FIGHTER_LEVELS[1]);
@@ -1557,7 +1566,7 @@ describe("a pick sent by the id of what the fork copied", () => {
     for (const force of [false, true]) {
       const plan = levelEditPlan({ hp: 8 }, { skills, feats });
       const edit = CharacterAdvancementsService.updateSavedAdvancement(session, characterId, second.id, plan, force);
-      expect(edit).rejects.toMatchObject(alreadyHeld(name));
+      await expect(edit).rejects.toMatchObject(alreadyHeld(name));
     }
 
     // A level that picks it by both ids
@@ -1570,7 +1579,7 @@ describe("a pick sent by the id of what the fork copied", () => {
       otherId,
       levelUpPlan(levels, { skills, feats: bothIds }),
     );
-    expect(levelUpBoth).rejects.toMatchObject(twice);
+    await expect(levelUpBoth).rejects.toMatchObject(twice);
   });
 
   test("previews and saves a skill and a spell list picked by their sources' ids as their copies", async () => {
@@ -1606,7 +1615,7 @@ describe("a character's last level", () => {
     // Two levels left: a plan's third, of another class, goes past 20
     const characterId = await createFighterAt(ctx, 18);
     for (const force of [false, true]) {
-      expect(finalizeBatch(ctx, characterId, levelsOf("Rogue", [6, 6, 6]), {}, force)).rejects.toMatchObject(
+      await expect(finalizeBatch(ctx, characterId, levelsOf("Rogue", [6, 6, 6]), {}, force)).rejects.toMatchObject(
         pastLastLevel(2),
       );
     }
@@ -1615,7 +1624,7 @@ describe("a character's last level", () => {
       ["Rogue", 2],
       ["Rogue", 3],
     ];
-    expect(preview(ctx, characterId, threeRogueLevels)).rejects.toMatchObject(pastLastLevel(2));
+    await expect(preview(ctx, characterId, threeRogueLevels)).rejects.toMatchObject(pastLastLevel(2));
     expect(
       (
         await preview(ctx, characterId, [
@@ -1636,7 +1645,7 @@ describe("a character's last level", () => {
     };
     const atLast = await createFighterAt(ctx, 20);
     expect(await levelsLeft(atLast)).toEqual(new Set([0]));
-    expect(finalizeBatch(ctx, atLast, levelsOf("Rogue", [6]), {}, true)).rejects.toMatchObject(pastLastLevel(0));
+    await expect(finalizeBatch(ctx, atLast, levelsOf("Rogue", [6]), {}, true)).rejects.toMatchObject(pastLastLevel(0));
     expect(await levelsLeft(await createFighterAt(ctx, 18))).toEqual(new Set([2]));
   });
 
@@ -1649,12 +1658,14 @@ describe("a character's last level", () => {
     const left = await getStepOptions(session, characterId, "class-plan", { steps: {} }, {}, { limit: 20 });
     if (left.grouped) throw new Error("Expected the classes ungrouped");
     expect(new Set(left.items.map((klass) => klass.track?.left))).toEqual(new Set([2]));
-    expect(finalizeBatch(ctx, characterId, levelsOf("Rogue", [6, 6, 6]), {}, true)).rejects.toMatchObject(
+    await expect(finalizeBatch(ctx, characterId, levelsOf("Rogue", [6, 6, 6]), {}, true)).rejects.toMatchObject(
       pastLastLevel(2, 22),
     );
     // Its 21st and 22nd levels save, then none more
     await finalizeBatch(ctx, characterId, levelsOf("Rogue", [6, 6]), {}, true);
-    expect(finalizeBatch(ctx, characterId, [["Rogue", 3, 6]], {}, true)).rejects.toMatchObject(pastLastLevel(0, 22));
+    await expect(finalizeBatch(ctx, characterId, [["Rogue", 3, 6]], {}, true)).rejects.toMatchObject(
+      pastLastLevel(0, 22),
+    );
   });
 
   test("hides the epic feats from a level up's picks below 21st level, and offers them from it", async () => {
@@ -1839,8 +1850,8 @@ describe("a character's level in a class", () => {
 describe("re-saving a level", () => {
   test("refuses ranks above the level's cap, and a pool left unspent", async () => {
     const { resave } = await setupFighter();
-    expect(resave({ skills: { Climb: 8, Intimidate: 4, Jump: 4 } })).rejects.toThrow("rank");
-    expect(
+    await expect(resave({ skills: { Climb: 8, Intimidate: 4, Jump: 4 } })).rejects.toThrow("rank");
+    await expect(
       resave({ feats: { General: ["Power Attack", "Great Fortitude"], "Fighter Bonus Feat": [] } }),
     ).rejects.toThrow(/Fighter Bonus Feat.*unspent/);
   });
@@ -1886,16 +1897,16 @@ describe("re-saving a level", () => {
     const level = await levelUp(session, ctx, characterId, "Wizard", 1, plan);
     const { skills, feats, spells } = picks(ctx, { ...plan, feats: { ...plan.feats, "Prohibited School": [] } });
     const edit = levelEditPlan({ hp: 4 }, { skills, feats, spells });
-    expect(CharacterAdvancementsService.updateSavedAdvancement(session, characterId, level.id, edit)).rejects.toThrow(
-      /Prohibited School.*unspent/,
-    );
+    await expect(
+      CharacterAdvancementsService.updateSavedAdvancement(session, characterId, level.id, edit),
+    ).rejects.toThrow(/Prohibited School.*unspent/);
   });
 
   describe("an ability increase", () => {
     test("is refused at a level that doesn't grant one, even forced", async () => {
       const { ctx, resave } = await setupFighter();
       for (const force of [false, true]) {
-        expect(resave({ entityId: ctx.abilityMap["Strength"] }, force)).rejects.toThrow(
+        await expect(resave({ entityId: ctx.abilityMap["Strength"] }, force)).rejects.toThrow(
           "Ability increase is not available at this level",
         );
       }
@@ -1907,7 +1918,7 @@ describe("re-saving a level", () => {
         { advancementId: first.id, step: "abilities", entityId: ctx.abilityMap["Strength"], amount: 1 },
       ]);
       // The edit dialog sends the stored increase back.
-      expect(resave({ entityId: ctx.abilityMap["Strength"] })).rejects.toThrow(
+      await expect(resave({ entityId: ctx.abilityMap["Strength"] })).rejects.toThrow(
         "Ability increase is not available at this level",
       );
       await resave({ entityId: null });
@@ -1932,16 +1943,16 @@ describe("re-saving a level", () => {
           ),
           true,
         );
-      expect(save([{ entityId: strength, amount: 2 }])).rejects.toThrow(
+      await expect(save([{ entityId: strength, amount: 2 }])).rejects.toThrow(
         "Level 4: Ability increases must add up to 1 at this level",
       );
-      expect(
+      await expect(
         save([
           { entityId: strength, amount: 1 },
           { entityId: dexterity, amount: 1 },
         ]),
       ).rejects.toThrow("Level 4: Ability increases must add up to 1 at this level");
-      expect(
+      await expect(
         save([
           { entityId: strength, amount: 1 },
           { entityId: strength, amount: 1 },

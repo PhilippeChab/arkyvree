@@ -60,7 +60,7 @@ describe("a character's last change", () => {
 
     // The form's copy is still the stored one, and a copy older than its save is refused
     await CharactersService.updateCharacter(session, characterId, { notes: "Saved", updatedAt: opened.updatedAt });
-    expect(
+    await expect(
       CharactersService.updateCharacter(session, characterId, { notes: "Stale", updatedAt: opened.updatedAt }),
     ).rejects.toThrow(ConflictError);
   });

@@ -129,10 +129,10 @@ describe("CampaignDocumentFilesService", () => {
       fileOf(DOCX, "maps.zip"),
       fileOf(TEXT, "letter.docx"),
     ];
-    for (const file of files) expect(upload(file)).rejects.toEqual(refused);
+    for (const file of files) await expect(upload(file)).rejects.toEqual(refused);
     const large = new Uint8Array(MAX_DOCUMENT_FILE_BYTES + 1);
     large.set(PNG);
-    expect(upload(fileOf(large, "huge.png"))).rejects.toEqual(
+    await expect(upload(fileOf(large, "huge.png"))).rejects.toEqual(
       new BadRequestError(`File exceeds maximum size of ${MAX_DOCUMENT_FILE_BYTES} bytes`),
     );
     // What a refused upload stored is removed, and no document is left without its file
@@ -153,7 +153,7 @@ describe("CampaignDocumentFilesService", () => {
 
     // A control character past its head, and a file past what a document takes, refused midway; nothing is kept
     const late = streamedOf([encode("Meet me at the old mill."), new Uint8Array([0x00])], "late.txt");
-    expect(upload(late)).rejects.toEqual(
+    await expect(upload(late)).rejects.toEqual(
       new BadRequestError(
         "The file isn't a picture, a PDF, a Word document (.docx) or a text file (.txt or .md, saved as UTF-8)",
       ),
@@ -161,7 +161,7 @@ describe("CampaignDocumentFilesService", () => {
     const chunk = new Uint8Array(MAX_DOCUMENT_FILE_BYTES / 2);
     chunk.set(PNG);
     const huge = streamedOf([chunk, new Uint8Array(MAX_DOCUMENT_FILE_BYTES / 2), new Uint8Array(1)], "huge.png");
-    expect(upload(huge)).rejects.toEqual(
+    await expect(upload(huge)).rejects.toEqual(
       new BadRequestError(`File exceeds maximum size of ${MAX_DOCUMENT_FILE_BYTES} bytes`),
     );
     // A body cut off midway (its client gone) is the client's doing, refused as a bad request
@@ -175,7 +175,7 @@ describe("CampaignDocumentFilesService", () => {
           },
         }),
     };
-    expect(upload(cut)).rejects.toEqual(new BadRequestError("The upload was cut off before its end"));
+    await expect(upload(cut)).rejects.toEqual(new BadRequestError("The upload was cut off before its end"));
     expect(stored.size).toBe(1);
     expect((await CampaignDocumentsService.getDocuments(gm, campaign.id)).items).toHaveLength(1);
     expect(
@@ -191,7 +191,7 @@ describe("CampaignDocumentFilesService", () => {
 
   test("removes what it stored when the document is refused, and leaves none", async () => {
     const { gm, campaign, upload } = await setup();
-    expect(upload(fileOf(PNG, "map.png"), { parentId: NIL_UUID })).rejects.toMatchObject({
+    await expect(upload(fileOf(PNG, "map.png"), { parentId: NIL_UUID })).rejects.toMatchObject({
       message: "Folder not found in this campaign",
     });
     expect(stored.size).toBe(0);
@@ -230,10 +230,10 @@ describe("CampaignDocumentFilesService", () => {
         readerIds: [],
         visibility: "Public",
       });
-      expect(
+      await expect(
         CampaignDocumentFilesService.setDocumentFile(gm, campaign.id, item.id, fileOf(PNG, "map.png")),
       ).rejects.toEqual(new BadRequestError(`A ${kind.toLowerCase()} holds no file`));
-      expect(CampaignDocumentFilesService.getDocumentFile(gm, campaign.id, item.id)).rejects.toEqual(
+      await expect(CampaignDocumentFilesService.getDocumentFile(gm, campaign.id, item.id)).rejects.toEqual(
         new NotFoundError("File not found"),
       );
     }
@@ -246,17 +246,17 @@ describe("CampaignDocumentFilesService", () => {
     const hidden = await upload(fileOf(PNG, "twist.png"), { name: "Twist", visibility: "Private" });
     const notFound = new NotFoundError("Document not found in this campaign");
     for (const id of [hidden.id, NIL_UUID])
-      expect(CampaignDocumentFilesService.getDocumentFile(player, campaign.id, id)).rejects.toEqual(notFound);
+      await expect(CampaignDocumentFilesService.getDocumentFile(player, campaign.id, id)).rejects.toEqual(notFound);
 
     // A player's write is refused before anything is stored, or says which documents there are
     const refusal = new ForbiddenError("Only the Game Master can edit this campaign");
     const mine = { name: "Mine", parentId: null, readerIds: [], visibility: "Public" as const };
-    expect(
+    await expect(
       CampaignDocumentFilesService.createDocumentFile(player, campaign.id, mine, fileOf(PNG, "mine.png")),
     ).rejects.toEqual(refusal);
     for (const id of [hidden.id, shown.id, NIL_UUID]) {
       const write = CampaignDocumentFilesService.setDocumentFile(player, campaign.id, id, fileOf(PNG, "mine.png"));
-      expect(write).rejects.toEqual(refusal);
+      await expect(write).rejects.toEqual(refusal);
     }
     expect(stored.size).toBe(2);
   });
@@ -265,7 +265,7 @@ describe("CampaignDocumentFilesService", () => {
     const { gm, campaign, upload } = await setup();
     const map = await upload(fileOf(PNG, "map.png"));
     const other = await createTestCampaign(gm.userId);
-    expect(
+    await expect(
       CampaignDocumentFilesService.setDocumentFile(gm, other.campaign.id, map.id, fileOf(PNG, "map.png")),
     ).rejects.toEqual(new NotFoundError("Document not found in this campaign"));
     const mine = { name: "Mine", parentId: null, readerIds: [], visibility: "Public" as const };
@@ -274,7 +274,7 @@ describe("CampaignDocumentFilesService", () => {
       CampaignDocumentFilesService.createDocumentFile(gm, campaign.id, mine, fileOf(PNG, "map.png")),
       CampaignDocumentFilesService.setDocumentFile(gm, campaign.id, map.id, fileOf(PNG, "map.png")),
     ])
-      expect(write).rejects.toEqual(new ConflictError("This campaign is archived"));
+      await expect(write).rejects.toEqual(new ConflictError("This campaign is archived"));
     expect(stored.size).toBe(1);
   });
 
@@ -285,13 +285,15 @@ describe("CampaignDocumentFilesService", () => {
     const slot = { ...DOCUMENT_FILE_SLOT, recordId: shown.id };
     // They answer public URLs and refresh no document's readers
     const unsupported = new BadRequestError(`Unsupported record type: ${DOCUMENT_FILE_SLOT.recordType}`);
-    expect(AttachmentsService.getAttachment(slot)).rejects.toEqual(unsupported);
-    expect(
+    await expect(AttachmentsService.getAttachment(slot)).rejects.toEqual(unsupported);
+    await expect(
       AttachmentsService.setAttachment(gm, slot.recordType, slot.recordId, slot.name, fileOf(PNG, "map.png")),
     ).rejects.toEqual(unsupported);
     // A document keeps its file: none removes it but the document's delete
     const attachment = await Attachments.findOne(db, slot);
-    expect(AttachmentsService.detach(gm, attachment!.id)).rejects.toEqual(new NotFoundError("Attachment not found"));
+    await expect(AttachmentsService.detach(gm, attachment!.id)).rejects.toEqual(
+      new NotFoundError("Attachment not found"),
+    );
 
     // A direct upload is refused before anything is read of the document, whoever asks: its answer says nothing of it
     const { session: outsider } = await createTestUser("outsider");
@@ -302,7 +304,9 @@ describe("CampaignDocumentFilesService", () => {
     for (const [session, recordId] of [gm, player, outsider].flatMap((one) =>
       [shown.id, hidden.id, NIL_UUID].map((id) => [one, id] as const),
     ))
-      expect(AttachmentsService.createDirectUpload(session, { ...direct, recordId })).rejects.toEqual(throughRoute);
+      await expect(AttachmentsService.createDirectUpload(session, { ...direct, recordId })).rejects.toEqual(
+        throughRoute,
+      );
   });
 
   test("a document's delete takes its attachment, whose file the sweep reclaims", async () => {

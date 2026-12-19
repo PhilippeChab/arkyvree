@@ -145,7 +145,7 @@ describe("An update's activity", () => {
     expect([updated.name, updated.description]).toEqual([stored, "Rewritten"]);
     expect(await changesOf(session.userId, feat.id)).toEqual([{ field: "description", label: "Description" }]);
     // A name another than its own is still refused
-    expect(
+    await expect(
       EntitiesService.updateEntity(session, rulesetId, "feats", feat.id, {
         name: "Gizmo Phoenix",
       }),

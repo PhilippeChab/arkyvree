@@ -411,7 +411,7 @@ describe("EntitiesService: items", () => {
       const source = await EntitiesService.createEntity(session, ruleset.id, "items", { name: "Scroll" });
       const { session: other } = await createTestUserAndRuleset();
       // A private ruleset isn't revealed to a stranger
-      expect(
+      await expect(
         EntitiesService.createVariants(other, ruleset.id, "items", source.id, [{ name: "Stolen Scroll" }]),
       ).rejects.toThrow(NotFoundError);
     });

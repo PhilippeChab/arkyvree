@@ -86,7 +86,7 @@ describe("A D&D 5th Edition ruleset", () => {
     const [other] = await findOtherCoreRulesets();
     const general = await idIn(other.id, "aptitudes", "General");
     const fork = await forkCore();
-    expect(
+    await expect(
       EntitiesService.createEntity(session, fork.id, "feats", {
         name: `Homebrew ${uniqueId()}`,
         links: { listedIn: [{ toId: general }] },
@@ -108,7 +108,7 @@ describe("A D&D 5th Edition ruleset", () => {
         { hp: 10, feats: { "Ability Score Improvement": [powerAttack] } },
         force,
       );
-      expect(level).rejects.toMatchObject({
+      await expect(level).rejects.toMatchObject({
         refusal: "invalid",
         message: `Feat ${powerAttack} does not belong to the character's ruleset`,
       });

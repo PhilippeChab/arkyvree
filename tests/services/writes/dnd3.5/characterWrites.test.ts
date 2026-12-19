@@ -107,7 +107,7 @@ test("a character's write that waits on its ruleset's write past its lock wait i
     await blocker.query("BEGIN");
     const write = await addItem(character.id, rulesetId);
     await Locks.lockRulesetContent(createTestDbFromClient(blocker), rulesetId);
-    expect(write()).rejects.toMatchObject({ code: 409, message: BUSY_CHARACTER_MESSAGE });
+    await expect(write()).rejects.toMatchObject({ code: 409, message: BUSY_CHARACTER_MESSAGE });
   } finally {
     await blocker.query("ROLLBACK");
     blocker.release();

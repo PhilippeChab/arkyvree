@@ -155,7 +155,7 @@ test("The test data seeds the seed user's characters as written, each valid, wit
 test("A character's seed naming a race the ruleset doesn't seed is refused", async () => {
   const ctx = await getSeedCtx();
   const [{ name, description, fields }] = CHARACTERS;
-  expect(
+  await expect(
     createCharacter(db, ctx, {
       name,
       description,

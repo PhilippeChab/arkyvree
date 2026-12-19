@@ -77,10 +77,10 @@ describe("ruleset customization isolation", () => {
   test("COW itself refuses unrelated entities, in its rules' words", async () => {
     const { own, feat } = await setup();
     const edit = await editRuleset(CustomizationEdit, own);
-    expect(edit.cowOwner(db, "feats", feat.id)).rejects.toEqual(new NotFoundError("Feat not found"));
+    await expect(edit.cowOwner(db, "feats", feat.id)).rejects.toEqual(new NotFoundError("Feat not found"));
     // A kind that takes no customizations
     const skill = (await Entities.findOne(db, { entityType: "skills", rulesetId: own.rulesetId!, name: "Climb" }))!;
-    expect(edit.cowOwner(db, "skills", skill.id)).rejects.toEqual(new NotFoundError("Skill not found"));
+    await expect(edit.cowOwner(db, "skills", skill.id)).rejects.toEqual(new NotFoundError("Skill not found"));
   });
 
   test("COW refuses a customization gone since the client read it, in its rules' words", async () => {
@@ -92,7 +92,7 @@ describe("ruleset customization isolation", () => {
     }))!;
     const edit = await editRuleset(CustomizationEdit, own);
     // An inherited feat, copied by the change: its copy holds no such modifier
-    expect(edit.cowCustomization(db, "feats", feat.id, "modifier", NIL_UUID)).rejects.toEqual(
+    await expect(edit.cowCustomization(db, "feats", feat.id, "modifier", NIL_UUID)).rejects.toEqual(
       new NotFoundError("Modifier no longer exists; refresh the feat"),
     );
     // The ruleset's own modifier: it has no such requirement
@@ -102,7 +102,7 @@ describe("ruleset customization isolation", () => {
       description: "",
     });
     const modifier = await createModifier(local.id);
-    expect(edit.cowCustomization(db, "modifiers", modifier.id, "requirement", NIL_UUID)).rejects.toEqual(
+    await expect(edit.cowCustomization(db, "modifiers", modifier.id, "requirement", NIL_UUID)).rejects.toEqual(
       new NotFoundError("Requirement no longer exists; refresh the modifier"),
     );
   });
@@ -203,7 +203,7 @@ describe("modifier requirement ownership", () => {
       }),
       404,
     );
-    expect((await editRuleset(CustomizationEdit, own)).cowOwner(db, "modifiers", modifier.id)).rejects.toEqual(
+    await expect((await editRuleset(CustomizationEdit, own)).cowOwner(db, "modifiers", modifier.id)).rejects.toEqual(
       new NotFoundError("Feat not found"),
     );
     expect(await Requirements.findMany(db, { entityIds: [modifier.id], entityType: "modifiers" })).toHaveLength(0);
@@ -214,9 +214,9 @@ describe("modifier requirement ownership", () => {
     const modifier = await createModifier(feat.id);
     const edit = await editRuleset(CustomizationEdit, own);
     await Modifiers.update(db, { sourceType: "modifiers", sourceId: modifier.id }, { id: modifier.id });
-    expect(edit.cowOwner(db, "modifiers", modifier.id)).rejects.toEqual(new NotFoundError("Modifier not found"));
+    await expect(edit.cowOwner(db, "modifiers", modifier.id)).rejects.toEqual(new NotFoundError("Modifier not found"));
     await Modifiers.update(db, { sourceType: "feats", sourceId: crypto.randomUUID() }, { id: modifier.id });
-    expect(edit.cowOwner(db, "modifiers", modifier.id)).rejects.toEqual(new NotFoundError("Feat not found"));
+    await expect(edit.cowOwner(db, "modifiers", modifier.id)).rejects.toEqual(new NotFoundError("Feat not found"));
   });
 });
 

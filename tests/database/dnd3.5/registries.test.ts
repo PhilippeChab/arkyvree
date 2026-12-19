@@ -276,7 +276,7 @@ describe("The registry sync, which every migrate runs", () => {
     const without = declared((registries) => {
       registries.fieldDefs = registries.fieldDefs.filter((def) => def.field !== "SPELL_SCHOOL");
     });
-    expect(StoredRegistries.reconcile(db, without)).rejects.toThrow(
+    await expect(StoredRegistries.reconcile(db, without)).rejects.toThrow(
       `No module declares the field SPELL_SCHOOL of spells of ${DND35_BASE_RULES} any more, but rows still use it`,
     );
     expect(
