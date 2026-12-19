@@ -166,7 +166,7 @@ export const BASE_SHEET_STYLES = {
     borderColor: "#ccc",
     padding: 4,
     alignItems: "center",
-    backgroundColor: "#f0f8ff",
+    backgroundColor: "#f5f5f5",
   },
   skillsContainer: {
     flexDirection: "column",

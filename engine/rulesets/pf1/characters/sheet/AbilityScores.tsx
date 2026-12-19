@@ -7,7 +7,7 @@ import { formatSigned } from "@/shared/text.ts";
 import SheetFormat from "./SheetFormat.ts";
 
 /** The ability boxes a row holds (`styles.abilityBox`'s width): a last row short of them is filled with empty ones. */
-const ABILITIES_PER_ROW = 6;
+export const ABILITIES_PER_ROW = 6;
 
 /**
  * A character's ability scores (`block`, its sheet's), a box each, in the order its sheet lists them (the books' six
