@@ -303,10 +303,11 @@ describe("CampaignDocumentFilesService", () => {
     const direct = { ...slot, byteSize: 64, contentType: "image/png", filename: "map.png" };
     for (const [session, recordId] of [gm, player, outsider].flatMap((one) =>
       [shown.id, hidden.id, NIL_UUID].map((id) => [one, id] as const),
-    ))
+    )) {
       await expect(AttachmentsService.createDirectUpload(session, { ...direct, recordId })).rejects.toEqual(
         throughRoute,
       );
+    }
   });
 
   test("a document's delete takes its attachment, whose file the sweep reclaims", async () => {

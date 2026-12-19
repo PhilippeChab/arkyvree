@@ -107,10 +107,11 @@ describe("CampaignDocumentsService", () => {
         other.campaign.id,
         newDocument({ kind: "Folder" }),
       );
-      for (const parentId of [document.id, elsewhere.id, NIL_UUID])
+      for (const parentId of [document.id, elsewhere.id, NIL_UUID]) {
         await expect(add({ parentId })).rejects.toEqual(
           new UnprocessableEntityError("Folder not found in this campaign"),
         );
+      }
       await expect(add({ kind: "Folder", body: "text" })).rejects.toEqual(
         new BadRequestError("Only a note holds text"),
       );

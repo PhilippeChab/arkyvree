@@ -234,10 +234,11 @@ describe("RulesetSettingsService", () => {
     });
     expect(await savedLevel()).toMatchObject({ abilityIncreases: [] });
     expect(await strengthScore()).toBe(10);
-    for (const increases of [[strength], [{ ...strength, entityId: abilityMap["Dexterity"] }]])
+    for (const increases of [[strength], [{ ...strength, entityId: abilityMap["Dexterity"] }]]) {
       await expect(edit(increases)).rejects.toMatchObject({
         message: "Ability increase is not available at this level",
       });
+    }
     await edit([]);
     expect(await findPicks("abilities", [fourth])).toEqual([]);
   });

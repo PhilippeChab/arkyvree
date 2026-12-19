@@ -619,10 +619,11 @@ describe("a character's identity", () => {
       [`fields.${CHARACTER_ALIGNMENT}`, { [CHARACTER_ALIGNMENT]: "Lawful Stupid" }],
       [`fields.${CHARACTER_GENDER}`, { [CHARACTER_GENDER]: "Unknown" }],
     ];
-    for (const [category, fields] of edits)
+    for (const [category, fields] of edits) {
       await expect(CharactersService.updateCharacter(session, id, { fields })).rejects.toMatchObject(
         invalidAt(category),
       );
+    }
     // An alignment or a gender left unset keeps its value: the character always has one
     const fields = { [CHARACTER_XP]: 0, [CHARACTER_AGE]: null, [CHARACTER_ALIGNMENT]: null, [CHARACTER_GENDER]: null };
     const edited = await CharactersService.updateCharacter(session, id, { fields });

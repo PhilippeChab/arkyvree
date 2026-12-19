@@ -1141,10 +1141,11 @@ describe("a spell known once in its class list", () => {
     await finalizeBatch(ctx, characterId, [["Wizard", 1, 4]], { spells: { "Wizard Spells": ["Light"] } }, true);
     const sorcererLight = { spells: { "Sorcerer Spells": ["Light"] } };
     const lightLevel = { hp: 4, ...sorcererLight };
-    for (const force of [false, true])
+    for (const force of [false, true]) {
       await expect(levelUp(session, ctx, characterId, "Sorcerer", 1, lightLevel, force)).rejects.toMatchObject(
         KNOWN_LIGHT,
       );
+    }
     const previewed = await preview(ctx, characterId, [["Sorcerer", 1]], undefined, sorcererLight);
     expect(pickSteps(previewed).spells.fitted[ctx.aptMap["Sorcerer Spells"]]).toEqual([]);
   });
@@ -1187,10 +1188,11 @@ describe("a feat that doesn't stack, held once", () => {
     const plan = { ...WIZARD_1, feats: { ...WIZARD_1.feats, General: [proficiency] } };
     const previewed = await preview(ctx, elf, [["Wizard", 1]], undefined, { feats: plan.feats });
     expect(pickSteps(previewed).feats.fitted[ctx.aptMap["General"]]).toEqual([]);
-    for (const force of [false, true])
+    for (const force of [false, true]) {
       await expect(levelUp(session, ctx, elf, "Wizard", 1, plan, force)).rejects.toMatchObject(
         alreadyHeld(proficiency),
       );
+    }
   });
 
   test("refuses a feat another level picked, forced or not, as the picker leaves it out and the preview drops it", async () => {
@@ -1291,10 +1293,11 @@ describe("a pick the level's other picks give", () => {
         generalFeats.slice(0, 2).includes(FOCUS) ? [FOCUS, "Toughness"] : ["Toughness", FOCUS],
         first,
       );
-      for (const force of [false, true])
+      for (const force of [false, true]) {
         await expect(levelUp(session, ctx, characterId, "Cleric", 1, plan, force)).rejects.toMatchObject(
           alreadyHeld(FOCUS),
         );
+      }
     }
     const level = await levelUp(
       session,
@@ -1555,10 +1558,11 @@ describe("a pick sent by the id of what the fork copied", () => {
     const again = { ...FIGHTER_LEVELS[1], feats: { "Fighter Bonus Feat": [name] } };
     const previewed = await preview(ctx, characterId, [["Fighter", 2]], undefined, { feats: again.feats });
     expect(pickSteps(previewed).feats.fitted[ctx.aptMap["Fighter Bonus Feat"]]).toEqual([]);
-    for (const force of [false, true])
+    for (const force of [false, true]) {
       await expect(levelUp(session, ctx, characterId, "Fighter", 2, again, force)).rejects.toMatchObject(
         alreadyHeld(name),
       );
+    }
 
     // Its edit, once saved with another feat
     const second = await levelUp(session, ctx, characterId, "Fighter", 2, FIGHTER_LEVELS[1]);

@@ -108,11 +108,12 @@ describe("A new 3.5 character's creation", () => {
       [CHARACTER_ALIGNMENT, { ...fields, [CHARACTER_ALIGNMENT]: "Lawful Awesome" }],
       ["strength", { ...fields, strength: 18 }],
     ];
-    for (const [field, sent] of refused)
+    for (const [field, sent] of refused) {
       await expect(planOf(sent)).rejects.toMatchObject({
         refusal: "invalid",
         issues: [{ category: `fields.${field}` }],
       });
+    }
     await expect(planOf({})).rejects.toMatchObject({
       issues: [
         { category: `fields.${CHARACTER_ALIGNMENT}`, message: "Alignment is required" },
