@@ -121,7 +121,7 @@ describe("two entities of one name in partitions of their own", () => {
       const sameKind = others.find((row) => row.partition === partitions[0])!;
       const otherKind = others.find((row) => !partitions.includes(row.partition));
 
-      expect(EntitiesService.updateEntity(session, fork.id, type, sameKind.id, { name })).rejects.toEqual(
+      await expect(EntitiesService.updateEntity(session, fork.id, type, sameKind.id, { name })).rejects.toEqual(
         new ConflictError(`Name already exists in the source chain (an ancestor or subscribed extension): ${name}`),
       );
       // A new entity takes its kind's own partition, where no other has the name
@@ -181,10 +181,12 @@ describe("two entities of one name in partitions of their own", () => {
         `Name already exists in the source chain (an ancestor or subscribed extension): ${bonded.name}`,
       );
 
-      expect(EntitiesService.createEntity(session, fork.id, "classes", { name: bonded.name })).rejects.toEqual(taken);
-      expect(EntitiesService.updateEntity(session, fork.id, "classes", own.id, { name: bonded.name })).rejects.toEqual(
+      await expect(EntitiesService.createEntity(session, fork.id, "classes", { name: bonded.name })).rejects.toEqual(
         taken,
       );
+      await expect(
+        EntitiesService.updateEntity(session, fork.id, "classes", own.id, { name: bonded.name }),
+      ).rejects.toEqual(taken);
       refused++;
     }
     expect(refused).toBeGreaterThanOrEqual(2);

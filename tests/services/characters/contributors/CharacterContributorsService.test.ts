@@ -45,18 +45,18 @@ describe("CharacterContributorsService", () => {
     test("refuses strangers, the owner's own email, a second invite and an archived character", async () => {
       const { owner, ownerSession, invitee, character } = await setup(true);
       const { session: stranger } = await createTestUser("stranger");
-      expect(CharacterContributorsService.inviteContributor(stranger, character.id, "x@example.com")).rejects.toThrow(
-        NotFoundError,
-      );
-      expect(
+      await expect(
+        CharacterContributorsService.inviteContributor(stranger, character.id, "x@example.com"),
+      ).rejects.toThrow(NotFoundError);
+      await expect(
         CharacterContributorsService.inviteContributor(ownerSession, character.id, owner.emailAddress),
       ).rejects.toEqual(new UnprocessableEntityError("Cannot invite the character owner as a contributor"));
-      expect(
+      await expect(
         CharacterContributorsService.inviteContributor(ownerSession, character.id, invitee.emailAddress),
       ).rejects.toThrow(ConflictError);
 
       await CharactersService.archiveCharacter(ownerSession, character.id);
-      expect(
+      await expect(
         CharacterContributorsService.inviteContributor(ownerSession, character.id, "late@example.com"),
       ).rejects.toThrow(ConflictError);
     });
@@ -94,16 +94,16 @@ describe("CharacterContributorsService", () => {
     test("rejects an invite", async () => {
       const { inviteeSession, invite } = await setup(true);
       expect((await CharacterContributorsService.rejectInvite(inviteeSession, invite.id)).status).toBe("Rejected");
-      expect(CharacterContributorsService.acceptInvite(inviteeSession, invite.id)).rejects.toThrow(ConflictError);
+      await expect(CharacterContributorsService.acceptInvite(inviteeSession, invite.id)).rejects.toThrow(ConflictError);
     });
 
     test("refuses another user's invite, and an invite to a character archived since", async () => {
       const { ownerSession, inviteeSession, character, invite } = await setup(true);
       const { session: stranger } = await createTestUser("stranger");
-      expect(CharacterContributorsService.acceptInvite(stranger, invite.id)).rejects.toThrow(NotFoundError);
+      await expect(CharacterContributorsService.acceptInvite(stranger, invite.id)).rejects.toThrow(NotFoundError);
 
       await CharactersService.archiveCharacter(ownerSession, character.id);
-      expect(CharacterContributorsService.acceptInvite(inviteeSession, invite.id)).rejects.toThrow(ConflictError);
+      await expect(CharacterContributorsService.acceptInvite(inviteeSession, invite.id)).rejects.toThrow(ConflictError);
     });
   });
 
@@ -143,7 +143,7 @@ describe("CharacterContributorsService", () => {
     test("hides the invite from anyone else", async () => {
       const { invite } = await setup(true);
       const { session: stranger } = await createTestUser("stranger");
-      expect(CharacterContributorsService.getInvite(stranger, invite.id)).rejects.toThrow(NotFoundError);
+      await expect(CharacterContributorsService.getInvite(stranger, invite.id)).rejects.toThrow(NotFoundError);
     });
   });
 
@@ -155,7 +155,7 @@ describe("CharacterContributorsService", () => {
       expect((await list(ownerSession)).items.map((c) => c.email)).toEqual([invitee.emailAddress]);
       expect((await list(inviteeSession)).items).toHaveLength(1);
       const { session: stranger } = await createTestUser("stranger");
-      expect(list(stranger)).rejects.toThrow(NotFoundError);
+      await expect(list(stranger)).rejects.toThrow(NotFoundError);
     });
 
     test("answer, for each row, whether the reader removes it, as the policy decides: its owner, not a contributor", async () => {
@@ -227,13 +227,13 @@ describe("CharacterContributorsService", () => {
         revoked.character.id,
         revoked.invite.id,
       );
-      expect(
+      await expect(
         CharactersService.updateCharacter(revoked.inviteeSession, revoked.character.id, { notes: "after revoke" }),
       ).rejects.toThrow(NotFoundError);
 
       const left = await setup();
       await CharacterContributorsService.leaveCharacter(left.inviteeSession, left.character.id);
-      expect(
+      await expect(
         CharactersService.updateCharacter(left.inviteeSession, left.character.id, { notes: "after leaving" }),
       ).rejects.toThrow(NotFoundError);
     });
@@ -243,10 +243,14 @@ describe("CharacterContributorsService", () => {
       await CharactersService.updateCharacter(inviteeSession, character.id, { notes: "ok" });
       await CharactersService.enqueuePdf(inviteeSession, character.id);
 
-      expect(CharactersService.archiveCharacter(inviteeSession, character.id)).rejects.toThrow(NotFoundError);
-      expect(CharacterSharingService.generateShareToken(inviteeSession, character.id)).rejects.toThrow(NotFoundError);
-      expect(CharacterSharingService.revokeShareToken(inviteeSession, character.id)).rejects.toThrow(NotFoundError);
-      expect(
+      await expect(CharactersService.archiveCharacter(inviteeSession, character.id)).rejects.toThrow(NotFoundError);
+      await expect(CharacterSharingService.generateShareToken(inviteeSession, character.id)).rejects.toThrow(
+        NotFoundError,
+      );
+      await expect(CharacterSharingService.revokeShareToken(inviteeSession, character.id)).rejects.toThrow(
+        NotFoundError,
+      );
+      await expect(
         CharacterContributorsService.inviteContributor(inviteeSession, character.id, "x@example.com"),
       ).rejects.toThrow(ForbiddenError);
     });
@@ -254,7 +258,7 @@ describe("CharacterContributorsService", () => {
     test("are the only ones besides the owner who can edit", async () => {
       const { character } = await setup();
       const { session: stranger } = await createTestUser("stranger");
-      expect(CharactersService.updateCharacter(stranger, character.id, { notes: "nope" })).rejects.toThrow(
+      await expect(CharactersService.updateCharacter(stranger, character.id, { notes: "nope" })).rejects.toThrow(
         NotFoundError,
       );
     });

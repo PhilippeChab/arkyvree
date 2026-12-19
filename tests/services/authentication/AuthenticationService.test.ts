@@ -105,13 +105,13 @@ describe("AuthenticationService", () => {
         session: { userId: user.id },
         user: { id: user.id },
       });
-      expect(AuthenticationService.verifyEmail(account.emailAddress, code)).rejects.toThrow(BadRequestError);
+      await expect(AuthenticationService.verifyEmail(account.emailAddress, code)).rejects.toThrow(BadRequestError);
     });
 
     test("refuses a wrong or expired code", async () => {
       const account = credentials();
       const { user } = await AuthenticationService.signUp(account.emailAddress, account.password);
-      expect(AuthenticationService.verifyEmail(account.emailAddress, "000000")).rejects.toEqual(
+      await expect(AuthenticationService.verifyEmail(account.emailAddress, "000000")).rejects.toEqual(
         new UnauthorizedError("Invalid email or code"),
       );
 
@@ -120,7 +120,7 @@ describe("AuthenticationService", () => {
         .update(emailVerificationsInAccount)
         .set({ expiresAt: ago(1000) })
         .where(eq(emailVerificationsInAccount.id, verification.id));
-      expect(AuthenticationService.verifyEmail(account.emailAddress, verification.code)).rejects.toEqual(
+      await expect(AuthenticationService.verifyEmail(account.emailAddress, verification.code)).rejects.toEqual(
         new UnauthorizedError("Verification code expired"),
       );
     });
@@ -192,12 +192,12 @@ describe("AuthenticationService", () => {
     test("refuses an unknown email, a wrong password and an unverified email", async () => {
       const { account } = await signUpAndVerify();
       const invalid = new UnauthorizedError("Invalid email or password");
-      expect(AuthenticationService.signIn("nonexistent@example.com", "password1234")).rejects.toEqual(invalid);
-      expect(AuthenticationService.signIn(account.emailAddress, "wrong-password")).rejects.toEqual(invalid);
+      await expect(AuthenticationService.signIn("nonexistent@example.com", "password1234")).rejects.toEqual(invalid);
+      await expect(AuthenticationService.signIn(account.emailAddress, "wrong-password")).rejects.toEqual(invalid);
 
       const unverified = credentials();
       await AuthenticationService.signUp(unverified.emailAddress, unverified.password);
-      expect(AuthenticationService.signIn(unverified.emailAddress, unverified.password)).rejects.toEqual(
+      await expect(AuthenticationService.signIn(unverified.emailAddress, unverified.password)).rejects.toEqual(
         new EmailNotVerifiedError(),
       );
     });
@@ -216,7 +216,9 @@ describe("AuthenticationService", () => {
       );
 
       // A wrong password against it is refused, and leaves it as it is
-      expect(AuthenticationService.signIn(account.emailAddress, "wrong-password")).rejects.toThrow(UnauthorizedError);
+      await expect(AuthenticationService.signIn(account.emailAddress, "wrong-password")).rejects.toThrow(
+        UnauthorizedError,
+      );
       expect((await Users.findOne(db, { id: user.id }))!.passwordDigest).not.toStartWith("$argon2");
 
       await AuthenticationService.signIn(account.emailAddress, account.password);
@@ -228,7 +230,9 @@ describe("AuthenticationService", () => {
     const { session } = await signUpAndVerify();
     await AuthenticationService.signOut(session);
     expect(await Sessions.findOne(db, { id: session.id })).toBeUndefined();
-    expect(AuthenticationService.signOut(missingSession)).rejects.toEqual(new UnauthorizedError("Invalid session"));
+    await expect(AuthenticationService.signOut(missingSession)).rejects.toEqual(
+      new UnauthorizedError("Invalid session"),
+    );
   });
 
   test("reads the signed-in user without the password digest", async () => {
@@ -236,7 +240,9 @@ describe("AuthenticationService", () => {
     const me = await AuthenticationService.getCurrentUser(session);
     expect(me).toMatchObject({ id: user.id, emailAddress: account.emailAddress, createdAt: expect.any(String) });
     expect("passwordDigest" in me).toBe(false);
-    expect(AuthenticationService.getCurrentUser(missingSession)).rejects.toEqual(new InternalError("User not found"));
+    await expect(AuthenticationService.getCurrentUser(missingSession)).rejects.toEqual(
+      new InternalError("User not found"),
+    );
   });
 
   describe("the profile", () => {
@@ -279,8 +285,8 @@ describe("AuthenticationService", () => {
       const { session: first } = await signUpAndVerify();
       await AccountService.updateProfile(first, "uniqueusername", undefined);
       const { session } = await signUpAndVerify();
-      expect(AccountService.updateProfile(session, undefined, taken.emailAddress)).rejects.toThrow(ConflictError);
-      expect(AccountService.updateProfile(session, "uniqueusername", undefined)).rejects.toThrow(ConflictError);
+      await expect(AccountService.updateProfile(session, undefined, taken.emailAddress)).rejects.toThrow(ConflictError);
+      await expect(AccountService.updateProfile(session, "uniqueusername", undefined)).rejects.toThrow(ConflictError);
     });
 
     test("takes an email or a username a deleted account gave up, as signing up does", async () => {
@@ -314,15 +320,15 @@ describe("AuthenticationService", () => {
         .where(eq(usersInAccount.id, deleted.user.id));
 
       const emailTaken = new ConflictError("Email address already in use");
-      expect(AccountService.updateProfile(session, username, undefined)).rejects.toEqual(
+      await expect(AccountService.updateProfile(session, username, undefined)).rejects.toEqual(
         new ConflictError("Username already in use"),
       );
-      expect(AccountService.updateProfile(session, undefined, contested)).rejects.toEqual(emailTaken);
-      expect(AccountService.verifyEmailChange(session, await findVerificationCode(user.id))).rejects.toEqual(
+      await expect(AccountService.updateProfile(session, undefined, contested)).rejects.toEqual(emailTaken);
+      await expect(AccountService.verifyEmailChange(session, await findVerificationCode(user.id))).rejects.toEqual(
         emailTaken,
       );
-      expect(AuthenticationService.signUp(contested, deleted.account.password)).rejects.toEqual(emailTaken);
-      expect(signInAsGoogleAccount(googleAccount(contested))).rejects.toEqual(emailTaken);
+      await expect(AuthenticationService.signUp(contested, deleted.account.password)).rejects.toEqual(emailTaken);
+      await expect(signInAsGoogleAccount(googleAccount(contested))).rejects.toEqual(emailTaken);
     });
 
     test("answers a unique index's refusal as the check does, for a value another request claimed since", async () => {
@@ -332,24 +338,24 @@ describe("AuthenticationService", () => {
       await Users.update(db, { username }, { id: user.id });
       const other = await signUpAndVerify();
 
-      expect(
+      await expect(
         withTransaction((tx) => withTakenRefusal(() => Users.create(tx, { emailAddress: user.emailAddress }))),
       ).rejects.toEqual(new ConflictError("Email address already in use"));
-      expect(
+      await expect(
         withTransaction((tx) => withTakenRefusal(() => Users.update(tx, { username }, { id: other.user.id }))),
       ).rejects.toEqual(new ConflictError("Username already in use"));
       const unrelated = new InternalError("Could not create user");
-      expect(withTakenRefusal(() => Promise.reject(unrelated))).rejects.toBe(unrelated);
+      await expect(withTakenRefusal(() => Promise.reject(unrelated))).rejects.toBe(unrelated);
       expect((await Users.findOne(db, { id: other.user.id }))!.username).toBeNull();
     });
 
     test("refuses to confirm a new email with a wrong or expired code, without one pending, or once another account took it", async () => {
       const { session, user, account } = await signUpAndVerify();
-      expect(AccountService.verifyEmailChange(session, "123456")).rejects.toThrow(BadRequestError);
+      await expect(AccountService.verifyEmailChange(session, "123456")).rejects.toThrow(BadRequestError);
 
       const contested = `contested-${uniqueId()}@example.com`;
       await AccountService.updateProfile(session, undefined, contested);
-      expect(AccountService.verifyEmailChange(session, "000000")).rejects.toEqual(
+      await expect(AccountService.verifyEmailChange(session, "000000")).rejects.toEqual(
         new UnprocessableEntityError("Invalid code"),
       );
       const verification = (await EmailVerifications.findOne(db, { userId: user.id }))!;
@@ -361,13 +367,13 @@ describe("AuthenticationService", () => {
         { emailAddress: contested, emailVerifiedAt: new Date().toISOString() },
         { id: other.user.id },
       );
-      expect(AccountService.verifyEmailChange(session, verification.code)).rejects.toThrow(ConflictError);
+      await expect(AccountService.verifyEmailChange(session, verification.code)).rejects.toThrow(ConflictError);
 
       await db
         .update(emailVerificationsInAccount)
         .set({ expiresAt: ago(1000) })
         .where(eq(emailVerificationsInAccount.id, verification.id));
-      expect(AccountService.verifyEmailChange(session, verification.code)).rejects.toEqual(
+      await expect(AccountService.verifyEmailChange(session, verification.code)).rejects.toEqual(
         new UnprocessableEntityError("Verification code expired"),
       );
       expect((await Users.findOne(db, { id: user.id }))!.emailAddress).toBe(account.emailAddress);
@@ -375,9 +381,11 @@ describe("AuthenticationService", () => {
 
     test("resends a pending email's code after five minutes, and cancels the change", async () => {
       const { session, user, account } = await signUpAndVerify();
-      expect(AccountService.resendEmailChange(session)).rejects.toEqual(new BadRequestError("No pending email change"));
+      await expect(AccountService.resendEmailChange(session)).rejects.toEqual(
+        new BadRequestError("No pending email change"),
+      );
       await AccountService.updateProfile(session, undefined, `new-${account.emailAddress}`);
-      expect(AccountService.resendEmailChange(session)).rejects.toEqual(
+      await expect(AccountService.resendEmailChange(session)).rejects.toEqual(
         new BadRequestError("Please wait before requesting a new code"),
       );
 
@@ -394,12 +402,12 @@ describe("AuthenticationService", () => {
     });
   });
 
-  test("answers a signed-in request's refused check with a 422, so its session stays, and any other error as it is", () => {
+  test("answers a signed-in request's refused check with a 422, so its session stays, and any other error as it is", async () => {
     const refused = withSignedInRefusal(() => Promise.reject(new UnauthorizedError("Invalid code")));
-    expect(refused).rejects.toEqual(new UnprocessableEntityError("Invalid code"));
+    await expect(refused).rejects.toEqual(new UnprocessableEntityError("Invalid code"));
 
     const unrelated = new InternalError("Unrelated");
-    expect(withSignedInRefusal(() => Promise.reject(unrelated))).rejects.toBe(unrelated);
+    await expect(withSignedInRefusal(() => Promise.reject(unrelated))).rejects.toBe(unrelated);
   });
 
   describe("the password", () => {
@@ -410,10 +418,10 @@ describe("AuthenticationService", () => {
       const change = (currentPassword: string, newPassword: string) =>
         AccountService.updatePassword(session, currentPassword, newPassword);
 
-      expect(change("wrongpassword", "newpassword1234")).rejects.toEqual(
+      await expect(change("wrongpassword", "newpassword1234")).rejects.toEqual(
         new UnprocessableEntityError("Current password is incorrect"),
       );
-      expect(change(account.password, account.password)).rejects.toThrow(BadRequestError);
+      await expect(change(account.password, account.password)).rejects.toThrow(BadRequestError);
       expect(await change(account.password, "newpassword1234")).toEqual({ success: true });
 
       expect(await Sessions.findOne(db, { id: other.id })).toBeUndefined();
@@ -427,7 +435,7 @@ describe("AuthenticationService", () => {
     test("is set once for an account without one", async () => {
       const { session } = await createPasswordlessUser();
       expect(await AccountService.setPassword(session, "firstpassword1")).toEqual({ success: true });
-      expect(AccountService.setPassword(session, "second12345")).rejects.toThrow(BadRequestError);
+      await expect(AccountService.setPassword(session, "second12345")).rejects.toThrow(BadRequestError);
     });
 
     describe("forgotten", () => {
@@ -465,7 +473,7 @@ describe("AuthenticationService", () => {
         const resetWith = (code: string) =>
           AuthenticationService.resetPassword(account.emailAddress, code, "replacement1234");
 
-        expect(resetWith("000000")).rejects.toEqual(new UnauthorizedError("Invalid email or code"));
+        await expect(resetWith("000000")).rejects.toEqual(new UnauthorizedError("Invalid email or code"));
         expect(await resetWith(reset.code)).toEqual({ success: true });
 
         for (const { id } of [session, second]) expect(await Sessions.findOne(db, { id })).toBeUndefined();
@@ -483,7 +491,7 @@ describe("AuthenticationService", () => {
           .update(passwordResetsInAccount)
           .set({ expiresAt: ago(1000) })
           .where(eq(passwordResetsInAccount.id, reset.id));
-        expect(
+        await expect(
           AuthenticationService.resetPassword(account.emailAddress, reset.code, "newpassword1234"),
         ).rejects.toEqual(new UnauthorizedError("Reset code expired"));
       });
@@ -492,7 +500,7 @@ describe("AuthenticationService", () => {
 
   test("refuses to unlink a provider that isn't linked", async () => {
     const { session } = await signUpAndVerify();
-    expect(LinkedAccountsService.unlinkOauthAccount(session, "google")).rejects.toThrow(BadRequestError);
+    await expect(LinkedAccountsService.unlinkOauthAccount(session, "google")).rejects.toThrow(BadRequestError);
     expect(await LinkedAccountsService.getLinkedAccounts(session)).toEqual([]);
   });
 
@@ -535,7 +543,9 @@ describe("AuthenticationService", () => {
         { provider: "google" },
       ]);
       expect((await Users.findOne(db, { id: user.id }))?.passwordDigest).toBeNull();
-      expect(AuthenticationService.signIn(account.emailAddress, account.password)).rejects.toThrow(UnauthorizedError);
+      await expect(AuthenticationService.signIn(account.emailAddress, account.password)).rejects.toThrow(
+        UnauthorizedError,
+      );
     });
 
     test("links a verified account with its email, keeping the password its owner proved it with", async () => {
@@ -554,8 +564,8 @@ describe("AuthenticationService", () => {
       // A 409, as the race its index refuses is (`withGoogleLinkRefusal`), and as a taken username or email is
       await expectRefusedWith(linkGoogleAccountTo(session, sub), 409);
       await expectRefusedWith(linkGoogleAccountTo(other, sub), 409);
-      expect(linkGoogleAccountTo(session, sub)).rejects.toThrow("already linked to your account");
-      expect(linkGoogleAccountTo(other, sub)).rejects.toThrow("already linked to another user");
+      await expect(linkGoogleAccountTo(session, sub)).rejects.toThrow("already linked to your account");
+      await expect(linkGoogleAccountTo(other, sub)).rejects.toThrow("already linked to another user");
 
       // Signing in with it is signing in as that user, whatever email Google gives now
       expect((await signInAsGoogleAccount({ sub, email: `renamed-${uniqueId()}@example.com` })).user.id).toBe(
@@ -572,7 +582,7 @@ describe("AuthenticationService", () => {
       expect(await LinkedAccountsService.getLinkedAccounts(session)).toEqual([]);
 
       const { user } = await signInAsGoogleAccount(googleAccount());
-      expect(LinkedAccountsService.unlinkOauthAccount(makeSession(user.id), "google")).rejects.toThrow(
+      await expect(LinkedAccountsService.unlinkOauthAccount(makeSession(user.id), "google")).rejects.toThrow(
         "Set a password before unlinking",
       );
       expect(await LinkedAccountsService.getLinkedAccounts(makeSession(user.id))).toHaveLength(1);
@@ -595,13 +605,15 @@ describe("AuthenticationService", () => {
       expect(await Players.findMany(db, { userId: user.id })).toEqual([]);
       expect(await Sessions.findOne(db, { id: session.id })).toBeUndefined();
       expect(await Rulesets.findOne(db, { id: ruleset.id })).toMatchObject({ userId: null });
-      expect(AuthenticationService.signIn(account.emailAddress, account.password)).rejects.toThrow(UnauthorizedError);
+      await expect(AuthenticationService.signIn(account.emailAddress, account.password)).rejects.toThrow(
+        UnauthorizedError,
+      );
     });
 
     test("asks for the password when there is one", async () => {
       const { session } = await signUpAndVerify();
-      expect(AccountService.deleteAccount(session, "wrong-password")).rejects.toThrow(UnprocessableEntityError);
-      expect(AccountService.deleteAccount(session, undefined)).rejects.toEqual(
+      await expect(AccountService.deleteAccount(session, "wrong-password")).rejects.toThrow(UnprocessableEntityError);
+      await expect(AccountService.deleteAccount(session, undefined)).rejects.toEqual(
         new BadRequestError("Password is required"),
       );
 

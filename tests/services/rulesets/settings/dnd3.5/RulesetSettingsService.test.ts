@@ -234,8 +234,11 @@ describe("RulesetSettingsService", () => {
     });
     expect(await savedLevel()).toMatchObject({ abilityIncreases: [] });
     expect(await strengthScore()).toBe(10);
-    for (const increases of [[strength], [{ ...strength, entityId: abilityMap["Dexterity"] }]])
-      expect(edit(increases)).rejects.toMatchObject({ message: "Ability increase is not available at this level" });
+    for (const increases of [[strength], [{ ...strength, entityId: abilityMap["Dexterity"] }]]) {
+      await expect(edit(increases)).rejects.toMatchObject({
+        message: "Ability increase is not available at this level",
+      });
+    }
     await edit([]);
     expect(await findPicks("abilities", [fourth])).toEqual([]);
   });
@@ -244,25 +247,25 @@ describe("RulesetSettingsService", () => {
     const { session, fork, abilityMap } = await setup();
     const update = (fields: Record<string, unknown>, links: Record<string, unknown> = {}) =>
       RulesetSettingsService.updateSettings(session, fork.id, { fields: fields as never, links: links as never });
-    expect(update({}, { skillPointAbility: NIL_UUID })).rejects.toMatchObject({
+    await expect(update({}, { skillPointAbility: NIL_UUID })).rejects.toMatchObject({
       refusal: "invalid",
       message: `Ability ${NIL_UUID} does not belong to this ruleset`,
     });
-    expect(update({}, { skillPointAbility: null })).rejects.toMatchObject({
+    await expect(update({}, { skillPointAbility: null })).rejects.toMatchObject({
       refusal: "invalid",
       issues: [{ category: "links.skillPointAbility" }],
     });
-    expect(update({ EPIC_FEATS: 3 }, { skillPointAbility: abilityMap["Wisdom"] })).rejects.toMatchObject({
+    await expect(update({ EPIC_FEATS: 3 }, { skillPointAbility: abilityMap["Wisdom"] })).rejects.toMatchObject({
       refusal: "invalid",
       issues: [{ category: "fields.EPIC_FEATS", message: "Not a field of this entity" }],
     });
     // A field's name in its declaration is no stored field
-    expect(update({ abilityIncreases: { every: 4, extra: [] } })).rejects.toMatchObject({
+    await expect(update({ abilityIncreases: { every: 4, extra: [] } })).rejects.toMatchObject({
       issues: [{ category: "fields.abilityIncreases", message: "Not a field of this entity" }],
     });
     // An increase at a level its frequency gives one already, a progression not of its shape
     const twice = { every: 4, extra: [{ amount: 1, position: 8 }] };
-    expect(update({ [RULESET_ABILITY_INCREASES]: twice })).rejects.toMatchObject({
+    await expect(update({ [RULESET_ABILITY_INCREASES]: twice })).rejects.toMatchObject({
       refusal: "invalid",
       issues: [
         {
@@ -271,7 +274,7 @@ describe("RulesetSettingsService", () => {
         },
       ],
     });
-    expect(update({ [RULESET_FEAT_ADVANCEMENT]: [1, 0, 1] })).rejects.toMatchObject({
+    await expect(update({ [RULESET_FEAT_ADVANCEMENT]: [1, 0, 1] })).rejects.toMatchObject({
       refusal: "invalid",
       issues: [{ category: `fields.${RULESET_FEAT_ADVANCEMENT}` }],
     });
@@ -286,8 +289,10 @@ describe("RulesetSettingsService", () => {
     const { session: other } = await createTestUser();
     const links = { skillPointAbility: abilityMap["Wisdom"] };
     // A private fork isn't revealed to a stranger
-    expect(RulesetSettingsService.updateSettings(other, fork.id, { links })).rejects.toThrow(NotFoundError);
+    await expect(RulesetSettingsService.updateSettings(other, fork.id, { links })).rejects.toThrow(NotFoundError);
     const { session } = await setup();
-    expect(RulesetSettingsService.updateSettings(session, fork.rulesetId!, { links })).rejects.toThrow(ForbiddenError);
+    await expect(RulesetSettingsService.updateSettings(session, fork.rulesetId!, { links })).rejects.toThrow(
+      ForbiddenError,
+    );
   });
 });

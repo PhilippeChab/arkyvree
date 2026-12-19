@@ -124,7 +124,7 @@ describe("A character's languages", () => {
     // A half-orc's -2 Intelligence: 12 is 10, which gives no pick
     const halfOrc = await newCharacter("Half-Orc", { Intelligence: 12 });
     expect(await roomOf(halfOrc)).toBe(0);
-    expect(planLanguages(halfOrc, ["Draconic"])).rejects.toMatchObject({
+    await expect(planLanguages(halfOrc, ["Draconic"])).rejects.toMatchObject({
       message: expect.stringContaining("Draconic is past the languages the character may pick"),
     });
 
@@ -159,7 +159,7 @@ describe("A character's languages", () => {
     const dwarf = await newCharacter("Dwarf", { Intelligence: 12 });
     expect((await describeLanguages(dwarf, ["Giant"])).options).toEqual([]);
 
-    expect(planLanguages(dwarf, ["Giant", "Orc"])).rejects.toMatchObject({
+    await expect(planLanguages(dwarf, ["Giant", "Orc"])).rejects.toMatchObject({
       message: expect.stringContaining("Orc is past the languages the character may pick (1 picked, room for 1)"),
       refusal: "invalid",
     });
@@ -169,7 +169,7 @@ describe("A character's languages", () => {
     const { classMap } = await getSeedCtx();
     const human = await newCharacter("Human", { Intelligence: 14 });
     expect(namesOf((await describeLanguages(human)).options)).not.toContain("Druidic");
-    expect(planLanguages(human, ["Druidic"])).rejects.toMatchObject({
+    await expect(planLanguages(human, ["Druidic"])).rejects.toMatchObject({
       message: expect.stringContaining("Druidic is a secret language"),
       refusal: "invalid",
     });
@@ -190,7 +190,7 @@ describe("A character's languages", () => {
     expect(await roomOf(bard)).toBe(2);
     expect(namesOf((await describeLanguages(bard, ["Sylvan"])).options)).not.toContain("Druidic");
     expect(await planLanguages(bard, ["Sylvan", "Aquan"])).toEqual(["Sylvan", "Aquan"]);
-    expect(planLanguages(bard, ["Sylvan", "Aquan", "Auran"])).rejects.toMatchObject({
+    await expect(planLanguages(bard, ["Sylvan", "Aquan", "Auran"])).rejects.toMatchObject({
       message: expect.stringContaining("Auran"),
     });
   });
@@ -253,7 +253,7 @@ describe("A character's languages", () => {
     // A removal always saves
     expect(await planLanguages(human, ["Aquan"])).toEqual(["Aquan"]);
     expect(await planLanguages(human, [])).toEqual([]);
-    expect(planLanguages(human, ["Abyssal", "Aquan", "Auran"])).rejects.toMatchObject({
+    await expect(planLanguages(human, ["Abyssal", "Aquan", "Auran"])).rejects.toMatchObject({
       message: expect.stringContaining("Auran"),
     });
   });

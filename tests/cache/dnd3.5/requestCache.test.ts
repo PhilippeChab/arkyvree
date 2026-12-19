@@ -141,7 +141,7 @@ describe("requestCache — memoizeRequest primitive", () => {
       };
 
       const first = memoizeRequest("retry-key", failThenSucceed);
-      expect(first).rejects.toThrow("boom");
+      await expect(first).rejects.toThrow("boom");
       // The cache drops a rejected promise in its own handler, attached before this one: once this one ran, it's gone
       await first.catch(() => undefined);
 

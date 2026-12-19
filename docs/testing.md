@@ -28,11 +28,11 @@ Deep reference for the test suite's structure, transaction semantics, E2E setup,
 - CRUD, ownership, and COW for all ruleset entities are tested once in `tests/services/rulesets/dnd3.5/EntityServices.test.ts`; per-entity tests cover only behavior specific to that entity.
 - Start child processes in tests asynchronously (`Bun.spawn`, awaiting `exited`), never `Bun.spawnSync` or sync `node:child_process` calls, which can hang `bun test --parallel` workers.
 
-## Error & Matcher Conventions (`arkyvree/test-conventions`, `arkyvree/sync-expects`)
+## Error & Matcher Conventions (`arkyvree/test-conventions`, `arkyvree/awaited-expects`)
 
 - No skipped tests or mocks: `.skip`, `.only`, `.todo`, `.fixme`, `.if`, `.skipIf`, `mock`, and `spyOn` are forbidden.
 - Compare errors whole so both class and message are verified: `.rejects.toEqual(new ConflictError("…"))`, or `expect(thrownBy(check)).toEqual(new ConflictError("…"))` (`tests/support/errors.ts`). `toThrow(new XError(…))` ignores error class and `toMatchObject(error)` ignores non-enumerable `message`, so both are refused. Use `toThrow(ConflictError)` for class-only checks, `toThrow("…")` for substring checks, `expectRefusedWith(call, status)` for HTTP status, or `toMatchObject({ code, message })` with explicit fields.
-- Never `await` a `bun:test` `expect(…)` (`.resolves` / `.rejects` included); Playwright's web-first `expect` in `tests/e2e/` keeps its `await`.
+- `await` a `bun:test` `expect(…)` through `.resolves` / `.rejects`, which returns a promise since Bun 1.5: unawaited, the test carries on while the promise runs, and its failure lands after the test passed. Never `await` any other `bun:test` matcher, which is synchronous. Playwright's web-first `expect` in `tests/e2e/` keeps its `await`.
 
 ## E2E Conventions & Selector Gotchas
 

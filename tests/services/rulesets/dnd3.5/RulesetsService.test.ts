@@ -272,7 +272,7 @@ describe("RulesetsService", () => {
       isStarrable: true,
       contributorRole: "Admin",
     });
-    expect(RulesetsService.getRuleset(session, NIL_UUID)).rejects.toThrow(NotFoundError);
+    await expect(RulesetsService.getRuleset(session, NIL_UUID)).rejects.toThrow(NotFoundError);
   });
 
   test("reads a deleted account's private ruleset to its contributors, who may build on it", async () => {
@@ -291,7 +291,7 @@ describe("RulesetsService", () => {
       contributorRole: "Editor",
     });
     expect((await RulesetsPolicy.for(db, session, orphaned)).canCreateCharacter()).toBe(true);
-    expect(RulesetsService.getRuleset(stranger, ruleset.id)).rejects.toThrow(NotFoundError);
+    await expect(RulesetsService.getRuleset(stranger, ruleset.id)).rejects.toThrow(NotFoundError);
   });
 
   describe("answers what the reader may do, as the policy decides it", () => {
@@ -465,7 +465,7 @@ describe("RulesetsService", () => {
       await createTestCampaign(gameMaster.id, fork.id);
 
       expect((await RulesetsService.getRuleset(session, fork.id)).permissions).toEqual({ ...NONE, kinds: EITHER });
-      expect(RulesetChangesService.getChanges(session, fork.id)).rejects.toThrow(ForbiddenError);
+      await expect(RulesetChangesService.getChanges(session, fork.id)).rejects.toThrow(ForbiddenError);
     });
 
     test("a deleted account's ruleset is frozen: its Admin, as its other contributors, may only leave it", async () => {
@@ -483,9 +483,9 @@ describe("RulesetsService", () => {
         canViewChanges: true,
         kinds: EITHER,
       });
-      expect(RulesetsService.updateRuleset(session, ruleset.id, { name: "Renamed", description: "" })).rejects.toThrow(
-        "Cannot edit a ruleset without an owner",
-      );
+      await expect(
+        RulesetsService.updateRuleset(session, ruleset.id, { name: "Renamed", description: "" }),
+      ).rejects.toThrow("Cannot edit a ruleset without an owner");
     });
   });
 
@@ -560,10 +560,12 @@ describe("RulesetsService", () => {
       const first = await fork(session, parent);
       await Rulesets.update(db, { status: "Published" }, { id: first.id });
 
-      expect(fork(session, first)).rejects.toThrow(UnprocessableEntityError);
-      expect(fork(session, await createTestRuleset(null, { private: false }))).rejects.toThrow(ConflictError);
-      expect(fork(session, { id: NIL_UUID })).rejects.toThrow(NotFoundError);
-      expect(fork(session, parent, { name: (await createTestRuleset(user.id)).name })).rejects.toEqual(NAME_TAKEN);
+      await expect(fork(session, first)).rejects.toThrow(UnprocessableEntityError);
+      await expect(fork(session, await createTestRuleset(null, { private: false }))).rejects.toThrow(ConflictError);
+      await expect(fork(session, { id: NIL_UUID })).rejects.toThrow(NotFoundError);
+      await expect(fork(session, parent, { name: (await createTestRuleset(user.id)).name })).rejects.toEqual(
+        NAME_TAKEN,
+      );
     });
 
     test("lets an ordinary account override more than 25 inherited entities", async () => {
@@ -608,14 +610,14 @@ describe("RulesetsService", () => {
       const base = await createTestRuleset(null, { private: false, status: "Published" });
 
       // Another user's private ruleset isn't revealed to them
-      expect(RulesetsService.archiveRuleset(other, ruleset.id)).rejects.toThrow(NotFoundError);
-      expect(RulesetsService.archiveRuleset(session, base.id)).rejects.toThrow(ForbiddenError);
-      expect(RulesetsService.archiveRuleset(session, NIL_UUID)).rejects.toThrow(NotFoundError);
-      expect(RulesetsService.unarchiveRuleset(session, ruleset.id)).rejects.toThrow(ConflictError);
-      expect(RulesetsService.unarchiveRuleset(session, base.id)).rejects.toThrow(ForbiddenError);
-      expect(RulesetsService.unarchiveRuleset(session, NIL_UUID)).rejects.toThrow(NotFoundError);
+      await expect(RulesetsService.archiveRuleset(other, ruleset.id)).rejects.toThrow(NotFoundError);
+      await expect(RulesetsService.archiveRuleset(session, base.id)).rejects.toThrow(ForbiddenError);
+      await expect(RulesetsService.archiveRuleset(session, NIL_UUID)).rejects.toThrow(NotFoundError);
+      await expect(RulesetsService.unarchiveRuleset(session, ruleset.id)).rejects.toThrow(ConflictError);
+      await expect(RulesetsService.unarchiveRuleset(session, base.id)).rejects.toThrow(ForbiddenError);
+      await expect(RulesetsService.unarchiveRuleset(session, NIL_UUID)).rejects.toThrow(NotFoundError);
       await RulesetsService.archiveRuleset(session, ruleset.id);
-      expect(RulesetsService.unarchiveRuleset(other, ruleset.id)).rejects.toThrow(NotFoundError);
+      await expect(RulesetsService.unarchiveRuleset(other, ruleset.id)).rejects.toThrow(NotFoundError);
     });
   });
 
@@ -634,7 +636,7 @@ describe("RulesetsService", () => {
     test("names the kinds of content still missing, not counting deleted rows", async () => {
       const { user, session } = await createTestUser();
       const empty = await createTestRuleset(user.id);
-      expect(RulesetsService.publishRuleset(session, empty.id)).rejects.toMatchObject({
+      await expect(RulesetsService.publishRuleset(session, empty.id)).rejects.toMatchObject({
         refusal: "unprocessable",
         message: "Ruleset requires at least one of each: race, class, skill, feat",
       });
@@ -643,7 +645,7 @@ describe("RulesetsService", () => {
       const { race, klass } = await addPlayableContent(partial.id);
       await Entities.delete<Race>(db, { entityType: "races", id: race.id });
       await Entities.delete<Klass>(db, { entityType: "classes", id: klass.id });
-      expect(RulesetsService.publishRuleset(session, partial.id)).rejects.toMatchObject({
+      await expect(RulesetsService.publishRuleset(session, partial.id)).rejects.toMatchObject({
         refusal: "unprocessable",
         message: "Ruleset requires at least one of each: race, class",
       });
@@ -658,13 +660,13 @@ describe("RulesetsService", () => {
         status: "Published",
       });
 
-      expect(
+      await expect(
         RulesetsService.publishRuleset(session, (await createTestRuleset(user.id)).id, { kind: "extension" }),
       ).rejects.toThrow(UnprocessableEntityError);
       const host = await fork(session, { id: rulesetId });
       const seedExtension = await findSeededRuleset(DND35_COMPLETE_WARRIOR_NAME);
       await RulesetExtensionsService.subscribeExtension(session, host.id, [seedExtension.id]);
-      expect(RulesetsService.publishRuleset(session, host.id, { kind: "extension" })).rejects.toThrow(
+      await expect(RulesetsService.publishRuleset(session, host.id, { kind: "extension" })).rejects.toThrow(
         "A ruleset that subscribes to extensions cannot itself be an extension",
       );
     });
@@ -676,16 +678,16 @@ describe("RulesetsService", () => {
       await addPlayableContent(draft.id);
 
       // Another user's private ruleset isn't revealed to them
-      expect(RulesetsService.publishRuleset(other, draft.id)).rejects.toThrow(NotFoundError);
+      await expect(RulesetsService.publishRuleset(other, draft.id)).rejects.toThrow(NotFoundError);
       const base = await createTestRuleset(null, { private: false });
-      expect(RulesetsService.publishRuleset(session, base.id)).rejects.toThrow(ForbiddenError);
-      expect(
+      await expect(RulesetsService.publishRuleset(session, base.id)).rejects.toThrow(ForbiddenError);
+      await expect(
         RulesetsService.publishRuleset(session, (await createTestRuleset(user.id, { status: "Published" })).id),
       ).rejects.toThrow(ConflictError);
-      expect(
+      await expect(
         RulesetsService.publishRuleset(session, (await createTestRuleset(user.id, { status: "Archived" })).id),
       ).rejects.toThrow(ConflictError);
-      expect(RulesetsService.publishRuleset(session, NIL_UUID)).rejects.toThrow(NotFoundError);
+      await expect(RulesetsService.publishRuleset(session, NIL_UUID)).rejects.toThrow(NotFoundError);
     });
   });
 
@@ -695,7 +697,7 @@ describe("RulesetsService", () => {
       const ruleset = await createTestRuleset(user.id);
       const update = { name: `Renamed ${uniqueId()}`, description: "Updated", private: false };
       expect(await RulesetsService.updateRuleset(session, ruleset.id, update)).toMatchObject(update);
-      expect(RulesetsService.updateRuleset(session, ruleset.id, { ...update, private: true })).rejects.toThrow(
+      await expect(RulesetsService.updateRuleset(session, ruleset.id, { ...update, private: true })).rejects.toThrow(
         ConflictError,
       );
     });
@@ -708,7 +710,7 @@ describe("RulesetsService", () => {
         RulesetsService.updateRuleset(session, id, { name, description: "", kind: "extension" });
       expect(await update(forked.id, forked.name)).toMatchObject({ kind: "extension" });
       const standalone = await createTestRuleset(user.id);
-      expect(update(standalone.id, standalone.name)).rejects.toThrow(UnprocessableEntityError);
+      await expect(update(standalone.id, standalone.name)).rejects.toThrow(UnprocessableEntityError);
     });
 
     test("refuses making an extension of a ruleset that subscribes to one, a draft or a published one", async () => {
@@ -720,7 +722,7 @@ describe("RulesetsService", () => {
         await RulesetExtensionsService.subscribeExtension(session, host.id, [seedExtension.id]);
       await RulesetsService.publishRuleset(session, published.id);
       for (const host of [draft, published]) {
-        expect(
+        await expect(
           RulesetsService.updateRuleset(session, host.id, { name: host.name, description: "", kind: "extension" }),
         ).rejects.toThrow("A ruleset that subscribes to extensions cannot itself be an extension");
       }
@@ -736,7 +738,7 @@ describe("RulesetsService", () => {
         return RulesetsService.updateRuleset(session, id, { name, description: "", kind: "ruleset" });
       };
       expect(await update(playable)).toMatchObject({ kind: "ruleset", status: "Published" });
-      expect(update(empty)).rejects.toMatchObject({
+      await expect(update(empty)).rejects.toMatchObject({
         refusal: "unprocessable",
         message: "Ruleset requires at least one of each: race, class, skill, feat",
       });
@@ -766,7 +768,9 @@ describe("RulesetsService", () => {
         RulesetsService.updateRuleset(session, draft.id, { name: draft.name, description: "", kind });
       await update("extension");
       expect(await update("ruleset")).toMatchObject({ kind: "ruleset", status: "Draft" });
-      expect(RulesetsService.publishRuleset(session, draft.id)).rejects.toMatchObject({ refusal: "unprocessable" });
+      await expect(RulesetsService.publishRuleset(session, draft.id)).rejects.toMatchObject({
+        refusal: "unprocessable",
+      });
     });
 
     test("refuses a name another ruleset holds, another user's or an archived one's, and keeps its own", async () => {
@@ -779,7 +783,7 @@ describe("RulesetsService", () => {
       ];
       const edit = (name: string) =>
         RulesetsService.updateRuleset(session, ruleset.id, { name, description: "Edited" });
-      for (const holder of holders) expect(edit(holder.name)).rejects.toEqual(NAME_TAKEN);
+      for (const holder of holders) await expect(edit(holder.name)).rejects.toEqual(NAME_TAKEN);
       expect(await edit(ruleset.name)).toMatchObject({ name: ruleset.name, description: "Edited" });
     });
 
@@ -789,7 +793,7 @@ describe("RulesetsService", () => {
       const edit = (name: string, updatedAt?: string) =>
         RulesetsService.updateRuleset(session, ruleset.id, { name, description: "", updatedAt });
       await edit(`Edited ${uniqueId()}`);
-      expect(edit(holder.name, ruleset.updatedAt)).rejects.toEqual(new ConflictError(STALE_ENTITY_MESSAGE));
+      await expect(edit(holder.name, ruleset.updatedAt)).rejects.toEqual(new ConflictError(STALE_ENTITY_MESSAGE));
     });
 
     test("refuses another user's ruleset, a base, an archived one and a missing one", async () => {
@@ -797,17 +801,17 @@ describe("RulesetsService", () => {
       const { session: other } = await createTestUser();
       const body = { name: "Updated", description: "Updated" };
       // Another user's private ruleset isn't revealed to them; a public one is refused
-      expect(RulesetsService.updateRuleset(other, (await createTestRuleset(user.id)).id, body)).rejects.toThrow(
+      await expect(RulesetsService.updateRuleset(other, (await createTestRuleset(user.id)).id, body)).rejects.toThrow(
         NotFoundError,
       );
       const shared = await createTestRuleset(user.id, { private: false });
-      expect(RulesetsService.updateRuleset(other, shared.id, body)).rejects.toThrow(ForbiddenError);
+      await expect(RulesetsService.updateRuleset(other, shared.id, body)).rejects.toThrow(ForbiddenError);
       const base = await createTestRuleset(null, { private: false });
-      expect(RulesetsService.updateRuleset(session, base.id, body)).rejects.toThrow(ForbiddenError);
-      expect(
+      await expect(RulesetsService.updateRuleset(session, base.id, body)).rejects.toThrow(ForbiddenError);
+      await expect(
         RulesetsService.updateRuleset(session, (await createTestRuleset(user.id, { status: "Archived" })).id, body),
       ).rejects.toThrow(ConflictError);
-      expect(RulesetsService.updateRuleset(session, NIL_UUID, body)).rejects.toThrow(NotFoundError);
+      await expect(RulesetsService.updateRuleset(session, NIL_UUID, body)).rejects.toThrow(NotFoundError);
     });
   });
 
@@ -828,10 +832,10 @@ describe("RulesetsService", () => {
       expect(await StarredRulesets.findMany(db, { userId: user.id })).toHaveLength(2);
 
       // A draft base and a private one, on their state; a fork for play, on its kind
-      expect(star({ private: false })).rejects.toThrow(ConflictError);
-      expect(star({ status: "Published" })).rejects.toThrow(ConflictError);
-      expect(star(fork)).rejects.toThrow(UnprocessableEntityError);
-      expect(RulesetsService.starRuleset(session, NIL_UUID)).rejects.toThrow(NotFoundError);
+      await expect(star({ private: false })).rejects.toThrow(ConflictError);
+      await expect(star({ status: "Published" })).rejects.toThrow(ConflictError);
+      await expect(star(fork)).rejects.toThrow(UnprocessableEntityError);
+      await expect(RulesetsService.starRuleset(session, NIL_UUID)).rejects.toThrow(NotFoundError);
     });
 
     test("unstars, and unstarring what isn't starred is fine", async () => {
@@ -856,11 +860,15 @@ describe("RulesetsService", () => {
       expect((await EntitiesService.getEntities(session, fork.id, "feats", own, firstPage)).items).toEqual([]);
       expect(await EntitiesService.getEntities(memberSession, fork.id, "feats", {}, firstPage)).toBeDefined();
       const viewer = new ForbiddenError("Only the owner or contributors can view overrides");
-      expect(EntitiesService.getEntities(memberSession, fork.id, "feats", own, firstPage)).rejects.toEqual(viewer);
-      expect(EntitiesService.getEntityGroups(memberSession, fork.id, "feats", own, firstPage)).rejects.toEqual(viewer);
+      await expect(EntitiesService.getEntities(memberSession, fork.id, "feats", own, firstPage)).rejects.toEqual(
+        viewer,
+      );
+      await expect(EntitiesService.getEntityGroups(memberSession, fork.id, "feats", own, firstPage)).rejects.toEqual(
+        viewer,
+      );
       // A base has none: a 422 on its kind
       const base = await createTestRuleset(user.id);
-      expect(EntitiesService.getEntities(session, base.id, "feats", own, firstPage)).rejects.toThrow(
+      await expect(EntitiesService.getEntities(session, base.id, "feats", own, firstPage)).rejects.toThrow(
         UnprocessableEntityError,
       );
     });
@@ -938,16 +946,16 @@ describe("RulesetsService", () => {
     test("are only a fork's, and a private fork's only its members'", async () => {
       const { user, session } = await createTestUser();
       const base = await createTestRuleset(user.id);
-      expect(RulesetChangesService.getChanges(session, base.id)).rejects.toThrow(UnprocessableEntityError);
+      await expect(RulesetChangesService.getChanges(session, base.id)).rejects.toThrow(UnprocessableEntityError);
       // Nor is a base's entity restored: it has no parent's to restore
-      expect(RulesetChangesService.revertOverride(session, base.id, "feats", NIL_UUID)).rejects.toEqual(
+      await expect(RulesetChangesService.revertOverride(session, base.id, "feats", NIL_UUID)).rejects.toEqual(
         new UnprocessableEntityError("Only forked rulesets have local changes"),
       );
-      expect(RulesetChangesService.getChanges(session, NIL_UUID)).rejects.toThrow(NotFoundError);
+      await expect(RulesetChangesService.getChanges(session, NIL_UUID)).rejects.toThrow(NotFoundError);
 
       // A private fork isn't revealed to a stranger: its changes answer as an unknown ruleset's
       const { fork } = await setupChanges({ private: true });
-      expect(RulesetChangesService.getChanges(session, fork.id)).rejects.toThrow(NotFoundError);
+      await expect(RulesetChangesService.getChanges(session, fork.id)).rejects.toThrow(NotFoundError);
     });
 
     describe("reverting", () => {
@@ -1039,7 +1047,7 @@ describe("RulesetsService", () => {
 
         await RulesetChangesService.revertOverride(session, fork.id, "feats", modified.id);
         expect(await findPicks("feats", [level.id])).toMatchObject([{ entityId: modified.id }]);
-        expect(RulesetChangesService.revertOverride(session, fork.id, "feats", untouched.id)).rejects.toThrow(
+        await expect(RulesetChangesService.revertOverride(session, fork.id, "feats", untouched.id)).rejects.toThrow(
           NotFoundError,
         );
       });

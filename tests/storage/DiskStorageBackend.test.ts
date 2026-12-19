@@ -90,7 +90,7 @@ describe("DiskStorageBackend", () => {
   test("answers an unknown key as none, and refuses a key the app doesn't make or one leading out of its folder", async () => {
     expect(await storage.objectStats(keyFor("missing.png"))).toBeNull();
     expect(await storage.streamObject(keyFor("missing.png"))).toBeNull();
-    expect(storage.serve(keyFor("missing.png"))).rejects.toBeInstanceOf(NotFoundError);
+    await expect(storage.serve(keyFor("missing.png"))).rejects.toBeInstanceOf(NotFoundError);
     for (const key of [
       "../outside.png",
       `blobs/${crypto.randomUUID()}/..`,
@@ -98,8 +98,8 @@ describe("DiskStorageBackend", () => {
       "blobs/not-an-id/file.png",
       `.uploading/${crypto.randomUUID()}`,
     ]) {
-      expect(storage.serve(key)).rejects.toBeInstanceOf(NotFoundError);
-      expect(storage.putObject(key, [png()])).rejects.toBeInstanceOf(NotFoundError);
+      await expect(storage.serve(key)).rejects.toBeInstanceOf(NotFoundError);
+      await expect(storage.putObject(key, [png()])).rejects.toBeInstanceOf(NotFoundError);
     }
   });
 
@@ -111,7 +111,7 @@ describe("DiskStorageBackend", () => {
 
     await storage.receiveUpload(key, grant, uploadOf(png(64)));
     expect(await storage.objectStats(key)).toMatchObject({ size: 64 });
-    expect(storage.receiveUpload(key, grant, uploadOf(jpeg(64)))).rejects.toBeInstanceOf(ConflictError);
+    await expect(storage.receiveUpload(key, grant, uploadOf(jpeg(64)))).rejects.toBeInstanceOf(ConflictError);
     expect(await readAll((await storage.serve(key)).stream)).toEqual(png(64));
   });
 
@@ -149,9 +149,9 @@ describe("DiskStorageBackend", () => {
       queryOf(storage.presignPut(key, { byteSize: 64, contentType: "image/png" })),
     );
 
-    expect(storage.receiveUpload(key, grant, uploadOf(png(65)))).rejects.toThrow(/larger than the 64 bytes/);
-    expect(storage.receiveUpload(key, grant, uploadOf(png(64), "image/jpeg"))).rejects.toThrow(/type isn't/);
-    expect(storage.receiveUpload(key, grant, uploadOf(new Uint8Array(64)))).rejects.toThrow(/isn't a PNG/);
+    await expect(storage.receiveUpload(key, grant, uploadOf(png(65)))).rejects.toThrow(/larger than the 64 bytes/);
+    await expect(storage.receiveUpload(key, grant, uploadOf(png(64), "image/jpeg"))).rejects.toThrow(/type isn't/);
+    await expect(storage.receiveUpload(key, grant, uploadOf(new Uint8Array(64)))).rejects.toThrow(/isn't a PNG/);
 
     expect(await storage.objectStats(key)).toBeNull();
     expect(readdirSync(path.join(disk.root, ".uploading"))).toEqual([]);

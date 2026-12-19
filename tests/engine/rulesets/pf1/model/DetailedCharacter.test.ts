@@ -278,7 +278,7 @@ describe("A Pathfinder character's sheet", () => {
       expect([fortitude.base, reflex.base, will.base]).toEqual([12, 9, 6]);
       expect(built.components.combat.getCombat().weaponsets["0"].mainhand!.tohit.total).toHaveLength(4);
       // None past its 22nd
-      expect(addLevel(session, fighter.id, "Rogue", 3, { hp: 8 }, true)).rejects.toMatchObject({
+      await expect(addLevel(session, fighter.id, "Rogue", 3, { hp: 8 }, true)).rejects.toMatchObject({
         issues: [{ category: "levels", message: "A character can't go past level 22: 0 level(s) left" }],
       });
     });

@@ -146,7 +146,7 @@ describe("The D&D 5th Edition test data", () => {
       feats: seed.feats.filter(({ aptitude }) => aptitude !== "Fighting Style"),
       inventory: [],
     };
-    expect(seedCharacter(db, ctx, unmade)).rejects.toThrow(
+    await expect(seedCharacter(db, ctx, unmade)).rejects.toThrow(
       new RegExp(`^${seed.name}, level 1 \\(Fighter\\): .*Fighting Style: 1 pick left \\(0 of 1\\)`),
     );
   });
@@ -156,7 +156,7 @@ describe("The D&D 5th Edition test data", () => {
     const seed = CHARACTERS.find(({ name }) => name === "Thordin Ashbeard")!;
     // A wizard's first level asks for 13 Intelligence: Thordin has 8
     const refused = { ...seed, classes: [...seed.classes.slice(0, 1), { klass: "Wizard", hp: [4] }], inventory: [] };
-    expect(
+    await expect(
       seedCharacter(db, ctx, { ...refused, feats: seed.feats.filter(({ levelIndex }) => levelIndex < 3) }),
     ).rejects.toThrow(new RegExp(`^${seed.name}, level 4 \\(Wizard\\): .*Wizard`));
   });
@@ -164,7 +164,7 @@ describe("The D&D 5th Edition test data", () => {
   test("refuses a character's seed naming a species the ruleset doesn't seed", async () => {
     const ctx = await getSeedContext(db);
     const [{ name, description, fields }] = CHARACTERS;
-    expect(
+    await expect(
       createCharacter(db, ctx, {
         name,
         description,

@@ -67,14 +67,14 @@ describe("attachments on the server's disk", () => {
     expect(await readAll((await disk.storage.serve(key)).stream)).toEqual(png(64));
 
     // Its link, replayed once its blob is attached, stores nothing
-    expect(
+    await expect(
       AttachmentsService.createDiskUpload(key, queryOf(direct.presignedUrl), upload(png(64), direct.headers)),
     ).rejects.toBeInstanceOf(ConflictError);
 
     await AttachmentsService.detach(session, attachment.id);
     expect(await disk.storage.objectStats(key)).toBeNull();
     // Nor once its blob is gone with its file
-    expect(
+    await expect(
       AttachmentsService.createDiskUpload(key, queryOf(direct.presignedUrl), upload(png(64), direct.headers)),
     ).rejects.toBeInstanceOf(ConflictError);
     expect(await disk.storage.objectStats(key)).toBeNull();
@@ -103,7 +103,7 @@ describe("attachments on the server's disk", () => {
       contentType: "image/png",
       byteSize: 64,
     });
-    expect(AttachmentsService.attach(session, direct.signedId)).rejects.toThrow(/Upload not found/);
+    await expect(AttachmentsService.attach(session, direct.signedId)).rejects.toThrow(/Upload not found/);
   });
 
   test("a private file the server stores reads back through it, as it was stored", async () => {

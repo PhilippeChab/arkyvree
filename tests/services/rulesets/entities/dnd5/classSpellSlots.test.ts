@@ -98,7 +98,7 @@ describe("A D&D 5th Edition class's Pact Magic table", () => {
     expect(after.get(19)!.pactMagic).toEqual({ slots: 4, level: 5 });
     expect(after.get(20)!.pactMagic).toEqual({ slots: 5, level: 5 });
     // A slot level past the 9th is refused
-    expect(
+    await expect(
       EntitiesService.updateProgression(session, fork.id, "classes", klass.id, {
         spells: { pact: [{ ownedId: before.get(20)!.id, counts: [5, 10] }] },
       }),

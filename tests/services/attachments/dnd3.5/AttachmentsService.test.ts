@@ -34,7 +34,7 @@ describe("AttachmentsService: a character's portrait", () => {
     const character = await createTestCharacter(owner.id);
     await addCharacterContributor(character.id, contributor, owner.id);
 
-    expect(AttachmentsService.createDirectUpload(session, portraitOf(character.id))).rejects.toEqual(
+    await expect(AttachmentsService.createDirectUpload(session, portraitOf(character.id))).rejects.toEqual(
       new ForbiddenError("Only the owner can change the portrait"),
     );
   });
@@ -49,7 +49,7 @@ describe("AttachmentsService: a character's portrait", () => {
 
     const upload = await AttachmentsService.createDirectUpload(session, portraitOf(familiar.id));
     expect(upload.signedId).toEqual(expect.any(String));
-    expect(AttachmentsService.createDirectUpload(other, portraitOf(familiar.id))).rejects.toEqual(
+    await expect(AttachmentsService.createDirectUpload(other, portraitOf(familiar.id))).rejects.toEqual(
       new NotFoundError("Character not found"),
     );
   });
@@ -63,13 +63,13 @@ describe("AttachmentsService: a character's portrait", () => {
     await Characters.archive(db, { id: character.id });
 
     const archived = new ConflictError("This character is archived");
-    expect(AttachmentsService.createDirectUpload(session, portraitOf(character.id))).rejects.toEqual(archived);
-    expect(AttachmentsService.setAttachment(session, "Character", character.id, "portrait", png())).rejects.toEqual(
-      archived,
-    );
-    expect(AttachmentsService.attach(session, direct.signedId)).rejects.toEqual(archived);
-    expect(AttachmentsService.detach(session, id)).rejects.toEqual(archived);
+    await expect(AttachmentsService.createDirectUpload(session, portraitOf(character.id))).rejects.toEqual(archived);
+    await expect(
+      AttachmentsService.setAttachment(session, "Character", character.id, "portrait", png()),
+    ).rejects.toEqual(archived);
+    await expect(AttachmentsService.attach(session, direct.signedId)).rejects.toEqual(archived);
+    await expect(AttachmentsService.detach(session, id)).rejects.toEqual(archived);
     // Who's asking comes first: a stranger gets the 404 an unknown character gets
-    expect(AttachmentsService.detach(stranger, id)).rejects.toEqual(new NotFoundError("Character not found"));
+    await expect(AttachmentsService.detach(stranger, id)).rejects.toEqual(new NotFoundError("Character not found"));
   });
 });

@@ -12,12 +12,12 @@
  *   message (a plain `Error`, which has none, passes on any object). `toEqual` reads its `name`, its message and its
  *   fields, which `tests/support/errors.test.ts` holds against a Bun upgrade.
  *
- * And `sync-expects`: Bun's matchers are synchronous, `.resolves` / `.rejects` included (they block until the promise
- * settles, and throw), and its types have them return `void`: an `await` before a `bun:test` `expect(…)` waits for
- * nothing and reads as if it did (`--fix` drops it). It only yields a tick, which a test that needs one awaits by name
- * (the promise whose handlers must have run: `await first.catch(…)`). Revisit on a Bun upgrade whose types have a matcher return a
- * promise: the rule then flips back for it, or a failing test would pass unnoticed. Playwright's `expect` (the e2e
- * tests'), whose web-first assertions wait, is another import, which the rule leaves alone.
+ * And `awaited-expects`: since Bun 1.5, `.resolves` / `.rejects` return a promise, which settles once the promise
+ * they're given does: a test awaits it, or it carries on while that promise still runs (a write on the test's one
+ * connection beside the next one, whose savepoints share a name) and its failure lands after the test passed (`--fix`
+ * adds the `await`). Every other `bun:test` matcher is synchronous, and its types have it return `void`: an `await`
+ * before it waits for nothing and reads as if it did (`--fix` drops it). Playwright's `expect` (the e2e tests'), whose
+ * web-first assertions wait, is another import, which the rule leaves alone.
  *
  * Plain JS: oxlint loads its plugins without a TypeScript step.
  */
@@ -76,7 +76,7 @@ function constantValue(node) {
 }
 
 /** An `await` on a `bun:test` `expect(…)`, whose matchers return no promise: the `await` goes. */
-function createSyncExpects(context) {
+function createAwaitedExpects(context) {
   const expectNames = new Set();
   return {
     ImportDeclaration(node) {
@@ -85,11 +85,20 @@ function createSyncExpects(context) {
         if (s.type === "ImportSpecifier" && s.imported.name === "expect") expectNames.add(s.local.name);
     },
     AwaitExpression(node) {
-      if (!isExpectChain(node.argument, expectNames)) return;
+      if (!isExpectChain(node.argument, expectNames) || isAsyncExpectChain(node.argument)) return;
       context.report({
         node,
-        message: "Bun's matchers are synchronous, `.resolves` / `.rejects` included: an `expect(…)` takes no `await`.",
+        message: "Bun's matchers are synchronous but `.resolves` / `.rejects`: this `expect(…)` takes no `await`.",
         fix: (fixer) => fixer.removeRange(awaitKeywordOf(node, context.sourceCode.text)),
+      });
+    },
+    ExpressionStatement(node) {
+      const chain = node.expression;
+      if (!isExpectChain(chain, expectNames) || !isAsyncExpectChain(chain)) return;
+      context.report({
+        node,
+        message: "Bun's `.resolves` / `.rejects` return a promise: await it, or the test carries on before it settles.",
+        fix: (fixer) => fixer.insertTextBefore(chain, "await "),
       });
     },
   };
@@ -171,6 +180,16 @@ function createTestConventions(context) {
   };
 }
 
+/** Whether the `expect(…)` chain `node` goes through `.resolves` or `.rejects`, whose matchers return a promise. */
+function isAsyncExpectChain(node) {
+  let current = node;
+  while (current.type === "CallExpression" || current.type === "MemberExpression") {
+    if (current.type === "MemberExpression" && ["rejects", "resolves"].includes(current.property.name)) return true;
+    current = current.type === "CallExpression" ? current.callee : current.object;
+  }
+  return false;
+}
+
 /** Whether `node` makes an error, `new XError(…)`, or reads a variable that holds one. */
 function isErrorInstance(node) {
   const value = node.type === "Identifier" ? constantValue(node) : node;
@@ -194,6 +213,6 @@ function rangeOf(node) {
 }
 
 export default {
-  "sync-expects": { meta: { type: "suggestion", fixable: "code" }, create: createSyncExpects },
+  "awaited-expects": { meta: { type: "suggestion", fixable: "code" }, create: createAwaitedExpects },
   "test-conventions": { meta: { type: "problem" }, create: createTestConventions },
 };

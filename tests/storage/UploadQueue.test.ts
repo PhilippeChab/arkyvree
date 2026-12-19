@@ -33,7 +33,7 @@ describe("UploadQueue", () => {
 
     // A refused upload hands its turn on too
     a!.fail(new Error("refused"));
-    expect(runs[0]).rejects.toThrow("refused");
+    await expect(runs[0]).rejects.toThrow("refused");
     await Bun.sleep(0);
     expect(started).toEqual(["a", "b", "c"]);
     b!.finish();
@@ -52,10 +52,10 @@ describe("UploadQueue", () => {
     const running = queue.run("gm", first!.run);
     const waiting = queue.run("gm", second!.run);
     // Their third, while two run or wait; another user's still waits its turn
-    expect(queue.run("gm", third!.run)).rejects.toEqual(
+    await expect(queue.run("gm", third!.run)).rejects.toEqual(
       new TooManyRequestsError("You're uploading 2 files already: wait for one to finish"),
     );
-    expect(waiting).rejects.toEqual(
+    await expect(waiting).rejects.toEqual(
       new TooManyRequestsError("The server is busy with other uploads: try again in a moment"),
     );
     await Bun.sleep(40);

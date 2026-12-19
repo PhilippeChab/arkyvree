@@ -289,11 +289,11 @@ describe("EntitiesService: a class's levels", () => {
       // An id it lacks was a 500; one save named by both its ids, two rows of it
       const lacking = (label: string) => ({ message: `${label} ${NIL_UUID} does not belong to this ruleset` });
       const unknownFeat = { links: { grants: [{ toId: NIL_UUID, viaId: aptitude.id }] } };
-      expect(createLevel(session, fork.id, klass.id, 2, unknownFeat)).rejects.toMatchObject(lacking("Feat"));
+      await expect(createLevel(session, fork.id, klass.id, 2, unknownFeat)).rejects.toMatchObject(lacking("Feat"));
       const unknownSave = { links: { baseBonus: [{ toId: NIL_UUID, amount: 1 }] } };
-      expect(createLevel(session, fork.id, klass.id, 2, unknownSave)).rejects.toMatchObject(lacking("Save"));
+      await expect(createLevel(session, fork.id, klass.id, 2, unknownSave)).rejects.toMatchObject(lacking("Save"));
       const twice = { links: { baseBonus: [...grants.links.baseBonus, { toId: copies.save, amount: 1 }] } };
-      expect(createLevel(session, fork.id, klass.id, 2, twice)).rejects.toMatchObject({
+      await expect(createLevel(session, fork.id, klass.id, 2, twice)).rejects.toMatchObject({
         message: `Save ${copies.save} is given more than once`,
         refusal: "invalid",
       });
@@ -344,15 +344,15 @@ describe("EntitiesService: a class's levels", () => {
       refusal: "conflict",
     });
 
-    expect(
+    await expect(
       EntitiesService.updateOwnedEntity(session, ruleset.id, "classes", klass.id, second.id, {
         links: { grants: [grant(aura), grant(smite)] },
       }),
     ).rejects.toMatchObject(refusal("1 and 2"));
-    expect(createLevel(session, ruleset.id, klass.id, 3, { links: { grants: [grant(aura)] } })).rejects.toMatchObject(
-      refusal("1 and 3"),
-    );
-    expect(
+    await expect(
+      createLevel(session, ruleset.id, klass.id, 3, { links: { grants: [grant(aura)] } }),
+    ).rejects.toMatchObject(refusal("1 and 3"));
+    await expect(
       EntitiesService.createOwnedEntities(session, ruleset.id, "classes", klass.id, [
         { fields: levelFields(3, 4), position: 3, links: { grants: [grant(smite)] } },
         { fields: levelFields(4, 4), position: 4, links: { grants: [grant(aura)] } },
@@ -368,7 +368,7 @@ describe("EntitiesService: a class's levels", () => {
         name: "Smite",
         fields: { [FEAT_STACKABLE]: false },
       });
-    expect(untick()).rejects.toMatchObject({
+    await expect(untick()).rejects.toMatchObject({
       message: "Smite stays Stackable while Test Class grants it at levels 1, 2 and 3",
       refusal: "invalid",
     });
@@ -410,7 +410,7 @@ describe("EntitiesService: a class's levels", () => {
       EntitiesService.updateProgression(session, ruleset.id, "classes", klass.id, body);
 
     await progression({ owned: [{ ownedId: first.id, fields: levelFields(1, 6), links: { grants: [grant] } }] });
-    expect(progression({ owned: [{ ownedId: third.id, links: { grants: [grant] } }] })).rejects.toMatchObject({
+    await expect(progression({ owned: [{ ownedId: third.id, links: { grants: [grant] } }] })).rejects.toMatchObject({
       message: "Aura isn't Stackable: Test Class can grant it at one level, not at levels 1, 2 and 3",
     });
     expect(
@@ -587,7 +587,7 @@ describe("EntitiesService: a class's levels", () => {
       () => EntitiesService.deleteOwnedEntity(other, ruleset.id, "classes", NIL_UUID, level.id),
     ])
       // A private ruleset isn't revealed to a stranger, its own 404 before its class's
-      expect(change()).rejects.toThrow("Ruleset not found");
+      await expect(change()).rejects.toThrow("Ruleset not found");
   });
 
   test("doesn't find a missing ruleset, class or level, nor a level through another ruleset", async () => {
@@ -686,13 +686,13 @@ describe("EntitiesService: a class's levels", () => {
       const character = await createTestCharacter(user.id, { rulesetId: ruleset.id });
       await addCharacterLevel(character.id, level.id);
 
-      expect(EntitiesService.deleteOwnedEntity(session, ruleset.id, "classes", klass.id, level.id)).rejects.toThrow(
-        ConflictError,
-      );
+      await expect(
+        EntitiesService.deleteOwnedEntity(session, ruleset.id, "classes", klass.id, level.id),
+      ).rejects.toThrow(ConflictError);
       // Checked before its class is looked up: sent with a class the ruleset has none of too
-      expect(EntitiesService.deleteOwnedEntity(session, ruleset.id, "classes", NIL_UUID, level.id)).rejects.toThrow(
-        ConflictError,
-      );
+      await expect(
+        EntitiesService.deleteOwnedEntity(session, ruleset.id, "classes", NIL_UUID, level.id),
+      ).rejects.toThrow(ConflictError);
     });
   });
 

@@ -87,14 +87,14 @@ describe("an inherited entity's first save", () => {
       updatedAt: bookLevel.updatedAt,
     });
 
-    expect(
+    await expect(
       EntitiesService.updateEntity(session, host.id, "skills", tome.id, {
         name: read.name,
         description: "Mine",
         updatedAt: read.updatedAt,
       }),
     ).rejects.toEqual(STALE);
-    expect(
+    await expect(
       EntitiesService.updateOwnedEntity(session, host.id, "classes", klass.id, level.id, {
         updatedAt: level.updatedAt,
       }),
@@ -113,7 +113,7 @@ describe("an inherited entity's first save", () => {
     const read = await EntitiesService.getEntity(session, fork.id, "skills", skill.id);
     await RulesetChangesService.revertOverride(session, fork.id, "skills", skill.id);
 
-    expect(
+    await expect(
       EntitiesService.updateEntity(session, fork.id, "skills", skill.id, {
         name: read.name,
         description: "Ours, again",
@@ -154,7 +154,7 @@ describe("an inherited modifier's first change", () => {
       ...read,
       value: "7",
     });
-    expect(ModifiersService.updateModifier(session, host.id, "feats", featId, modifier.id, read)).rejects.toEqual(
+    await expect(ModifiersService.updateModifier(session, host.id, "feats", featId, modifier.id, read)).rejects.toEqual(
       STALE,
     );
 

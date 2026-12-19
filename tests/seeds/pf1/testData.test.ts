@@ -225,7 +225,7 @@ describe("The Pathfinder test data", () => {
     const [seed] = CHARACTERS;
     // A duelist's first level asks for a base attack bonus of +6, Dodge, Mobility, Weapon Finesse and skill ranks
     const refused = { ...seed, classes: [{ klass: "Duelist", hp: [10] }], skills: [], feats: [], inventory: [] };
-    expect(seedCharacter(db, ctx, refused)).rejects.toThrow(
+    await expect(seedCharacter(db, ctx, refused)).rejects.toThrow(
       new RegExp(`^${seed.name}, level 1 \\(Duelist\\): .*Unmet prerequisite on Duelist Level 1`),
     );
   });
@@ -233,7 +233,7 @@ describe("The Pathfinder test data", () => {
   test("refuses a character's seed naming a race the ruleset doesn't seed", async () => {
     const ctx = await getSeedContext(db);
     const [{ name, description, fields }] = CHARACTERS;
-    expect(
+    await expect(
       createCharacter(db, ctx, {
         name,
         description,

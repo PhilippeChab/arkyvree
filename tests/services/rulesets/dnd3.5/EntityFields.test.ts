@@ -188,45 +188,45 @@ describe("An entity's fields", () => {
         links: { listedIn: [{ toId: featPool }] },
         fields: fields as never,
       });
-    expect(create({ [SPELL_SCHOOL]: "Evocation" })).rejects.toMatchObject({
+    await expect(create({ [SPELL_SCHOOL]: "Evocation" })).rejects.toMatchObject({
       refusal: "invalid",
       issues: [{ category: `fields.${SPELL_SCHOOL}`, message: "Not a field of this entity" }],
     });
-    expect(create({ [FEAT_FAMILY]: ["Not a family"] })).rejects.toMatchObject({
+    await expect(create({ [FEAT_FAMILY]: ["Not a family"] })).rejects.toMatchObject({
       refusal: "invalid",
       issues: [{ category: `fields.${FEAT_FAMILY}.0` }],
     });
-    expect(create({ [FEAT_WEAPON_FINESSE]: "yes" })).rejects.toMatchObject({
+    await expect(create({ [FEAT_WEAPON_FINESSE]: "yes" })).rejects.toMatchObject({
       issues: [{ category: `fields.${FEAT_WEAPON_FINESSE}` }],
     });
 
     const wizard = await EntitiesService.createEntity(session, rulesetId, "classes", { name: "Wizard" });
-    expect(
+    await expect(
       EntitiesService.updateEntity(session, rulesetId, "classes", wizard.id, {
         name: "Wizard",
         fields: { [CLASS_CASTER_TYPE]: "Psionic" },
       }),
     ).rejects.toMatchObject({ refusal: "invalid", issues: [{ category: `fields.${CLASS_CASTER_TYPE}` }] });
-    expect(
+    await expect(
       EntitiesService.updateEntity(session, rulesetId, "classes", wizard.id, {
         name: "Wizard",
         links: { bonusSpellAbility: NIL_UUID },
       }),
     ).rejects.toMatchObject({ refusal: "invalid", message: `Ability ${NIL_UUID} does not belong to this ruleset` });
-    expect(
+    await expect(
       EntitiesService.createOwnedEntity(session, rulesetId, "classes", wizard.id, {
         fields: { [CLASS_LEVEL_SKILL_POINTS]: -1 },
         position: 1,
       }),
     ).rejects.toMatchObject({ refusal: "invalid", issues: [{ category: `fields.${CLASS_LEVEL_SKILL_POINTS}` }] });
     // A base attack bonus past the last level's full one, and skill points past a table's most
-    expect(
+    await expect(
       EntitiesService.createOwnedEntity(session, rulesetId, "classes", wizard.id, {
         fields: { [CLASS_LEVEL_BAB]: 21 },
         position: 1,
       }),
     ).rejects.toMatchObject({ refusal: "invalid", issues: [{ category: `fields.${CLASS_LEVEL_BAB}` }] });
-    expect(
+    await expect(
       EntitiesService.createOwnedEntity(session, rulesetId, "classes", wizard.id, {
         fields: { [CLASS_LEVEL_SKILL_POINTS]: 100 },
         position: 1,
@@ -238,7 +238,7 @@ describe("An entity's fields", () => {
   test("hold a spell's school to its ruleset's, a new one bringing its Spell Focus feats", async () => {
     const { session, rulesetId, spellList } = await setup();
     const spell = { name: "Bolt", links: { listedIn: [{ toId: spellList, tier: 1 }] } };
-    expect(
+    await expect(
       EntitiesService.createEntity(session, rulesetId, "spells", { ...spell, fields: { [SPELL_SCHOOL]: "Sorcery" } }),
     ).rejects.toMatchObject({ refusal: "invalid", issues: [{ category: `fields.${SPELL_SCHOOL}` }] });
     const bolt = await EntitiesService.createEntity(session, rulesetId, "spells", {
@@ -296,7 +296,7 @@ describe("An entity's fields", () => {
       [SPELL_SUBSCHOOL]: ["Creation or Calling"],
     });
     // Given back, it's refused as any value outside the list
-    expect(
+    await expect(
       EntitiesService.updateEntity(session, rulesetId, "spells", bolt.id, {
         ...spell,
         fields: { [SPELL_SUBSCHOOL]: ["Creation or Calling"] },
@@ -332,7 +332,7 @@ describe("An entity's fields", () => {
       ["races", elf.id, RACE_SIZE],
       ["races", elf.id, RACE_BASE_SPEED],
     ] as const) {
-      expect(
+      await expect(
         EntitiesService.updateEntity(session, ruleset.id, type, id, { name: "Kept", fields: { [field]: null } }),
       ).rejects.toMatchObject({ refusal: "invalid", issues: [{ category: `fields.${field}` }] });
     }
@@ -427,7 +427,7 @@ describe("An entity's fields", () => {
     await writeFieldValues("feats", feat.id, [[FEAT_FAMILY, "homebrew"]]);
     RulesetViews.invalidate(rulesetId);
     expect(await fieldsOf(rulesetId, "feats", feat.id)).toMatchObject({ [FEAT_FAMILY]: ["homebrew"] });
-    expect(
+    await expect(
       EntitiesService.updateEntity(session, rulesetId, "feats", feat.id, {
         name: "Lucky",
         fields: { [FEAT_FAMILY]: ["homebrew"] },

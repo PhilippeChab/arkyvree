@@ -67,7 +67,7 @@ describe("ApiKeysService", () => {
     const keys = [];
     for (let i = 0; i < MAX_API_KEYS; i++) keys.push(await ApiKeysService.createKey(session, `Key ${i}`, null));
 
-    expect(ApiKeysService.createKey(session, "One too many", null)).rejects.toEqual(
+    await expect(ApiKeysService.createKey(session, "One too many", null)).rejects.toEqual(
       new UnprocessableEntityError(`A user keeps ${MAX_API_KEYS} API keys at most: revoke one first`),
     );
     await ApiKeysService.revokeKey(session, keys[0]!.id);
@@ -100,7 +100,7 @@ describe("ApiKeysService", () => {
     const { session: other } = await createTestUser();
     const key = await ApiKeysService.createKey(other, "Theirs", null);
 
-    expect(ApiKeysService.revokeKey(session, key.id)).rejects.toEqual(new NotFoundError("API key not found"));
+    await expect(ApiKeysService.revokeKey(session, key.id)).rejects.toEqual(new NotFoundError("API key not found"));
     expect(await ApiKeysService.getKeys(other)).toHaveLength(1);
   });
 });

@@ -231,9 +231,9 @@ describe.each(ENTITY_TYPES)("%s service", (entityType) => {
     ];
 
     // A stranger isn't told the private ruleset exists; a reader who may not write is refused
-    for (const write of writes) expect(write()).rejects.toThrow(NotFoundError);
+    for (const write of writes) await expect(write()).rejects.toThrow(NotFoundError);
     await addRulesetContributor(ruleset.id, user, session.userId, "Viewer");
-    for (const write of writes) expect(write()).rejects.toThrow(ForbiddenError);
+    for (const write of writes) await expect(write()).rejects.toThrow(ForbiddenError);
     // Reading it through a ruleset it isn't part of doesn't find it either.
     await expectRefusedWith(service.get(otherRuleset.id, entity.id), 404);
   });
@@ -320,7 +320,7 @@ describe.each(Object.keys(FORM_REFS))("%s form naming another entity", (entityTy
     // An id no ruleset has, and one of an unrelated ruleset: a 500 and another ruleset's entity, once
     const { refs: unrelated } = await setup();
     for (const id of [NIL_UUID, unrelated[ref]]) {
-      expect(service.create(session, fork.id, "Lacking Entity", { ...refs, [ref]: id })).rejects.toMatchObject({
+      await expect(service.create(session, fork.id, "Lacking Entity", { ...refs, [ref]: id })).rejects.toMatchObject({
         message: `${label} ${id} does not belong to this ruleset`,
         refusal: "invalid",
       });
@@ -336,7 +336,7 @@ test("refuses a form naming one list twice: by its source's id and its copy's", 
   RulesetViews.invalidate(fork.id);
 
   const aptitudeIds = [refs.featAptitudeId, copy.id];
-  expect(
+  await expect(
     EntitiesService.createEntity(session, fork.id, "feats", {
       name: "Listed Twice",
       links: { listedIn: aptitudeIds.map((toId) => ({ toId })) },

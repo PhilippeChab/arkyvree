@@ -111,7 +111,7 @@ describe("a ruleset's entities", () => {
   test("refuses a hit die of 7, on a new class and an edit, and an edit that clears it", async () => {
     const { session: owner, ruleset } = await createTestUserAndRuleset();
     const refusal = invalidAt(`fields.${CLASS_HD}`);
-    expect(
+    await expect(
       EntitiesService.createEntity(owner, ruleset.id, "classes", { name: "Commoner", fields: { [CLASS_HD]: 7 } }),
     ).rejects.toMatchObject(refusal);
     const fighter = await EntitiesService.createEntity(owner, ruleset.id, "classes", {
@@ -119,13 +119,13 @@ describe("a ruleset's entities", () => {
       fields: { [CLASS_HD]: 12 },
     });
     expect(fighter.fields[CLASS_HD]).toBe(12);
-    expect(
+    await expect(
       EntitiesService.updateEntity(owner, ruleset.id, "classes", fighter.id, {
         name: "Fighter",
         fields: { [CLASS_HD]: 7 },
       }),
     ).rejects.toMatchObject(refusal);
-    expect(
+    await expect(
       EntitiesService.updateEntity(owner, ruleset.id, "classes", fighter.id, {
         name: "Fighter",
         fields: { [CLASS_HD]: null },
@@ -144,11 +144,11 @@ describe("a ruleset's entities", () => {
   test("refuses a class level of 0, 41 (past its epic levels) or 1.5, and one without its number", async () => {
     const { classId, owner, rulesetId } = await rulesetWithSave();
     for (const level of [0, 41, 1.5]) {
-      expect(
+      await expect(
         EntitiesService.createOwnedEntity(owner, rulesetId, "classes", classId, { position: level }),
       ).rejects.toMatchObject(invalidAt("position"));
     }
-    expect(EntitiesService.createOwnedEntity(owner, rulesetId, "classes", classId, {})).rejects.toMatchObject(
+    await expect(EntitiesService.createOwnedEntity(owner, rulesetId, "classes", classId, {})).rejects.toMatchObject(
       invalidAt("position"),
     );
     expect(
@@ -157,7 +157,7 @@ describe("a ruleset's entities", () => {
       position: 1,
     });
     // Level 20 is within its bounds: refused for its place alone, the class's next being 2
-    expect(
+    await expect(
       EntitiesService.createOwnedEntity(owner, rulesetId, "classes", classId, { position: 20 }),
     ).rejects.toMatchObject({ refusal: "conflict" });
   });
@@ -165,7 +165,7 @@ describe("a ruleset's entities", () => {
   test("refuses a save's base bonus past 0 to 12, on a new level, an edit and the class's progression", async () => {
     const { classId, owner, rulesetId, saveId } = await rulesetWithSave();
     for (const base of [-1, 13]) {
-      expect(
+      await expect(
         EntitiesService.createOwnedEntity(owner, rulesetId, "classes", classId, {
           links: { baseBonus: [{ amount: base, toId: saveId }] },
           position: 1,
@@ -182,12 +182,12 @@ describe("a ruleset's entities", () => {
       links: [{ role: "baseBonus", amount: 12, toId: saveId }],
     });
     for (const base of [-1, 13]) {
-      expect(
+      await expect(
         EntitiesService.updateOwnedEntity(owner, rulesetId, "classes", classId, level.id, {
           links: { baseBonus: [{ amount: base, toId: saveId }] },
         }),
       ).rejects.toMatchObject(invalidAt("links.baseBonus.0.amount"));
-      expect(
+      await expect(
         EntitiesService.updateProgression(owner, rulesetId, "classes", classId, {
           owned: [{ ownedId: level.id, links: { baseBonus: [{ amount: base, toId: saveId }] } }],
         }),
@@ -206,13 +206,13 @@ describe("a ruleset's entities", () => {
   test("refuses a race's base speed of 0, a size not among its options, and an edit that clears either", async () => {
     const { session: owner, ruleset } = await createTestUserAndRuleset();
     const elf = { [RACE_SIZE]: "Medium", [RACE_BASE_SPEED]: 30 };
-    expect(
+    await expect(
       EntitiesService.createEntity(owner, ruleset.id, "races", {
         name: "Elf",
         fields: { ...elf, [RACE_BASE_SPEED]: 0 },
       }),
     ).rejects.toMatchObject(invalidAt(`fields.${RACE_BASE_SPEED}`));
-    expect(
+    await expect(
       EntitiesService.createEntity(owner, ruleset.id, "races", {
         name: "Elf",
         fields: { ...elf, [RACE_SIZE]: "Gigantic" },
@@ -230,7 +230,7 @@ describe("a ruleset's entities", () => {
       [RACE_SIZE, "Gigantic"],
     ];
     for (const [field, value] of edits) {
-      expect(
+      await expect(
         EntitiesService.updateEntity(owner, ruleset.id, "races", created.id, {
           name: "Elf",
           fields: { ...elf, [field]: value as never },
@@ -248,7 +248,7 @@ describe("a ruleset's entities", () => {
   test("refuses an item's weight or cost below none or past what it holds exactly, and keeps them to two decimals", async () => {
     const { session: owner, ruleset } = await createTestUserAndRuleset();
     for (const key of [ITEM_WEIGHT, ITEM_COST_GP]) {
-      expect(
+      await expect(
         EntitiesService.createEntity(owner, ruleset.id, "items", { name: "Gem", fields: { [key]: -0.01 } }),
       ).rejects.toMatchObject(invalidAt(`fields.${key}`));
     }
@@ -258,10 +258,10 @@ describe("a ruleset's entities", () => {
     });
     expect(gem.fields).toMatchObject({ [ITEM_WEIGHT]: 0, [ITEM_COST_GP]: 0 });
     for (const key of [ITEM_WEIGHT, ITEM_COST_GP]) {
-      expect(
+      await expect(
         EntitiesService.updateEntity(owner, ruleset.id, "items", gem.id, { name: "Gem", fields: { [key]: -1 } }),
       ).rejects.toMatchObject(invalidAt(`fields.${key}`));
-      expect(
+      await expect(
         EntitiesService.duplicateEntity(owner, ruleset.id, "items", gem.id, {
           name: "Other Gem",
           fields: { [key]: -1 },
@@ -271,7 +271,7 @@ describe("a ruleset's entities", () => {
     // Every number field holds what it keeps exactly, to its places, and no more: none past it is stored rounded off
     for (const key of [ITEM_WEIGHT, ITEM_COST_GP]) {
       for (const value of [1e21, 1e300, Number("12345678901234567.89")]) {
-        expect(
+        await expect(
           EntitiesService.updateEntity(owner, ruleset.id, "items", gem.id, { name: "Gem", fields: { [key]: value } }),
         ).rejects.toMatchObject(invalidAt(`fields.${key}`));
       }
@@ -307,13 +307,13 @@ describe("a ruleset's entities", () => {
 
   test("refuses a save or a skill without its key ability", async () => {
     const { abilityId, owner, rulesetId, saveId } = await rulesetWithSave();
-    expect(EntitiesService.createEntity(owner, rulesetId, "saves", { name: "Will" })).rejects.toMatchObject(
+    await expect(EntitiesService.createEntity(owner, rulesetId, "saves", { name: "Will" })).rejects.toMatchObject(
       invalidAt("links.keyAbility"),
     );
-    expect(
+    await expect(
       EntitiesService.updateEntity(owner, rulesetId, "saves", saveId, { name: "Reflex", links: { keyAbility: null } }),
     ).rejects.toMatchObject(invalidAt("links.keyAbility"));
-    expect(EntitiesService.createEntity(owner, rulesetId, "skills", { name: "Tumble" })).rejects.toMatchObject(
+    await expect(EntitiesService.createEntity(owner, rulesetId, "skills", { name: "Tumble" })).rejects.toMatchObject(
       invalidAt("links.keyAbility"),
     );
     const tumble = await EntitiesService.createEntity(owner, rulesetId, "skills", {
@@ -321,14 +321,14 @@ describe("a ruleset's entities", () => {
       links: { keyAbility: abilityId },
     });
     expect(tumble.links).toMatchObject([{ role: "keyAbility", toId: abilityId }]);
-    expect(
+    await expect(
       EntitiesService.updateEntity(owner, rulesetId, "skills", tumble.id, {
         name: "Tumble",
         links: { keyAbility: "" },
       }),
     ).rejects.toMatchObject(invalidAt("links.keyAbility"));
     // One the ruleset hasn't is refused too
-    expect(
+    await expect(
       EntitiesService.updateEntity(owner, rulesetId, "skills", tumble.id, {
         name: "Tumble",
         links: { keyAbility: NIL_UUID },
@@ -350,7 +350,7 @@ describe("a ruleset's entities", () => {
         ).fields,
       ).toEqual({ [LANGUAGE_TYPE]: null });
     }
-    expect(
+    await expect(
       EntitiesService.updateEntity(owner, ruleset.id, "languages", common.id, {
         name: "Common",
         fields: { [LANGUAGE_TYPE]: 3 },
@@ -367,7 +367,7 @@ describe("a ruleset's entities", () => {
   test("takes a language's type from its list only: a translated one would lose its rule", async () => {
     const { session: owner, ruleset } = await createTestUserAndRuleset();
     // "Secrète" would be no secret language, which any character could pick
-    expect(
+    await expect(
       EntitiesService.createEntity(owner, ruleset.id, "languages", {
         name: "Druidique",
         fields: { [LANGUAGE_TYPE]: "Secrète" },
@@ -381,7 +381,7 @@ describe("a ruleset's entities", () => {
       name: `Espadon ${size}`,
       fields: { [ITEM_TYPE]: "Weapon", [WEAPON_SIZE]: size },
     });
-    expect(EntitiesService.createEntity(owner, ruleset.id, "items", weapon("Grande"))).rejects.toMatchObject(
+    await expect(EntitiesService.createEntity(owner, ruleset.id, "items", weapon("Grande"))).rejects.toMatchObject(
       invalidAt(`fields.${WEAPON_SIZE}`),
     );
     expect(await EntitiesService.createEntity(owner, ruleset.id, "items", weapon("Large"))).toMatchObject({
@@ -402,9 +402,11 @@ describe("a ruleset's entities", () => {
       { entityId: ability.id, amount: 12 },
     ]);
     const form = { name: "Luck", description: null };
-    expect(EntitiesService.createEntity(owner, ruleset.id, "abilities", form)).rejects.toThrow("No create");
-    expect(EntitiesService.updateEntity(owner, ruleset.id, "abilities", ability.id, form)).rejects.toThrow("No update");
-    expect(EntitiesService.deleteEntity(owner, ruleset.id, "abilities", ability.id)).rejects.toThrow("No delete");
+    await expect(EntitiesService.createEntity(owner, ruleset.id, "abilities", form)).rejects.toThrow("No create");
+    await expect(EntitiesService.updateEntity(owner, ruleset.id, "abilities", ability.id, form)).rejects.toThrow(
+      "No update",
+    );
+    await expect(EntitiesService.deleteEntity(owner, ruleset.id, "abilities", ability.id)).rejects.toThrow("No delete");
   });
 });
 
@@ -524,7 +526,7 @@ describe("a ruleset's entity's form", () => {
       fields: { [CLASS_HD]: 10 },
     });
     const grant = { toId: feat.id, viaId: general };
-    expect(
+    await expect(
       EntitiesService.createOwnedEntity(session, ruleset.id, "classes", klass.id, {
         links: { grants: [grant, { ...grant, free: false }] },
         position: 1,
@@ -534,7 +536,7 @@ describe("a ruleset's entity's form", () => {
       links: { grants: [grant] },
       position: 1,
     });
-    expect(
+    await expect(
       EntitiesService.updateOwnedEntity(session, ruleset.id, "classes", klass.id, level.id, {
         links: { grants: [grant, grant] },
       }),
@@ -544,16 +546,16 @@ describe("a ruleset's entity's form", () => {
 
 describe("a character's identity", () => {
   test("refuses a new character's negative experience, an age under 1, or either past what it holds exactly", async () => {
-    expect(createCharacterAs(session, { fields: { [CHARACTER_XP]: -1 } })).rejects.toMatchObject(
+    await expect(createCharacterAs(session, { fields: { [CHARACTER_XP]: -1 } })).rejects.toMatchObject(
       invalidAt(`fields.${CHARACTER_XP}`),
     );
-    expect(createCharacterAs(session, { fields: { [CHARACTER_AGE]: 0 } })).rejects.toMatchObject(
+    await expect(createCharacterAs(session, { fields: { [CHARACTER_AGE]: 0 } })).rejects.toMatchObject(
       invalidAt(`fields.${CHARACTER_AGE}`),
     );
-    expect(createCharacterAs(session, { fields: { [CHARACTER_XP]: 1e300 } })).rejects.toMatchObject(
+    await expect(createCharacterAs(session, { fields: { [CHARACTER_XP]: 1e300 } })).rejects.toMatchObject(
       invalidAt(`fields.${CHARACTER_XP}`),
     );
-    expect(createCharacterAs(session, { fields: { [CHARACTER_AGE]: 1e21 } })).rejects.toMatchObject(
+    await expect(createCharacterAs(session, { fields: { [CHARACTER_AGE]: 1e21 } })).rejects.toMatchObject(
       invalidAt(`fields.${CHARACTER_AGE}`),
     );
     expect(
@@ -582,19 +584,21 @@ describe("a character's identity", () => {
         scores: {},
         rulesetId,
       });
-    expect(create({ [CHARACTER_GENDER]: "Male" })).rejects.toMatchObject(invalidAt(`fields.${CHARACTER_ALIGNMENT}`));
-    expect(create({ [CHARACTER_ALIGNMENT]: "Lawful Good" })).rejects.toMatchObject(
-      invalidAt(`fields.${CHARACTER_GENDER}`),
-    );
-    expect(create({ [CHARACTER_ALIGNMENT]: "Lawful Stupid", [CHARACTER_GENDER]: "Male" })).rejects.toMatchObject(
+    await expect(create({ [CHARACTER_GENDER]: "Male" })).rejects.toMatchObject(
       invalidAt(`fields.${CHARACTER_ALIGNMENT}`),
     );
-    expect(create({ [CHARACTER_ALIGNMENT]: "Lawful Good", [CHARACTER_GENDER]: "Unknown" })).rejects.toMatchObject(
+    await expect(create({ [CHARACTER_ALIGNMENT]: "Lawful Good" })).rejects.toMatchObject(
       invalidAt(`fields.${CHARACTER_GENDER}`),
     );
-    expect(create({ [CHARACTER_ALIGNMENT]: "Lawful Good", [CHARACTER_GENDER]: "Male" }, NIL_UUID)).rejects.toThrow(
-      `Race ${NIL_UUID} does not belong to the character's ruleset`,
+    await expect(create({ [CHARACTER_ALIGNMENT]: "Lawful Stupid", [CHARACTER_GENDER]: "Male" })).rejects.toMatchObject(
+      invalidAt(`fields.${CHARACTER_ALIGNMENT}`),
     );
+    await expect(create({ [CHARACTER_ALIGNMENT]: "Lawful Good", [CHARACTER_GENDER]: "Unknown" })).rejects.toMatchObject(
+      invalidAt(`fields.${CHARACTER_GENDER}`),
+    );
+    await expect(
+      create({ [CHARACTER_ALIGNMENT]: "Lawful Good", [CHARACTER_GENDER]: "Male" }, NIL_UUID),
+    ).rejects.toThrow(`Race ${NIL_UUID} does not belong to the character's ruleset`);
     // Its creation requires its race: a request that picks none is refused
     const abilities = Object.fromEntries(Object.values(abilityMap).map((id) => [id, 10]));
     const fields = { [CHARACTER_XP]: 0, [CHARACTER_ALIGNMENT]: "Lawful Good", [CHARACTER_GENDER]: "Male" };
@@ -615,8 +619,11 @@ describe("a character's identity", () => {
       [`fields.${CHARACTER_ALIGNMENT}`, { [CHARACTER_ALIGNMENT]: "Lawful Stupid" }],
       [`fields.${CHARACTER_GENDER}`, { [CHARACTER_GENDER]: "Unknown" }],
     ];
-    for (const [category, fields] of edits)
-      expect(CharactersService.updateCharacter(session, id, { fields })).rejects.toMatchObject(invalidAt(category));
+    for (const [category, fields] of edits) {
+      await expect(CharactersService.updateCharacter(session, id, { fields })).rejects.toMatchObject(
+        invalidAt(category),
+      );
+    }
     // An alignment or a gender left unset keeps its value: the character always has one
     const fields = { [CHARACTER_XP]: 0, [CHARACTER_AGE]: null, [CHARACTER_ALIGNMENT]: null, [CHARACTER_GENDER]: null };
     const edited = await CharactersService.updateCharacter(session, id, { fields });
@@ -632,13 +639,13 @@ describe("a character's identity", () => {
     const { abilityMap } = await getSeedCtx();
     const strength = abilityMap["Strength"];
     for (const score of [0, 101]) {
-      expect(createCharacterAs(session, { abilities: { [strength]: score } })).rejects.toMatchObject(
+      await expect(createCharacterAs(session, { abilities: { [strength]: score } })).rejects.toMatchObject(
         invalidAt(`score.${strength}`),
       );
     }
     const { id } = await createCharacterAs(session, { abilities: { [strength]: 1 } });
     for (const score of [0, 101]) {
-      expect(CharactersService.updateScores(session, id, "score", { [strength]: score })).rejects.toMatchObject(
+      await expect(CharactersService.updateScores(session, id, "score", { [strength]: score })).rejects.toMatchObject(
         invalidAt(strength),
       );
     }
@@ -662,7 +669,7 @@ describe("a character's identity", () => {
     expect(character.fields).not.toHaveProperty(CHARACTER_AGE);
     expect(character.links.race).toBeString();
     const raceless = text.replace("RACE:Human", "RACE:Warforged");
-    expect(CharactersService.importCharacter(session, rulesetId, raceless)).rejects.toMatchObject({
+    await expect(CharactersService.importCharacter(session, rulesetId, raceless)).rejects.toMatchObject({
       message: "The file's race (Warforged) isn't in this ruleset",
       refusal: "unprocessable",
     });
@@ -675,7 +682,7 @@ describe("a character's levels", () => {
     const characterId = await createSeedCharacter(ctx);
     const first = FIGHTER_LEVELS[0];
     for (const force of [false, true]) {
-      expect(levelUp(session, ctx, characterId, "Fighter", 1, { ...first, hp: 0 }, force)).rejects.toThrow(
+      await expect(levelUp(session, ctx, characterId, "Fighter", 1, { ...first, hp: 0 }, force)).rejects.toThrow(
         "HP must be between 1 and 10",
       );
     }
@@ -683,7 +690,7 @@ describe("a character's levels", () => {
     expect(await findPicks("hp", [level.id])).toMatchObject([{ amount: 1 }]);
     const edit = levelEditPlan({ hp: 0 }, picks(ctx, first));
     for (const force of [false, true]) {
-      expect(
+      await expect(
         CharacterAdvancementsService.updateSavedAdvancement(session, characterId, level.id, edit, force),
       ).rejects.toThrow("HP must be between 1 and 10");
     }
@@ -704,7 +711,7 @@ describe("a character's levels", () => {
     const level = { classId: ctx.classMap.pc["Fighter"], level: 1, hp: 10 };
     const spending = (skills: Record<string, number>) =>
       levelUpPlan([level], picks(ctx, { ...first, skills: { ...first.skills, ...skills } }));
-    expect(
+    await expect(
       CharacterAdvancementsService.addAdvancements(session, characterId, spending({ Spot: -1 }), true),
     ).rejects.toThrow("The skills step's answer isn't a spend step's");
     const [saved] = await CharacterAdvancementsService.addAdvancements(session, characterId, spending({ Spot: 0 }));
@@ -728,15 +735,15 @@ describe("a character's levels", () => {
       );
     for (const force of [false, true]) {
       for (const amount of [0, -1]) {
-        expect(CharacterAdvancementsService.addAdvancements(session, characterId, plan(amount), force)).rejects.toThrow(
-          "The abilities step's answer isn't a choose step's",
-        );
+        await expect(
+          CharacterAdvancementsService.addAdvancements(session, characterId, plan(amount), force),
+        ).rejects.toThrow("The abilities step's answer isn't a choose step's");
       }
     }
     const [saved] = await CharacterAdvancementsService.addAdvancements(session, characterId, plan(1));
     const edit = levelEditPlan({ hp: 8, abilityIncreases: at(0) }, picks(ctx, fourth));
     for (const force of [false, true]) {
-      expect(
+      await expect(
         CharacterAdvancementsService.updateSavedAdvancement(session, characterId, saved.id, edit, force),
       ).rejects.toThrow("The abilities step's answer isn't a choose step's");
     }

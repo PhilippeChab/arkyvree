@@ -56,5 +56,5 @@ test("every customization kind refuses one another write removed as missing", as
     () => RequirementsService.deleteRequirement(session, rulesetId, "feats", featId, requirement.id),
   ];
   // The view shows neither: the engine refuses each as not found
-  for (const mutate of mutations) expect(mutate()).rejects.toMatchObject({ refusal: "not-found" });
+  for (const mutate of mutations) await expect(mutate()).rejects.toMatchObject({ refusal: "not-found" });
 });

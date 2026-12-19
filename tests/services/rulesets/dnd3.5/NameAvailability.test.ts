@@ -213,7 +213,7 @@ test("the original name of a renamed extension copy is available", async () => {
 
 test("a visible inherited feat still blocks its name", async () => {
   const { session, fork, general } = await setup();
-  expect(
+  await expect(
     EntitiesService.createEntity(session, fork.id, "feats", {
       name: "Alertness",
       links: { listedIn: [{ toId: general.id }] },
@@ -232,10 +232,10 @@ test.each(["aptitudes", "feats", "items", "spells"] as const)(
     const own = await create(session, fork.id, baseId, "Probe Entity");
     const other = await create(session, fork.id, baseId, "Other Probe Entity");
 
-    expect(rename(session, fork.id, own.id, name)).rejects.toThrow(
+    await expect(rename(session, fork.id, own.id, name)).rejects.toThrow(
       `Name already exists in the source chain (an ancestor or subscribed extension): ${name}`,
     );
-    expect(rename(session, fork.id, own.id, "Other Probe Entity")).rejects.toThrow(
+    await expect(rename(session, fork.id, own.id, "Other Probe Entity")).rejects.toThrow(
       "Name already exists in this ruleset: Other Probe Entity",
     );
     await expectRefusedWith(rename(session, fork.id, other.id, name), 409);
@@ -322,7 +322,7 @@ test("restoring a renamed copy whose source's name the fork has given another fe
     links: { listedIn: [{ toId: general.id }] },
   });
 
-  expect(RulesetChangesService.revertOverride(session, fork.id, "feats", source.id)).rejects.toThrow(
+  await expect(RulesetChangesService.revertOverride(session, fork.id, "feats", source.id)).rejects.toThrow(
     "Name already exists in this ruleset: Alertness",
   );
   expect(await countNamed(fork.id, "feats", "Alertness")).toBe(1);
@@ -405,7 +405,7 @@ test("unsubscribing from an extension whose copy of a core feat its author renam
     links: { listedIn: [{ toId: general.id }] },
   });
 
-  expect(RulesetExtensionsService.unsubscribeExtension(session, fork.id, extension.id)).rejects.toThrow(
+  await expect(RulesetExtensionsService.unsubscribeExtension(session, fork.id, extension.id)).rejects.toThrow(
     'Cannot unsubscribe: feats "Dodge", which this extension replaces, would show again beside another of its name',
   );
   await expectRefusedWith(RulesetExtensionsService.unsubscribeExtension(session, fork.id, extension.id), 409);
@@ -516,13 +516,13 @@ test("a name another save took since the check, which meets the index, is refuse
   const name = `Taken ${uniqueId()}`;
   await Entities.create(db, DND35_BASE_RULES, "aptitudes", { rulesetId, name });
 
-  expect(
+  await expect(
     withTransaction((tx) =>
       EntityNames.withNameRefusal(name, () => Entities.create(tx, DND35_BASE_RULES, "aptitudes", { rulesetId, name })),
     ),
   ).rejects.toEqual(new ConflictError(`Name already exists in this ruleset: ${name}`));
   const unrelated = new Error("not the index's");
-  expect(EntityNames.withNameRefusal(name, () => Promise.reject(unrelated))).rejects.toBe(unrelated);
+  await expect(EntityNames.withNameRefusal(name, () => Promise.reject(unrelated))).rejects.toBe(unrelated);
   expect(await Entities.findMany(db, { entityType: "aptitudes", rulesetIds: [rulesetId] })).toHaveLength(1);
 });
 
@@ -536,15 +536,15 @@ test("a name that differs from one the view shows only in case, accents or punct
     );
 
   // A homebrew "dodge" would pass for the core Dodge, Mobility's prerequisite
-  expect(feat("dodge")).rejects.toEqual(keyError("dodge", "Dodge"));
+  await expect(feat("dodge")).rejects.toEqual(keyError("dodge", "Dodge"));
   const own = await feat("Gizmo Strike");
-  expect(EntitiesService.updateEntity(session, fork.id, "feats", own.id, { name: "Power-Attack" })).rejects.toEqual(
-    keyError("Power-Attack", "Power Attack"),
-  );
-  expect(feat("Gizmo-Strike")).rejects.toEqual(keyError("Gizmo-Strike", "Gizmo Strike"));
+  await expect(
+    EntitiesService.updateEntity(session, fork.id, "feats", own.id, { name: "Power-Attack" }),
+  ).rejects.toEqual(keyError("Power-Attack", "Power Attack"));
+  await expect(feat("Gizmo-Strike")).rejects.toEqual(keyError("Gizmo-Strike", "Gizmo Strike"));
   // An accent, written on its letter or apart, is read past as well: "Dodgé" would pass for Dodge
-  expect(feat("Dodgé")).rejects.toEqual(keyError("Dodgé", "Dodge"));
-  expect(feat("Gizmo Strike\u0301")).rejects.toEqual(keyError("Gizmo Strike\u0301", "Gizmo Strike"));
+  await expect(feat("Dodgé")).rejects.toEqual(keyError("Dodgé", "Dodge"));
+  await expect(feat("Gizmo Strike\u0301")).rejects.toEqual(keyError("Gizmo Strike\u0301", "Gizmo Strike"));
 
   // A new case of an entity's own name keeps its key: its own, an inherited one's (whose first edit copies it) too
   expect(await EntitiesService.updateEntity(session, fork.id, "feats", own.id, { name: "GIZMO STRIKE" })).toMatchObject(
@@ -569,7 +569,7 @@ test("restoring a copy whose source's name another feat now has under its key is
     links: { listedIn: [{ toId: general.id }] },
   });
 
-  expect(RulesetChangesService.revertOverride(session, fork.id, "feats", source.id)).rejects.toEqual(
+  await expect(RulesetChangesService.revertOverride(session, fork.id, "feats", source.id)).rejects.toEqual(
     new ConflictError(
       `"Alertness" and "alertness" read as one name to the rules: they differ only in case, accents, spaces or signs`,
     ),

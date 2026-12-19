@@ -78,14 +78,14 @@ describe("CampaignInvitesService", () => {
         updatedAt: now,
         deletedAt: null,
       };
-      expect(inviteToSlot(session, orphanSlot, "someone@example.com")).rejects.toThrow(NotFoundError);
+      await expect(inviteToSlot(session, orphanSlot, "someone@example.com")).rejects.toThrow(NotFoundError);
     });
 
     test("refuses a second invite for the same user, to the same slot or another one", async () => {
       const { gmSession, invitee, campaign, slot } = await setup();
       const otherSlot = await createEmptySlot(campaign.id);
       for (const target of [slot, otherSlot])
-        expect(inviteToSlot(gmSession, target, invitee.user.emailAddress)).rejects.toThrow(ConflictError);
+        await expect(inviteToSlot(gmSession, target, invitee.user.emailAddress)).rejects.toThrow(ConflictError);
     });
 
     test("refuses to invite someone who already plays in the campaign", async () => {
@@ -94,7 +94,7 @@ describe("CampaignInvitesService", () => {
       const { campaign } = await createTestCampaign(gm.id);
       await Players.create(db, { userId: player.id, campaignId: campaign.id, role: "Player Character" });
       const slot = await createEmptySlot(campaign.id);
-      expect(inviteToSlot(gmSession, slot, player.emailAddress)).rejects.toThrow(ConflictError);
+      await expect(inviteToSlot(gmSession, slot, player.emailAddress)).rejects.toThrow(ConflictError);
     });
   });
 
@@ -113,7 +113,7 @@ describe("CampaignInvitesService", () => {
         canReject: false,
         acceptRefusal: "Invite is no longer pending",
       });
-      expect(CampaignInvitesService.rejectInvite(invitee.session, invite.id)).rejects.toEqual(
+      await expect(CampaignInvitesService.rejectInvite(invitee.session, invite.id)).rejects.toEqual(
         new ConflictError("Invite is no longer pending"),
       );
     });
@@ -144,14 +144,14 @@ describe("CampaignInvitesService", () => {
       });
       // Answered again, it's refused as no longer pending, as its read says, its seat read archived or not
       const noLonger = new ConflictError("Invite is no longer pending");
-      expect(CampaignInvitesService.acceptInvite(invitee.session, invite.id)).rejects.toEqual(noLonger);
-      expect(CampaignInvitesService.rejectInvite(invitee.session, invite.id)).rejects.toEqual(noLonger);
+      await expect(CampaignInvitesService.acceptInvite(invitee.session, invite.id)).rejects.toEqual(noLonger);
+      await expect(CampaignInvitesService.rejectInvite(invitee.session, invite.id)).rejects.toEqual(noLonger);
     });
 
     test("hides the invite from anyone else", async () => {
       const { invite } = await setup();
       const { session: stranger } = await createTestUser();
-      expect(CampaignInvitesService.getInvite(stranger, invite.id)).rejects.toThrow(NotFoundError);
+      await expect(CampaignInvitesService.getInvite(stranger, invite.id)).rejects.toThrow(NotFoundError);
     });
   });
 
@@ -174,10 +174,10 @@ describe("CampaignInvitesService", () => {
     test("answers a non-member as it answers a missing campaign", async () => {
       const { campaign } = await setup();
       const { session: stranger } = await createTestUser();
-      expect(CampaignInvitesService.getInvites(stranger, campaign.id, {}, { limit: 10, page: 1 })).rejects.toThrow(
-        "Campaign not found",
-      );
-      expect(CampaignInvitesService.getInvites(stranger, NIL_UUID, {}, { limit: 10, page: 1 })).rejects.toThrow(
+      await expect(
+        CampaignInvitesService.getInvites(stranger, campaign.id, {}, { limit: 10, page: 1 }),
+      ).rejects.toThrow("Campaign not found");
+      await expect(CampaignInvitesService.getInvites(stranger, NIL_UUID, {}, { limit: 10, page: 1 })).rejects.toThrow(
         NotFoundError,
       );
     });
@@ -187,7 +187,7 @@ describe("CampaignInvitesService", () => {
     test("refuses a second seat, the invite staying theirs to reject", async () => {
       const { invite, invitee, secondSlot } = await setupSeatedInvitee();
 
-      expect(CampaignInvitesService.acceptInvite(invitee.session, invite.id)).rejects.toEqual(
+      await expect(CampaignInvitesService.acceptInvite(invitee.session, invite.id)).rejects.toEqual(
         new ConflictError("You already hold a seat in this campaign"),
       );
       expect((await Players.findOne(db, { id: secondSlot.id }))?.userId).toBeNull();
@@ -237,13 +237,13 @@ describe("CampaignInvitesService", () => {
         campaignId: campaign.id,
       });
       expect((await Players.findOne(db, { id: slot.id }))?.userId).toBe(invitee.user.id);
-      expect(CampaignInvitesService.acceptInvite(invitee.session, invite.id)).rejects.toThrow(ConflictError);
+      await expect(CampaignInvitesService.acceptInvite(invitee.session, invite.id)).rejects.toThrow(ConflictError);
     });
 
     test("refuses an invite to a campaign archived since, which stays pending", async () => {
       const { invitee, slot, invite, campaign } = await setup();
       await Campaigns.archive(db, { id: campaign.id });
-      expect(CampaignInvitesService.acceptInvite(invitee.session, invite.id)).rejects.toEqual(
+      await expect(CampaignInvitesService.acceptInvite(invitee.session, invite.id)).rejects.toEqual(
         new ConflictError("This campaign is archived"),
       );
       expect((await Invites.findOne(db, { id: invite.id }))?.status).toBe("Pending");
@@ -253,8 +253,8 @@ describe("CampaignInvitesService", () => {
     test("throws NotFoundError for a missing invite or someone else's", async () => {
       const { invite } = await setup();
       const { session: stranger } = await createTestUser();
-      expect(CampaignInvitesService.acceptInvite(stranger, NIL_UUID)).rejects.toThrow(NotFoundError);
-      expect(CampaignInvitesService.acceptInvite(stranger, invite.id)).rejects.toThrow(NotFoundError);
+      await expect(CampaignInvitesService.acceptInvite(stranger, NIL_UUID)).rejects.toThrow(NotFoundError);
+      await expect(CampaignInvitesService.acceptInvite(stranger, invite.id)).rejects.toThrow(NotFoundError);
     });
   });
 
@@ -265,14 +265,14 @@ describe("CampaignInvitesService", () => {
         status: "Rejected",
       });
       expect((await Players.findOne(db, { id: slot.id }))?.userId).toBeNull();
-      expect(CampaignInvitesService.rejectInvite(invitee.session, invite.id)).rejects.toThrow(ConflictError);
+      await expect(CampaignInvitesService.rejectInvite(invitee.session, invite.id)).rejects.toThrow(ConflictError);
     });
 
     test("throws NotFoundError for a missing invite or someone else's", async () => {
       const { invite } = await setup();
       const { session: stranger } = await createTestUser();
-      expect(CampaignInvitesService.rejectInvite(stranger, NIL_UUID)).rejects.toThrow(NotFoundError);
-      expect(CampaignInvitesService.rejectInvite(stranger, invite.id)).rejects.toThrow(NotFoundError);
+      await expect(CampaignInvitesService.rejectInvite(stranger, NIL_UUID)).rejects.toThrow(NotFoundError);
+      await expect(CampaignInvitesService.rejectInvite(stranger, invite.id)).rejects.toThrow(NotFoundError);
     });
   });
 
@@ -288,14 +288,14 @@ describe("CampaignInvitesService", () => {
     test("refuses an invite that was answered", async () => {
       const { gmSession, invitee, invite } = await setup();
       await CampaignInvitesService.acceptInvite(invitee.session, invite.id);
-      expect(CampaignInvitesService.revokeInvite(gmSession, invite.id)).rejects.toThrow(ConflictError);
+      await expect(CampaignInvitesService.revokeInvite(gmSession, invite.id)).rejects.toThrow(ConflictError);
     });
 
     test("throws NotFoundError for a missing invite or a removed slot", async () => {
       const { gmSession, campaign, slot, invite } = await setup();
-      expect(CampaignInvitesService.revokeInvite(gmSession, NIL_UUID)).rejects.toThrow("Invite not found");
+      await expect(CampaignInvitesService.revokeInvite(gmSession, NIL_UUID)).rejects.toThrow("Invite not found");
       await CampaignPlayersService.removePlayer(gmSession, campaign.id, slot.id);
-      expect(CampaignInvitesService.revokeInvite(gmSession, invite.id)).rejects.toThrow("Invite not found");
+      await expect(CampaignInvitesService.revokeInvite(gmSession, invite.id)).rejects.toThrow("Invite not found");
     });
 
     test("reads a slot archived with its user's account: its Game Master is refused an answered invite, a stranger answered as for a missing one", async () => {
@@ -307,7 +307,7 @@ describe("CampaignInvitesService", () => {
       await Players.archive(db, { userId: later.id });
       const { session: stranger } = await createTestUser();
 
-      expect(CampaignInvitesService.revokeInvite(gmSession, invite.id)).rejects.toThrow(ConflictError);
+      await expect(CampaignInvitesService.revokeInvite(gmSession, invite.id)).rejects.toThrow(ConflictError);
       const hidden = await CampaignInvitesService.revokeInvite(stranger, invite.id).catch((error: unknown) => error);
       const unknown = await CampaignInvitesService.revokeInvite(stranger, NIL_UUID).catch((error: unknown) => error);
       expect(hidden).toBeInstanceOf(NotFoundError);
@@ -320,7 +320,7 @@ describe("CampaignInvitesService", () => {
       await Players.create(db, { campaignId: campaign.id, userId: member.id, role: "Player Character" });
       const { session: stranger } = await createTestUser();
 
-      expect(CampaignInvitesService.revokeInvite(memberSession, invite.id)).rejects.toThrow(
+      await expect(CampaignInvitesService.revokeInvite(memberSession, invite.id)).rejects.toThrow(
         "Only the Game Master can edit this campaign",
       );
       for (const session of [stranger, invitee.session]) {

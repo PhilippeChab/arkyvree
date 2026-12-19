@@ -104,7 +104,7 @@ describe("CampaignPlayersService", () => {
       // An empty Game Master's slot runs nothing: the seated one is still the last, and the slot can go
       await CampaignPlayersService.updatePlayer(session, campaign.id, slot.id, "Game Master");
       expect(await lastGameMasters()).toEqual([gmPlayer.id]);
-      expect(CampaignPlayersService.removePlayer(session, campaign.id, gmPlayer.id)).rejects.toThrow(
+      await expect(CampaignPlayersService.removePlayer(session, campaign.id, gmPlayer.id)).rejects.toThrow(
         "Cannot remove the last Game Master",
       );
       expect((await CampaignPlayersService.removePlayer(session, campaign.id, slot.id)).id).toBe(slot.id);
@@ -199,10 +199,10 @@ describe("CampaignPlayersService", () => {
     test("answers a non-member as it answers a missing campaign", async () => {
       const { campaign } = await setup();
       const { session: stranger } = await createTestUser();
-      expect(CampaignPlayersService.getPlayers(stranger, campaign.id, {}, firstPage)).rejects.toThrow(
+      await expect(CampaignPlayersService.getPlayers(stranger, campaign.id, {}, firstPage)).rejects.toThrow(
         "Campaign not found",
       );
-      expect(CampaignPlayersService.getPlayers(stranger, NIL_UUID, {}, firstPage)).rejects.toThrow(
+      await expect(CampaignPlayersService.getPlayers(stranger, NIL_UUID, {}, firstPage)).rejects.toThrow(
         "Campaign not found",
       );
     });
@@ -234,15 +234,17 @@ describe("CampaignPlayersService", () => {
       const { session: stranger } = await createTestUser();
       const { user: member, session: memberSession } = await createTestUser();
       await Players.create(db, { campaignId: campaign.id, userId: member.id, role: "Player Character" });
-      expect(CampaignPlayersService.addPlayer(memberSession, campaign.id, "Player Character")).rejects.toThrow(
+      await expect(CampaignPlayersService.addPlayer(memberSession, campaign.id, "Player Character")).rejects.toThrow(
         ForbiddenError,
       );
-      expect(CampaignPlayersService.addPlayer(stranger, campaign.id, "Player Character")).rejects.toThrow(
+      await expect(CampaignPlayersService.addPlayer(stranger, campaign.id, "Player Character")).rejects.toThrow(
         "Campaign not found",
       );
-      expect(CampaignPlayersService.addPlayer(session, NIL_UUID, "Player Character")).rejects.toThrow(NotFoundError);
+      await expect(CampaignPlayersService.addPlayer(session, NIL_UUID, "Player Character")).rejects.toThrow(
+        NotFoundError,
+      );
       await Campaigns.archive(db, { id: campaign.id });
-      expect(CampaignPlayersService.addPlayer(session, campaign.id, "Player Character")).rejects.toThrow(
+      await expect(CampaignPlayersService.addPlayer(session, campaign.id, "Player Character")).rejects.toThrow(
         "This campaign is archived",
       );
     });
@@ -267,7 +269,7 @@ describe("CampaignPlayersService", () => {
       expect(
         (await CampaignPlayersService.updatePlayer(session, campaign.id, player.id, "Player Character")).player.role,
       ).toBe("Player Character");
-      expect(
+      await expect(
         CampaignPlayersService.updatePlayer(session, campaign.id, gmPlayer.id, "Player Character"),
       ).rejects.toThrow("Cannot demote the last Game Master");
     });
@@ -295,7 +297,7 @@ describe("CampaignPlayersService", () => {
         late.emailAddress,
       );
       await expectRefusedWith(second, 409);
-      expect(
+      await expect(
         CampaignPlayersService.updatePlayer(session, campaign.id, player.id, "Player Character", late.emailAddress),
       ).rejects.toThrow("This player slot already has a pending invite");
 
@@ -304,7 +306,7 @@ describe("CampaignPlayersService", () => {
         userId: invitee.id,
         role: "Player Character",
       });
-      expect(
+      await expect(
         CampaignPlayersService.updatePlayer(session, campaign.id, taken.id, "Player Character", late.emailAddress),
       ).rejects.toThrow("Player already has a user assigned");
     });
@@ -315,20 +317,20 @@ describe("CampaignPlayersService", () => {
       const { player } = await CampaignPlayersService.addPlayer(session, campaign.id, "Player Character");
       const { session: stranger } = await createTestUser();
 
-      expect(CampaignPlayersService.updatePlayer(stranger, campaign.id, player.id, "Game Master")).rejects.toThrow(
-        "Campaign not found",
-      );
-      expect(CampaignPlayersService.updatePlayer(session, NIL_UUID, player.id, "Game Master")).rejects.toThrow(
+      await expect(
+        CampaignPlayersService.updatePlayer(stranger, campaign.id, player.id, "Game Master"),
+      ).rejects.toThrow("Campaign not found");
+      await expect(CampaignPlayersService.updatePlayer(session, NIL_UUID, player.id, "Game Master")).rejects.toThrow(
         NotFoundError,
       );
-      expect(CampaignPlayersService.updatePlayer(session, campaign.id, NIL_UUID, "Game Master")).rejects.toThrow(
+      await expect(CampaignPlayersService.updatePlayer(session, campaign.id, NIL_UUID, "Game Master")).rejects.toThrow(
         NotFoundError,
       );
-      expect(CampaignPlayersService.updatePlayer(session, other.id, player.id, "Game Master")).rejects.toThrow(
+      await expect(CampaignPlayersService.updatePlayer(session, other.id, player.id, "Game Master")).rejects.toThrow(
         NotFoundError,
       );
       await Campaigns.archive(db, { id: campaign.id });
-      expect(CampaignPlayersService.updatePlayer(session, campaign.id, player.id, "Game Master")).rejects.toThrow(
+      await expect(CampaignPlayersService.updatePlayer(session, campaign.id, player.id, "Game Master")).rejects.toThrow(
         ConflictError,
       );
     });
@@ -362,7 +364,7 @@ describe("CampaignPlayersService", () => {
       const [seat] = await Players.create(db, { campaignId: campaign.id, userId: user.id, role: "Player Character" });
       expect((await CampaignPlayersService.removePlayer(playerSession, campaign.id, seat.id)).id).toBe(seat.id);
 
-      expect(CampaignPlayersService.removePlayer(session, campaign.id, gmPlayer.id)).rejects.toThrow(
+      await expect(CampaignPlayersService.removePlayer(session, campaign.id, gmPlayer.id)).rejects.toThrow(
         "Cannot remove the last Game Master",
       );
     });
@@ -373,17 +375,17 @@ describe("CampaignPlayersService", () => {
       const { player } = await CampaignPlayersService.addPlayer(session, campaign.id, "Player Character");
       const { session: stranger } = await createTestUser();
 
-      expect(CampaignPlayersService.removePlayer(stranger, campaign.id, player.id)).rejects.toThrow(
+      await expect(CampaignPlayersService.removePlayer(stranger, campaign.id, player.id)).rejects.toThrow(
         "Campaign not found",
       );
-      expect(CampaignPlayersService.removePlayer(stranger, campaign.id, NIL_UUID)).rejects.toThrow(
+      await expect(CampaignPlayersService.removePlayer(stranger, campaign.id, NIL_UUID)).rejects.toThrow(
         "Campaign not found",
       );
-      expect(CampaignPlayersService.removePlayer(session, NIL_UUID, player.id)).rejects.toThrow(NotFoundError);
-      expect(CampaignPlayersService.removePlayer(session, campaign.id, NIL_UUID)).rejects.toThrow(NotFoundError);
-      expect(CampaignPlayersService.removePlayer(session, other.id, player.id)).rejects.toThrow(NotFoundError);
+      await expect(CampaignPlayersService.removePlayer(session, NIL_UUID, player.id)).rejects.toThrow(NotFoundError);
+      await expect(CampaignPlayersService.removePlayer(session, campaign.id, NIL_UUID)).rejects.toThrow(NotFoundError);
+      await expect(CampaignPlayersService.removePlayer(session, other.id, player.id)).rejects.toThrow(NotFoundError);
       await Campaigns.archive(db, { id: campaign.id });
-      expect(CampaignPlayersService.removePlayer(session, campaign.id, player.id)).rejects.toThrow(ConflictError);
+      await expect(CampaignPlayersService.removePlayer(session, campaign.id, player.id)).rejects.toThrow(ConflictError);
     });
   });
 
@@ -403,9 +405,13 @@ describe("CampaignPlayersService", () => {
       () => CampaignPlayersService.updatePlayer(memberSession, campaign.id, gmPlayer.id, "Player Character"),
       () => CampaignPlayersService.removePlayer(memberSession, campaign.id, gmPlayer.id),
     ])
-      expect(act()).rejects.toThrow(ForbiddenError);
+      await expect(act()).rejects.toThrow(ForbiddenError);
     // Their own seat, and the Game Master's every act: the 409, on its state
-    expect(CampaignPlayersService.removePlayer(memberSession, campaign.id, slot.id)).rejects.toThrow(ConflictError);
-    expect(CampaignPlayersService.addPlayer(session, campaign.id, "Player Character")).rejects.toThrow(ConflictError);
+    await expect(CampaignPlayersService.removePlayer(memberSession, campaign.id, slot.id)).rejects.toThrow(
+      ConflictError,
+    );
+    await expect(CampaignPlayersService.addPlayer(session, campaign.id, "Player Character")).rejects.toThrow(
+      ConflictError,
+    );
   });
 });
