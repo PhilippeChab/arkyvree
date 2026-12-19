@@ -86,6 +86,7 @@ export {
   Settings as SettingsIcon,
   Share as ShareIcon,
   Shield as ShieldIcon,
+  Login as SignInAsIcon,
   Sort as SortIcon,
   Spoke as SpokeIcon,
   StarBorder as StarBorderIcon,

@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 
-import { type SessionContext, validate } from "@/server/middlewares/index.ts";
+import { ownSessionWrites, type SessionContext, validate } from "@/server/middlewares/index.ts";
 import { idParam } from "@/server/routers/api/validation.ts";
 import { OAuthService } from "@/server/services/authentication/oauth/index.ts";
 
@@ -17,6 +17,7 @@ export default new Hono<SessionContext>()
   })
   .post(
     "/oauth/authorizations/:id/approve",
+    ownSessionWrites,
     validate("param", idParam),
     // Whether the app reads alone: the MCP server offers it the tools that read, and refuses it a change
     validate("json", z.object({ readOnly: z.boolean() })),
@@ -26,11 +27,11 @@ export default new Hono<SessionContext>()
       return c.json(await OAuthService.acceptAuthorization(c.var.requestSession, id, readOnly), 200);
     },
   )
-  .post("/oauth/authorizations/:id/deny", validate("param", idParam), async (c) => {
+  .post("/oauth/authorizations/:id/deny", ownSessionWrites, validate("param", idParam), async (c) => {
     const { id } = c.req.valid("param");
     return c.json(await OAuthService.rejectAuthorization(c.var.requestSession, id), 200);
   })
-  .delete("/connected-apps/:id", validate("param", idParam), async (c) => {
+  .delete("/connected-apps/:id", ownSessionWrites, validate("param", idParam), async (c) => {
     const { id } = c.req.valid("param");
     return c.json(await OAuthService.deleteConnectedApp(c.var.requestSession, id), 200);
   });

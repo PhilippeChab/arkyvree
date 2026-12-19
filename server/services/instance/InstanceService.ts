@@ -6,17 +6,21 @@ import {
   InstanceSettings,
   InviteLinks,
   type Pagination,
+  Sessions,
   Users,
 } from "@/server/repositories/index.ts";
-import { signOutEverywhere } from "@/server/services/authentication/index.ts";
+import { signOutEverywhere, toSignedInUser } from "@/server/services/authentication/index.ts";
 import { InstancePolicy } from "@/server/services/policies/index.ts";
 import { markInviteLinksRevoked, withAdministeredAccount, withInstanceWrite } from "@/server/services/writes/index.ts";
 import type { SignUpPolicy } from "@/shared/enums.ts";
 import { describeInviteLinkState } from "@/shared/inviteLinks.ts";
-import type { Session, User } from "@/shared/relations.ts";
+import type { Session, SessionRow, User } from "@/shared/relations.ts";
 
 /** A day, in milliseconds: what an invite link's lifetime counts in. */
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** How long an admin's session as another account lasts (Sign In As): an hour, then it signs out. */
+const SIGNED_IN_AS_TTL_MS = 60 * 60 * 1000;
 
 /** An account as the instance's admins list it: who it is, and what they've set of it. Never its password's digest. */
 function toListedAccount(user: User) {
@@ -149,6 +153,25 @@ class InstanceService {
         await markInviteLinksRevoked(tx, account.id);
       }
       return toListedAccount(updated);
+    });
+  }
+
+  /**
+   * Opens a session as another account (`userId`) for an admin (Sign In As), from their own session (`session`), which
+   * it keeps to return to: it lasts an hour, and ends with theirs. The server's log records it; its owner isn't told.
+   */
+  async signInAs(session: SessionRow, userId: string) {
+    return await withAdministeredAccount(session, userId, async (tx, account) => {
+      (await InstancePolicy.for(tx, session, account)).canSignInAs();
+
+      const expiresAt = new Date(Date.now() + SIGNED_IN_AS_TTL_MS).toISOString();
+      const [created] = await Sessions.create(tx, { userId, expiresAt, signedInBySessionId: session.id });
+      if (!created) throw new InternalError("Could not create session");
+
+      const admin = await Users.findOne(tx, { id: session.userId });
+      if (!admin) throw new InternalError("User not found");
+      console.info(`[admin] ${admin.id} signed in as ${account.id}`);
+      return { session: created, user: toSignedInUser(account, admin) };
     });
   }
 

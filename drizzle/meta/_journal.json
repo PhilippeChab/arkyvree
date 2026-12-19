@@ -71,6 +71,13 @@
       "when": 1797290000000,
       "tag": "0009_ruleset_packs",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797640000000,
+      "tag": "0010_signed_in_as",
+      "breakpoints": true
     }
   ]
 }

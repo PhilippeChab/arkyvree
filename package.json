@@ -44,7 +44,6 @@
     "test:e2e:report": "playwright show-report",
     "test:e2e:codegen": "playwright codegen http://localhost:5173",
     "test:all": "bun run test && bun test:e2e",
-    "prod:impersonate": "bun --env-file=.env.production scripts/ops/impersonate.ts",
     "prod:neon-usage": "bun --env-file=.env.production scripts/ops/neon-usage.ts",
     "prod:diff": "bun --env-file=.env.production scripts/ops/diff/diff-prod.ts",
     "prod:validate-characters": "bun --env-file=.env.production scripts/ops/validate-characters.ts",

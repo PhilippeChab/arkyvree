@@ -18,6 +18,7 @@ export function makeSession(userId: string = SEED_USER_ID): SessionRow {
     updatedAt: now,
     deletedAt: null,
     expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+    signedInBySessionId: null,
   };
 }
 

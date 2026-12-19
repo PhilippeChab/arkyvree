@@ -65,6 +65,7 @@ import { FeedbackButton } from "./FeedbackButton.tsx";
 import { NotificationBell } from "./NotificationBell.tsx";
 import { Onboarding } from "./Onboarding.tsx";
 import { ONBOARDING_STEPS } from "./onboardingSteps.ts";
+import { SignedInAsBanner } from "./SignedInAsBanner.tsx";
 
 /** A sidebar item's id: the first segment of its page's path, or an outside page's name. */
 export type SidebarId = (typeof SIDEBAR_ITEMS)[number]["id"];
@@ -165,7 +166,8 @@ export function Layout() {
   const user = useAuthStore((s) => s.user);
   const updateUser = useAuthStore((s) => s.updateUser);
   const { data: avatarAttachment } = useAttachment({ name: "avatar", recordId: user?.id });
-  const [onboardingOpen, setOnboardingOpen] = useState(() => !user?.onboardingCompletedAt);
+  // An admin signed in as another account (Sign In As) leaves its tour to its owner
+  const [onboardingOpen, setOnboardingOpen] = useState(() => !user?.onboardingCompletedAt && !user?.signedInBy);
   const [onboardingStep, setOnboardingStep] = useState(0);
   // Sidebar item elements live in state (not a ref) so the onboarding popover
   // can read its anchor during render, on the same render its step changes.
@@ -240,6 +242,8 @@ export function Layout() {
       >
         Skip to main content
       </Box>
+      {/* Before the page, so the keyboard reaches its way back first */}
+      <SignedInAsBanner />
       <AppBar position="fixed" sx={{ zIndex: (theme) => theme.zIndex.drawer + 1 }}>
         <Toolbar sx={{ justifyContent: "space-between" }}>
           {isMobile ? (

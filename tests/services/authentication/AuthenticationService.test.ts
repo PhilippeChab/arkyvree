@@ -44,6 +44,7 @@ const missingSession: SessionRow = {
   updatedAt: "",
   deletedAt: null,
   expiresAt: "",
+  signedInBySessionId: null,
 };
 
 function ago(ms: number) {

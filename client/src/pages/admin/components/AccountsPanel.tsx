@@ -23,6 +23,7 @@ import {
   DeactivateIcon,
   RemoveAdminIcon,
   RestoreIcon,
+  SignInAsIcon,
   VerifyEmailIcon,
 } from "@/client/src/components/icons/index.ts";
 import { useSnackbar } from "@/client/src/contexts/useSnackbar.ts";
@@ -91,8 +92,9 @@ function describeStanding(account: Account) {
 
 /**
  * The instance's accounts, searched by address or username: its admins make one an admin or no longer one, deactivate
- * or reactivate it (a deactivated one is signed out everywhere and signs in nowhere), or mark its email verified, for
- * an instance whose codes don't reach their inbox.
+ * or reactivate it (a deactivated one is signed out everywhere and signs in nowhere), mark its email verified, for an
+ * instance whose codes don't reach their inbox, or sign in as one that isn't an admin, to see the app as its owner
+ * does.
  */
 export function AccountsPanel() {
   const snackbar = useSnackbar();
@@ -103,6 +105,7 @@ export function AccountsPanel() {
   const confirmDialog = useDialogState<{ account: Account; change: "deactivate" | "reactivate" }>();
 
   const updateUser = useAuthStore((s) => s.updateUser);
+  const startSession = useAuthStore((s) => s.startSession);
 
   /** The signed-in user read again (`/auth/me`), the store taking its admin standing. */
   const refreshOwnUser = async () => {
@@ -122,6 +125,15 @@ export function AccountsPanel() {
       if (account.id === ownId && change === "removeAdmin") void refreshOwnUser();
     },
     onError: (error) => snackbar.error(error, "Failed to change the account"),
+  });
+
+  // Signed in as the account: the store takes its user, which clears the cache (`createQueryClient`), this page sends
+  // them, no admin, to the dashboard, and the banner shows who signed in as them (`SignedInAsBanner`)
+  const signInAsMutation = useMutation({
+    mutationFn: (account: Account) =>
+      parseResponse(rpc.api.admin.accounts[":id"]["sign-in-as"].$post({ param: { id: account.id } })),
+    onSuccess: startSession,
+    onError: (error) => snackbar.error(error, "Failed to sign in as the account"),
   });
 
   const pendingFor = (account: Account, change: AccountChange) =>
@@ -184,6 +196,15 @@ export function AccountsPanel() {
                       changeMutation.mutate({ account, change: account.isAdmin ? "removeAdmin" : "admin" })
                     }
                   />
+                  {account.id !== ownId && !account.isAdmin && !account.deactivatedAt && (
+                    <RowAction
+                      icon={SignInAsIcon}
+                      label="Sign In As"
+                      pending={signInAsMutation.isPending && signInAsMutation.variables.id === account.id}
+                      disabled={signInAsMutation.isPending}
+                      onClick={() => signInAsMutation.mutate(account)}
+                    />
+                  )}
                   {account.id !== ownId && (
                     <RowAction
                       icon={account.deactivatedAt ? RestoreIcon : DeactivateIcon}

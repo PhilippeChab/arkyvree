@@ -7,8 +7,17 @@ type MeResponse = InferResponseType<typeof rpc.auth.me.$get, 200>;
 
 export type AuthUser = Pick<
   MeResponse,
-  "id" | "emailAddress" | "username" | "pendingEmailAddress" | "onboardingCompletedAt" | "isAdmin"
+  "id" | "emailAddress" | "username" | "pendingEmailAddress" | "onboardingCompletedAt" | "isAdmin" | "signedInBy"
 >;
+
+/** A user as a response carries it: `/auth/me`'s, or a sign-in's, which no admin signed in as (no `signedInBy`). */
+export type AuthUserResponse = Omit<AuthUser, "signedInBy"> & Partial<Pick<AuthUser, "signedInBy">>;
+
+/** The admin who signed in as the user (Sign In As), as storage held them: their id and address, or none. */
+function readSignedInBy(value: unknown): AuthUser["signedInBy"] {
+  if (!isRecord(value) || typeof value.id !== "string" || typeof value.emailAddress !== "string") return null;
+  return { id: value.id, emailAddress: value.emailAddress, username: textOrNull(value.username) };
+}
 
 /** A text field as storage held it: its text, or none. */
 function textOrNull(value: unknown) {
@@ -25,6 +34,7 @@ export function readAuthUser(value: unknown): AuthUser | null {
     pendingEmailAddress: textOrNull(value.pendingEmailAddress),
     onboardingCompletedAt: textOrNull(value.onboardingCompletedAt),
     isAdmin: value.isAdmin === true,
+    signedInBy: readSignedInBy(value.signedInBy),
   };
 }
 
@@ -36,7 +46,8 @@ export function toAuthUser({
   pendingEmailAddress,
   onboardingCompletedAt,
   isAdmin,
-}: AuthUser): AuthUser {
+  signedInBy = null,
+}: AuthUserResponse): AuthUser {
   return {
     id,
     emailAddress,
@@ -44,5 +55,6 @@ export function toAuthUser({
     pendingEmailAddress,
     onboardingCompletedAt,
     isAdmin,
+    signedInBy,
   };
 }
