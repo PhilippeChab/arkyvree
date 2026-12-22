@@ -243,7 +243,7 @@ export function Layout() {
         Skip to main content
       </Box>
       {/* Before the page, so the keyboard reaches its way back first */}
-      <SignedInAsBanner />
+      <SignedInAsBanner railWidth={isMobile ? 0 : DRAWER_WIDTH} />
       <AppBar position="fixed" sx={{ zIndex: (theme) => theme.zIndex.drawer + 1 }}>
         <Toolbar sx={{ justifyContent: "space-between" }}>
           {isMobile ? (
