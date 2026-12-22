@@ -9,11 +9,19 @@ import { rpc } from "@/client/src/services/rpc.ts";
 import { useAuthStore } from "@/client/src/stores/authStore.ts";
 import { TOOLBAR_HEIGHT } from "@/client/src/theme/appTheme.ts";
 
+import { pageArea } from "./pageArea.ts";
+
+interface SignedInAsBannerProps {
+  /** The width of the rail the page keeps clear of (`AppMain`'s): none on a phone. */
+  railWidth?: number;
+}
+
 /**
  * The bar that floats under the app bar while an admin is signed in as another account (Sign In As): whose account it
- * is, and the way back to the admin's own, which takes them back to the Admin page. Nothing otherwise.
+ * is, and the way back to the admin's own, which takes them back to the Admin page. Nothing otherwise. It's centered
+ * over the page, beside the rail (`railWidth`), as the page is.
  */
-export function SignedInAsBanner() {
+export function SignedInAsBanner({ railWidth = 0 }: SignedInAsBannerProps) {
   const user = useAuthStore((s) => s.user);
   const startSession = useAuthStore((s) => s.startSession);
   const navigate = useNavigate();
@@ -32,45 +40,57 @@ export function SignedInAsBanner() {
   if (!user?.signedInBy) return null;
 
   return (
+    // The page's area (`pageArea`), the bar centered in it, which only the bar takes clicks in: its overflow hidden so
+    // it keeps the page's scrollbar room, with room above and below for the bar's shadow
     <Stack
-      component="aside"
-      aria-label="Signed In as Another Account"
       direction="row"
-      spacing={2}
       sx={{
         position: "fixed",
-        top: { xs: TOOLBAR_HEIGHT.xs + 8, sm: TOOLBAR_HEIGHT.sm + 8 },
-        left: "50%",
-        transform: "translateX(-50%)",
+        top: { xs: TOOLBAR_HEIGHT.xs - 8, sm: TOOLBAR_HEIGHT.sm - 8 },
+        ...pageArea(railWidth),
         zIndex: (theme) => theme.zIndex.drawer + 2,
-        width: "max-content",
-        maxWidth: "calc(100vw - 32px)",
-        alignItems: "center",
-        px: 2,
-        py: 1,
-        borderRadius: 1,
-        borderLeft: 4,
-        borderColor: "warning.main",
-        boxShadow: 6,
-        bgcolor: "grey.900",
-        color: "common.white",
+        justifyContent: "center",
+        py: 2,
+        overflow: "hidden",
+        pointerEvents: "none",
         "@media print": { display: "none" },
       }}
     >
-      <Typography variant="body2">
-        Signed in as <strong>{user.username ?? user.emailAddress}</strong>
-      </Typography>
-      <Button
-        size="small"
-        variant="outlined"
-        disabled={backMutation.isPending}
-        onClick={() => backMutation.mutate()}
-        sx={{ flexShrink: 0, color: "common.white", borderColor: "common.white" }}
+      <Stack
+        component="aside"
+        aria-label="Signed In as Another Account"
+        direction="row"
+        spacing={2}
+        sx={{
+          pointerEvents: "auto",
+          width: "max-content",
+          maxWidth: "calc(100% - 32px)",
+          alignItems: "center",
+          px: 2,
+          py: 1,
+          borderRadius: 1,
+          borderLeft: 4,
+          borderColor: "warning.main",
+          boxShadow: 6,
+          bgcolor: "grey.900",
+          color: "common.white",
+        }}
       >
-        <DiceSpinner size="small" loading={backMutation.isPending}>
-          Back to My Account
-        </DiceSpinner>
-      </Button>
+        <Typography variant="body2">
+          Signed in as <strong>{user.username ?? user.emailAddress}</strong>
+        </Typography>
+        <Button
+          size="small"
+          variant="outlined"
+          disabled={backMutation.isPending}
+          onClick={() => backMutation.mutate()}
+          sx={{ flexShrink: 0, color: "common.white", borderColor: "common.white" }}
+        >
+          <DiceSpinner size="small" loading={backMutation.isPending}>
+            Back to My Account
+          </DiceSpinner>
+        </Button>
+      </Stack>
     </Stack>
   );
 }

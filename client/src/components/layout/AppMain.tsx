@@ -7,10 +7,11 @@ import { useLatest, useRules } from "@/client/src/hooks/index.ts";
 import { keepsScroll } from "@/client/src/lib/keptScroll.ts";
 import { DURATION } from "@/client/src/theme/animations.ts";
 import { TOOLBAR_HEIGHT } from "@/client/src/theme/appTheme.ts";
-import { pastInset, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT } from "@/client/src/theme/safeArea.ts";
+import { SAFE_BOTTOM } from "@/client/src/theme/safeArea.ts";
 
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { Footer } from "./Footer.tsx";
+import { pageArea } from "./pageArea.ts";
 
 interface AppMainProps {
   /** Width of a permanent side rail to keep clear; an expanded drawer still overlays the page. */
@@ -19,9 +20,6 @@ interface AppMainProps {
 
 /** The app's page width, every page's. */
 const PAGE_WIDTH = 1200;
-
-/** The most room a scrollbar takes of a side, where it takes any. */
-const SCROLLBAR_ROOM = 17;
 
 /**
  * Scrolling page area of the app shells: sits under the app bar, centers the
@@ -65,40 +63,25 @@ export function AppMain({ railWidth = 0 }: AppMainProps) {
       component="main"
       id="main-content"
       tabIndex={-1}
-      sx={[
-        {
-          position: "fixed",
-          // Right under the fixed app bar, and down to the screen's foot, painting under the system's edges
-          top: TOOLBAR_HEIGHT,
-          left: railWidth ? pastInset(`${railWidth}px`, SAFE_LEFT) : 0,
-          right: 0,
-          bottom: 0,
-          // Its page keeps clear of them (`theme/safeArea.ts`): a rail keeps the notch's side
-          pl: railWidth ? 0 : SAFE_LEFT,
-          pr: SAFE_RIGHT,
-          pb: SAFE_BOTTOM,
-          bgcolor: "background.default",
-          overflow: "auto",
-          scrollbarGutter: "stable",
-          alignItems: "center",
-          "@media print": {
-            position: "static",
-            inset: "auto",
-            overflow: "visible",
-            height: "auto",
-            p: 0,
-          },
+      sx={{
+        position: "fixed",
+        // Right under the fixed app bar, and down to the screen's foot, painting under the system's edges
+        top: TOOLBAR_HEIGHT,
+        bottom: 0,
+        // Beside the rail, its page centered there at every width (`pageArea`)
+        ...pageArea(railWidth),
+        pb: SAFE_BOTTOM,
+        bgcolor: "background.default",
+        overflow: "auto",
+        alignItems: "center",
+        "@media print": {
+          position: "static",
+          inset: "auto",
+          overflow: "visible",
+          height: "auto",
+          p: 0,
         },
-        // Beside a rail, on a window wide enough for the page, as much again as the rail and a scrollbar's room on
-        // both sides: its right keeps clear as much as the rail takes of its left, and its scrollbar's room is kept on
-        // both sides, so the page stands centered on the window, under the app bar's name
-        railWidth > 0 && {
-          [`@media (min-width: ${PAGE_WIDTH + 2 * (railWidth + SCROLLBAR_ROOM)}px)`]: {
-            pr: pastInset(`${railWidth}px`, SAFE_RIGHT),
-            scrollbarGutter: "stable both-edges",
-          },
-        },
-      ]}
+      }}
     >
       <Stack spacing={2} sx={{ flex: 1, width: "100%", alignItems: "center" }}>
         {/* The app's page width, every page's: each brings its own gutter (its Container, whose own width is this) */}

@@ -57,6 +57,7 @@ import {
 import { rpc } from "@/client/src/services/rpc.ts";
 import { useAuthStore } from "@/client/src/stores/authStore.ts";
 import { DURATION, EASING, PREFERS_REDUCED_MOTION, transitionOf } from "@/client/src/theme/animations.ts";
+import { BRAND_LOGO_SIZE } from "@/client/src/theme/appTheme.ts";
 import { pastInset, SAFE_BOTTOM, SAFE_LEFT } from "@/client/src/theme/safeArea.ts";
 
 import { AppBrand } from "./AppBrand.tsx";
@@ -243,45 +244,32 @@ export function Layout() {
         Skip to main content
       </Box>
       {/* Before the page, so the keyboard reaches its way back first */}
-      <SignedInAsBanner />
+      <SignedInAsBanner railWidth={isMobile ? 0 : DRAWER_WIDTH} />
       <AppBar position="fixed" sx={{ zIndex: (theme) => theme.zIndex.drawer + 1 }}>
-        <Toolbar sx={{ justifyContent: "space-between" }}>
-          {isMobile ? (
-            <Tooltip title="Open Navigation">
-              <IconButton
-                color="inherit"
-                onClick={() => setMobileDrawerOpen(true)}
-                edge="start"
-                aria-label="Open Navigation"
-              >
-                <MenuIcon />
-              </IconButton>
-            </Tooltip>
-          ) : (
-            <Box sx={{ width: DRAWER_WIDTH }} />
-          )}
-
-          <Typography
-            variant="h6"
-            noWrap
-            component="div"
-            sx={
-              isMobile
-                ? {
-                    flex: 1,
-                    textAlign: "center",
-                    fontWeight: 700,
-                  }
-                : {
-                    position: "absolute",
-                    left: "50%",
-                    transform: "translateX(-50%)",
-                    fontWeight: 700,
-                  }
-            }
-          >
-            <AppBrand />
-          </Typography>
+        {/*
+            The brand at its start, as the public pages' bar has it: on a wide screen its logo over the rail's icons,
+            on a phone after the menu's button
+          */}
+        {/* MUI pads a toolbar 24px from `sm` on, in a media query a plain `pl` loses to: the doubled class wins */}
+        <Toolbar sx={[!isMobile && { "&&": { pl: `${(DRAWER_WIDTH - BRAND_LOGO_SIZE) / 2}px` } }]}>
+          <Stack direction="row" spacing={1} sx={{ flex: 1, minWidth: 0, alignItems: "center" }}>
+            {isMobile && (
+              <Tooltip title="Open Navigation">
+                <IconButton
+                  color="inherit"
+                  onClick={() => setMobileDrawerOpen(true)}
+                  edge="start"
+                  aria-label="Open Navigation"
+                >
+                  <MenuIcon />
+                </IconButton>
+              </Tooltip>
+            )}
+            {/* Shrinking past its name's width, so a narrow phone cuts it short (`noWrap`) rather than under the actions */}
+            <Typography variant="h6" noWrap component="div" sx={{ minWidth: 0, fontWeight: 700 }}>
+              <AppBrand />
+            </Typography>
+          </Stack>
 
           <Stack direction="row" spacing={{ xs: 0.5, sm: 2 }} sx={{ alignItems: "center", flexShrink: 0 }}>
             <FeedbackButton />
