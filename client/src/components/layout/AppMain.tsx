@@ -66,6 +66,8 @@ export function AppMain({ railWidth = 0 }: AppMainProps) {
       id="main-content"
       tabIndex={-1}
       sx={[
+        // Before the rest, so printing's own edges (`@media print`) come after its padding
+        ...pageArea(railWidth),
         {
           position: "fixed",
           // Right under the fixed app bar, and down to the screen's foot, painting under the system's edges
@@ -83,7 +85,6 @@ export function AppMain({ railWidth = 0 }: AppMainProps) {
             p: 0,
           },
         },
-        ...pageArea(railWidth),
       ]}
     >
       <Stack spacing={2} sx={{ flex: 1, width: "100%", alignItems: "center" }}>
