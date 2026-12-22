@@ -9,17 +9,17 @@ import { rpc } from "@/client/src/services/rpc.ts";
 import { useAuthStore } from "@/client/src/stores/authStore.ts";
 import { TOOLBAR_HEIGHT } from "@/client/src/theme/appTheme.ts";
 
-import { pageArea } from "./AppMain.tsx";
+import { pageArea } from "./pageArea.ts";
 
 interface SignedInAsBannerProps {
-  /** The width of the side rail the page keeps clear of (`AppMain`'s), which the bar is centered beside: none on a phone. */
+  /** The width of the rail the page keeps clear of (`AppMain`'s): none on a phone. */
   railWidth?: number;
 }
 
 /**
  * The bar that floats under the app bar while an admin is signed in as another account (Sign In As): whose account it
  * is, and the way back to the admin's own, which takes them back to the Admin page. Nothing otherwise. It's centered
- * over the page, which keeps clear of a side rail (`railWidth`), as the page's own content is.
+ * over the page, beside the rail (`railWidth`), as the page is.
  */
 export function SignedInAsBanner({ railWidth = 0 }: SignedInAsBannerProps) {
   const user = useAuthStore((s) => s.user);
@@ -40,23 +40,21 @@ export function SignedInAsBanner({ railWidth = 0 }: SignedInAsBannerProps) {
   if (!user?.signedInBy) return null;
 
   return (
-    // The page's area (`pageArea`), so the bar stands centered over the page at every width, which only the bar takes
-    // clicks in: its overflow hidden so it keeps the page's scrollbar room, with room above and below for its shadow
+    // The page's area (`pageArea`), the bar centered in it, which only the bar takes clicks in: its overflow hidden so
+    // it keeps the page's scrollbar room, with room above and below for the bar's shadow
     <Stack
       direction="row"
-      sx={[
-        {
-          position: "fixed",
-          top: { xs: TOOLBAR_HEIGHT.xs - 8, sm: TOOLBAR_HEIGHT.sm - 8 },
-          zIndex: (theme) => theme.zIndex.drawer + 2,
-          justifyContent: "center",
-          py: 2,
-          overflow: "hidden",
-          pointerEvents: "none",
-          "@media print": { display: "none" },
-        },
+      sx={{
+        position: "fixed",
+        top: { xs: TOOLBAR_HEIGHT.xs - 8, sm: TOOLBAR_HEIGHT.sm - 8 },
         ...pageArea(railWidth),
-      ]}
+        zIndex: (theme) => theme.zIndex.drawer + 2,
+        justifyContent: "center",
+        py: 2,
+        overflow: "hidden",
+        pointerEvents: "none",
+        "@media print": { display: "none" },
+      }}
     >
       <Stack
         component="aside"

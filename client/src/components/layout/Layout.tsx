@@ -43,7 +43,7 @@ import {
 } from "@/client/src/components/icons/index.ts";
 import { useSnackbar } from "@/client/src/contexts/useSnackbar.ts";
 import { useAnchorMenu, useAttachment, useAuthRequests, useIsMobile } from "@/client/src/hooks/index.ts";
-import { APP_NAME } from "@/client/src/lib/brand.ts";
+import { APP_NAME, BRAND_LOGO_SIZE } from "@/client/src/lib/brand.ts";
 import { EXTERNAL_LINKS } from "@/client/src/lib/externalLinks.ts";
 import {
   CAMPAIGN_LIST_DEFAULTS,
@@ -245,43 +245,28 @@ export function Layout() {
       {/* Before the page, so the keyboard reaches its way back first */}
       <SignedInAsBanner railWidth={isMobile ? 0 : DRAWER_WIDTH} />
       <AppBar position="fixed" sx={{ zIndex: (theme) => theme.zIndex.drawer + 1 }}>
-        <Toolbar sx={{ justifyContent: "space-between" }}>
-          {isMobile ? (
-            <Tooltip title="Open Navigation">
-              <IconButton
-                color="inherit"
-                onClick={() => setMobileDrawerOpen(true)}
-                edge="start"
-                aria-label="Open Navigation"
-              >
-                <MenuIcon />
-              </IconButton>
-            </Tooltip>
-          ) : (
-            <Box sx={{ width: DRAWER_WIDTH }} />
-          )}
-
-          <Typography
-            variant="h6"
-            noWrap
-            component="div"
-            sx={
-              isMobile
-                ? {
-                    flex: 1,
-                    textAlign: "center",
-                    fontWeight: 700,
-                  }
-                : {
-                    position: "absolute",
-                    left: "50%",
-                    transform: "translateX(-50%)",
-                    fontWeight: 700,
-                  }
-            }
-          >
-            <AppBrand />
-          </Typography>
+        {/*
+            The brand at its start, as the public pages' bar has it: on a wide screen its logo over the rail's icons,
+            on a phone after the menu's button
+          */}
+        <Toolbar sx={[!isMobile && { pl: `${(DRAWER_WIDTH - BRAND_LOGO_SIZE) / 2}px` }]}>
+          <Stack direction="row" spacing={1} sx={{ flex: 1, minWidth: 0, alignItems: "center" }}>
+            {isMobile && (
+              <Tooltip title="Open Navigation">
+                <IconButton
+                  color="inherit"
+                  onClick={() => setMobileDrawerOpen(true)}
+                  edge="start"
+                  aria-label="Open Navigation"
+                >
+                  <MenuIcon />
+                </IconButton>
+              </Tooltip>
+            )}
+            <Typography variant="h6" noWrap component="div" sx={{ fontWeight: 700 }}>
+              <AppBrand />
+            </Typography>
+          </Stack>
 
           <Stack direction="row" spacing={{ xs: 0.5, sm: 2 }} sx={{ alignItems: "center", flexShrink: 0 }}>
             <FeedbackButton />
