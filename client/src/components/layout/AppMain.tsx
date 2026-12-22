@@ -70,16 +70,10 @@ export function AppMain({ railWidth = 0 }: AppMainProps) {
           position: "fixed",
           // Right under the fixed app bar, and down to the screen's foot, painting under the system's edges
           top: TOOLBAR_HEIGHT,
-          left: railWidth ? pastInset(`${railWidth}px`, SAFE_LEFT) : 0,
-          right: 0,
           bottom: 0,
-          // Its page keeps clear of them (`theme/safeArea.ts`): a rail keeps the notch's side
-          pl: railWidth ? 0 : SAFE_LEFT,
-          pr: SAFE_RIGHT,
           pb: SAFE_BOTTOM,
           bgcolor: "background.default",
           overflow: "auto",
-          scrollbarGutter: "stable",
           alignItems: "center",
           "@media print": {
             position: "static",
@@ -89,15 +83,7 @@ export function AppMain({ railWidth = 0 }: AppMainProps) {
             p: 0,
           },
         },
-        // Beside a rail, on a window wide enough for the page, as much again as the rail and a scrollbar's room on
-        // both sides: its right keeps clear as much as the rail takes of its left, and its scrollbar's room is kept on
-        // both sides, so the page stands centered on the window, under the app bar's name
-        railWidth > 0 && {
-          [`@media (min-width: ${PAGE_WIDTH + 2 * (railWidth + SCROLLBAR_ROOM)}px)`]: {
-            pr: pastInset(`${railWidth}px`, SAFE_RIGHT),
-            scrollbarGutter: "stable both-edges",
-          },
-        },
+        ...pageArea(railWidth),
       ]}
     >
       <Stack spacing={2} sx={{ flex: 1, width: "100%", alignItems: "center" }}>
@@ -122,4 +108,30 @@ export function AppMain({ railWidth = 0 }: AppMainProps) {
       </Stack>
     </Stack>
   );
+}
+
+/**
+ * The area a page stands centered in, `AppMain`'s and what floats over its page's (`SignedInAsBanner`), as `sx`: beside
+ * a rail (`railWidth`), clear of the screen's edges (`theme/safeArea.ts`: a rail keeps the notch's side), and a
+ * scrollbar's room kept, which a box that doesn't scroll keeps too when it hides its overflow.
+ */
+export function pageArea(railWidth: number) {
+  return [
+    {
+      left: railWidth ? pastInset(`${railWidth}px`, SAFE_LEFT) : 0,
+      right: 0,
+      pl: railWidth ? 0 : SAFE_LEFT,
+      pr: SAFE_RIGHT,
+      scrollbarGutter: "stable",
+    },
+    // Beside a rail, on a window wide enough for the page, as much again as the rail and a scrollbar's room on both
+    // sides: its right keeps clear as much as the rail takes of its left, and its scrollbar's room is kept on both
+    // sides, so the page stands centered on the window, under the app bar's name
+    railWidth > 0 && {
+      [`@media (min-width: ${PAGE_WIDTH + 2 * (railWidth + SCROLLBAR_ROOM)}px)`]: {
+        pr: pastInset(`${railWidth}px`, SAFE_RIGHT),
+        scrollbarGutter: "stable both-edges",
+      },
+    },
+  ] as const;
 }

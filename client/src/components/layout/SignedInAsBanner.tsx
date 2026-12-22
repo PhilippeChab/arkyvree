@@ -8,7 +8,8 @@ import { useSnackbar } from "@/client/src/contexts/useSnackbar.ts";
 import { rpc } from "@/client/src/services/rpc.ts";
 import { useAuthStore } from "@/client/src/stores/authStore.ts";
 import { TOOLBAR_HEIGHT } from "@/client/src/theme/appTheme.ts";
-import { pastInset, SAFE_LEFT } from "@/client/src/theme/safeArea.ts";
+
+import { pageArea } from "./AppMain.tsx";
 
 interface SignedInAsBannerProps {
   /** The width of the side rail the page keeps clear of (`AppMain`'s), which the bar is centered beside: none on a phone. */
@@ -39,20 +40,23 @@ export function SignedInAsBanner({ railWidth = 0 }: SignedInAsBannerProps) {
   if (!user?.signedInBy) return null;
 
   return (
-    // The page's width, the rail's kept clear as `AppMain` keeps it, which only the bar itself takes clicks in
+    // The page's area (`pageArea`), so the bar stands centered over the page at every width, which only the bar takes
+    // clicks in: its overflow hidden so it keeps the page's scrollbar room, with room above and below for its shadow
     <Stack
       direction="row"
-      sx={{
-        position: "fixed",
-        top: { xs: TOOLBAR_HEIGHT.xs + 8, sm: TOOLBAR_HEIGHT.sm + 8 },
-        left: railWidth ? pastInset(`${railWidth}px`, SAFE_LEFT) : 0,
-        right: 0,
-        zIndex: (theme) => theme.zIndex.drawer + 2,
-        justifyContent: "center",
-        px: 2,
-        pointerEvents: "none",
-        "@media print": { display: "none" },
-      }}
+      sx={[
+        {
+          position: "fixed",
+          top: { xs: TOOLBAR_HEIGHT.xs - 8, sm: TOOLBAR_HEIGHT.sm - 8 },
+          zIndex: (theme) => theme.zIndex.drawer + 2,
+          justifyContent: "center",
+          py: 2,
+          overflow: "hidden",
+          pointerEvents: "none",
+          "@media print": { display: "none" },
+        },
+        ...pageArea(railWidth),
+      ]}
     >
       <Stack
         component="aside"
@@ -62,7 +66,7 @@ export function SignedInAsBanner({ railWidth = 0 }: SignedInAsBannerProps) {
         sx={{
           pointerEvents: "auto",
           width: "max-content",
-          maxWidth: "100%",
+          maxWidth: "calc(100% - 32px)",
           alignItems: "center",
           px: 2,
           py: 1,
