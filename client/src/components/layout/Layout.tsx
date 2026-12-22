@@ -43,7 +43,7 @@ import {
 } from "@/client/src/components/icons/index.ts";
 import { useSnackbar } from "@/client/src/contexts/useSnackbar.ts";
 import { useAnchorMenu, useAttachment, useAuthRequests, useIsMobile } from "@/client/src/hooks/index.ts";
-import { APP_NAME, BRAND_LOGO_SIZE } from "@/client/src/lib/brand.ts";
+import { APP_NAME } from "@/client/src/lib/brand.ts";
 import { EXTERNAL_LINKS } from "@/client/src/lib/externalLinks.ts";
 import {
   CAMPAIGN_LIST_DEFAULTS,
@@ -57,6 +57,7 @@ import {
 import { rpc } from "@/client/src/services/rpc.ts";
 import { useAuthStore } from "@/client/src/stores/authStore.ts";
 import { DURATION, EASING, PREFERS_REDUCED_MOTION, transitionOf } from "@/client/src/theme/animations.ts";
+import { BRAND_LOGO_SIZE } from "@/client/src/theme/appTheme.ts";
 import { pastInset, SAFE_BOTTOM, SAFE_LEFT } from "@/client/src/theme/safeArea.ts";
 
 import { AppBrand } from "./AppBrand.tsx";
@@ -249,7 +250,8 @@ export function Layout() {
             The brand at its start, as the public pages' bar has it: on a wide screen its logo over the rail's icons,
             on a phone after the menu's button
           */}
-        <Toolbar sx={[!isMobile && { pl: `${(DRAWER_WIDTH - BRAND_LOGO_SIZE) / 2}px` }]}>
+        {/* MUI pads a toolbar 24px from `sm` on, in a media query a plain `pl` loses to: the doubled class wins */}
+        <Toolbar sx={[!isMobile && { "&&": { pl: `${(DRAWER_WIDTH - BRAND_LOGO_SIZE) / 2}px` } }]}>
           <Stack direction="row" spacing={1} sx={{ flex: 1, minWidth: 0, alignItems: "center" }}>
             {isMobile && (
               <Tooltip title="Open Navigation">
@@ -263,7 +265,8 @@ export function Layout() {
                 </IconButton>
               </Tooltip>
             )}
-            <Typography variant="h6" noWrap component="div" sx={{ fontWeight: 700 }}>
+            {/* Shrinking past its name's width, so a narrow phone cuts it short (`noWrap`) rather than under the actions */}
+            <Typography variant="h6" noWrap component="div" sx={{ minWidth: 0, fontWeight: 700 }}>
               <AppBrand />
             </Typography>
           </Stack>

@@ -1,6 +1,7 @@
 import { Box } from "@mui/material";
 
-import { APP_NAME, BRAND_LOGO_SIZE } from "@/client/src/lib/brand.ts";
+import { APP_NAME } from "@/client/src/lib/brand.ts";
+import { BRAND_LOGO_SIZE } from "@/client/src/theme/appTheme.ts";
 
 /** Logo and wordmark shown in the app bar. */
 export function AppBrand() {

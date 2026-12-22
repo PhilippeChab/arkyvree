@@ -110,6 +110,9 @@ type ContainedColor = ButtonProps["color"];
 /** The app's typeface, its text's and its headings', which `main.tsx` loads: the error page's title takes it too. */
 export const APP_FONT = '"Lora Variable", "Georgia", serif';
 
+/** The logo's side beside the name in the app bar (`AppBrand`), in px: the app's bar puts it over its rail's icons. */
+export const BRAND_LOGO_SIZE = 28;
+
 /**
  * The app bar's height, by breakpoint: MUI's default drops to 48px on landscape phones, but the account button keeps
  * the bar at 56px there. The toolbars, the drawer's spacer and the page under the bar (`AppMain`'s `top`) take it.
