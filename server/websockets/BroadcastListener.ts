@@ -3,6 +3,7 @@ import { Client as PgClient } from "pg";
 import { readEnv } from "@/server/environment.ts";
 import type { WsEvent } from "@/shared/webSocketEvents.ts";
 
+import { closeLostClient } from "./closeLostClient.ts";
 import Connections from "./Connections.ts";
 import { BROADCAST_CHANNEL } from "./events.ts";
 
@@ -44,8 +45,7 @@ class BroadcastListener {
     console.warn(`[ws] ${reason} — forcing reconnect`);
     this.clearHeartbeat();
     this.client = null;
-    client.removeAllListeners();
-    client.end().catch(() => {});
+    closeLostClient(client);
     this.scheduleReconnect();
   }
 
