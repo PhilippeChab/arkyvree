@@ -333,7 +333,7 @@ sequenceDiagram
 Three points clear the store:
 
 1. **Write method called through the Proxy** (`create`, `update`, `archive`, `unarchive`, `restore`, `delete*`, `save*`, `upsert*`, `insert*`, `link*`, `unlink*`, `orphan*`): clear before and after the call. Covers direct-to-`db` writes.
-2. **`withTransaction` post-commit**: the hook in `server/database/{production,test}.ts` calls `clearRequestCache()` after `db.transaction()` returns. Covers tx-based writes.
+2. **`withTransaction` post-commit**: the hook in `server/database/{production,test}.ts` calls `clearRequestCache()` after the transaction commits. Covers tx-based writes.
 3. **Manual `clearRequestCache()`**: exported for explicit invalidation from callers that know they've changed state through some other path.
 
 Failed promises self-evict so a retry doesn't return the cached rejection.

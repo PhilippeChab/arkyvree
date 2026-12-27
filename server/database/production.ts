@@ -5,7 +5,7 @@ import { drizzle, type NodePgClient } from "drizzle-orm/node-postgres";
 import { SCHEMA_WITH_RELATIONS, type Transaction } from "@/drizzle/database.ts";
 import { readEnv, readRequiredEnv } from "@/server/environment.ts";
 
-import { createPool } from "./pool.ts";
+import { createPool, runTransaction } from "./pool.ts";
 import { clearRequestCache } from "./requestCache.ts";
 
 const pool = createPool({
@@ -29,7 +29,7 @@ const pool = createPool({
 export const db = drizzle(pool as NodePgClient, { schema: SCHEMA_WITH_RELATIONS });
 
 export async function withTransaction<T>(callback: (tx: Transaction) => Promise<T>): Promise<T> {
-  const result = await db.transaction(callback);
+  const result = await runTransaction(pool, callback);
   // Invalidate the request-scoped dedup cache: reads that happened before the
   // mutation may now be stale, so the next `find*` must go back to the DB.
   clearRequestCache();
